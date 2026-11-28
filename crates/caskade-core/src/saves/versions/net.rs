@@ -177,6 +177,7 @@ mod tests {
             paired_at_ms: 0,
             syncing: false,
             sync_error: sync_error.map(Into::into),
+            wakeable: false,
         }
     }
 

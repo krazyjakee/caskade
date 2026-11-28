@@ -182,6 +182,7 @@ fn ConsoleTopbar() -> Element {
             div { "data-part": "actions", class: "ml-auto flex items-center gap-5",
                 super::topbar::ActivityLink {}
                 crate::accounts::AccountMenu {}
+                super::power::PowerMenu {}
             }
         }
     }

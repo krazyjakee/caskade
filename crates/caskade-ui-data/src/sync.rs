@@ -4,10 +4,11 @@
 //! what the signed-in account may not do; the panel shows only an admin
 //! the controls.
 
-use caskade_app::commands::{copies, sync};
+use caskade_app::commands::{copies, remote_play, sync};
 use caskade_core::accounts::{AccountRole, AccountService};
 use caskade_core::devices::Devices;
 use caskade_core::error::ErrorReport;
+use caskade_core::remote_play::RemotePlay;
 use caskade_core::sync::SyncService;
 use caskade_core::transfer::Transfers;
 
@@ -26,6 +27,7 @@ pub struct DeviceSync {
     devices: Devices,
     sync: Option<SyncService>,
     transfers: Option<Transfers>,
+    remote_play: Option<RemotePlay>,
     accounts: AccountService,
 }
 
@@ -40,8 +42,14 @@ impl DeviceSync {
             devices,
             sync,
             transfers,
+            remote_play: None,
             accounts,
         }
+    }
+
+    pub fn with_remote_play(mut self, remote_play: RemotePlay) -> Self {
+        self.remote_play = Some(remote_play);
+        self
     }
 
     /// The running app's.
@@ -52,6 +60,7 @@ impl DeviceSync {
             services.transfers.clone(),
             services.accounts.clone(),
         )
+        .with_remote_play(services.remote_play.clone())
     }
 
     /// This device, the paired ones, the nearby ones and a pairing under way.
@@ -72,6 +81,16 @@ impl DeviceSync {
         match &self.sync {
             Some(service) => sync::devices_sync_now(service, device_id).await,
             None => Ok(()),
+        }
+    }
+
+    /// Wakes an offline paired device over Wake-on-LAN (#197).
+    pub async fn wake(&self, device_id: &str) -> Result<()> {
+        match &self.remote_play {
+            Some(play) => remote_play::devices_wake(play, device_id).await,
+            None => Err(ErrorReport::from(caskade_core::tr!(
+                "Wake-on-LAN isn't available right now."
+            ))),
         }
     }
 

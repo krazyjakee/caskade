@@ -126,6 +126,10 @@ pub struct SyncSettings {
     /// Your other devices can start a game here, as Play here would.
     #[serde(default = "allowed")]
     pub remote_play: bool,
+    #[schemars(title = "Power controls from my devices")]
+    /// Paired companion devices can put this device to sleep, restart it or shut it down.
+    #[serde(default)]
+    pub remote_power: bool,
 }
 
 fn allowed() -> bool {
@@ -157,6 +161,7 @@ impl Default for SyncSettings {
             sections: BTreeMap::new(),
             accept_copies: false,
             remote_play: true,
+            remote_power: false,
         }
     }
 }

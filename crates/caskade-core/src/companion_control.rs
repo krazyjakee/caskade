@@ -23,7 +23,8 @@ use std::time::Duration;
 use async_trait::async_trait;
 use caskade_sync::control::{
     CompanionCommand, CompanionEvent, CompanionGame, CompanionGameStatus, InstanceState,
-    MAX_COMMAND_BYTES, MAX_GAMES_PAGE, is_valid_pad_action, normalize_route,
+    MAX_COMMAND_BYTES, MAX_GAMES_PAGE, PowerAction as WirePowerAction,
+    PowerCapabilities as WirePowerCapabilities, is_valid_pad_action, normalize_route,
 };
 use caskade_sync::{Session, Sessions};
 
@@ -33,6 +34,7 @@ use crate::db::LibraryStore;
 use crate::devices::Devices;
 use crate::launch::LaunchService;
 use crate::model::{GameFilter, GameSort, ListGames};
+use crate::power::{PowerAction, PowerCapabilities, PowerControl};
 use crate::remote_play::{PlayOutcome, RemotePlay};
 use crate::settings::{ConsoleSettings, SettingsService};
 use crate::sync::policy::SyncSettings;
@@ -73,6 +75,7 @@ struct Inner {
     remote_play: RemotePlay,
     bus: Bus,
     settings: OnceLock<SettingsService>,
+    power: OnceLock<PowerControl>,
     handler: OnceLock<ActionHandler>,
     console_state: OnceLock<ConsoleReader>,
 }
@@ -96,6 +99,7 @@ impl CompanionControl {
                 remote_play,
                 bus,
                 settings: OnceLock::new(),
+                power: OnceLock::new(),
                 handler: OnceLock::new(),
                 console_state: OnceLock::new(),
             }),
@@ -104,9 +108,14 @@ impl CompanionControl {
         service
     }
 
-    /// Reads `core.sync.remotePlay` and `core.console` from `settings`.
+    /// Reads `core.sync.remotePlay`, `core.sync.remotePower` and `core.console` from `settings`.
     pub fn set_settings(&self, settings: SettingsService) {
         let _ = self.inner.settings.set(settings);
+    }
+
+    /// Supplies host OS power controls for opt-in `PowerAction` requests (#198).
+    pub fn set_power(&self, power: PowerControl) {
+        let _ = self.inner.power.set(power);
     }
 
     /// Supplies live console-mode state from the shell; falls back to
@@ -125,6 +134,22 @@ impl CompanionControl {
         SyncSettings::read(self.inner.settings.get())
             .await
             .remote_play
+    }
+
+    async fn remote_power_allowed(&self) -> bool {
+        SyncSettings::read(self.inner.settings.get())
+            .await
+            .remote_power
+    }
+
+    async fn remote_power_capabilities(&self) -> WirePowerCapabilities {
+        if !self.remote_power_allowed().await || self.inner.accounts.active_id().is_none() {
+            return WirePowerCapabilities::default();
+        }
+        let Some(power) = self.inner.power.get() else {
+            return WirePowerCapabilities::default();
+        };
+        to_wire_capabilities(power.capabilities().await)
     }
 
     async fn snapshot_state(&self) -> InstanceState {
@@ -174,6 +199,10 @@ impl CompanionControl {
             }
             None => (None, None, None),
         };
+        let wol_macs = tokio::task::spawn_blocking(crate::remote_play::local_macs)
+            .await
+            .unwrap_or_default();
+        let power_capabilities = self.remote_power_capabilities().await;
         InstanceState {
             device_name,
             active_account,
@@ -181,6 +210,8 @@ impl CompanionControl {
             running_game_id,
             running_game_title,
             running_session_id,
+            wol_macs,
+            power_capabilities,
         }
     }
 
@@ -454,6 +485,40 @@ impl CompanionControl {
                     }
                 }
             }
+            CompanionCommand::PowerAction { action } => {
+                if !self.remote_power_allowed().await {
+                    return CompanionEvent::CommandResult {
+                        ok: false,
+                        message: Some(crate::tr!(
+                            "Remote power controls are turned off on this device."
+                        )),
+                    };
+                }
+                if self.inner.accounts.active_id().is_none() {
+                    return CompanionEvent::CommandResult {
+                        ok: false,
+                        message: Some(crate::tr!("no account is signed in on this device")),
+                    };
+                }
+                let Some(power) = self.inner.power.get() else {
+                    return CompanionEvent::CommandResult {
+                        ok: false,
+                        message: Some(crate::tr!(
+                            "Power controls aren't available on this device."
+                        )),
+                    };
+                };
+                match power.perform(from_wire_action(action)).await {
+                    Ok(()) => CompanionEvent::CommandResult {
+                        ok: true,
+                        message: None,
+                    },
+                    Err(error) => CompanionEvent::CommandResult {
+                        ok: false,
+                        message: Some(error.to_string()),
+                    },
+                }
+            }
         }
     }
 
@@ -493,7 +558,7 @@ impl CompanionControl {
                         | BusEvent::AccountChanged { .. }
                     ) => CompanionEvent::State(self.snapshot_state().await),
                     Ok(BusEvent::SettingsChanged { namespace, .. })
-                        if namespace == "core.console" =>
+                        if namespace == "core.console" || namespace == "core.sync" =>
                     {
                         CompanionEvent::State(self.snapshot_state().await)
                     }
@@ -506,6 +571,22 @@ impl CompanionControl {
             }
         }
         session.end().await;
+    }
+}
+
+fn to_wire_capabilities(caps: PowerCapabilities) -> WirePowerCapabilities {
+    WirePowerCapabilities {
+        sleep: caps.sleep,
+        reboot: caps.reboot,
+        shutdown: caps.shutdown,
+    }
+}
+
+fn from_wire_action(action: WirePowerAction) -> PowerAction {
+    match action {
+        WirePowerAction::Sleep => PowerAction::Sleep,
+        WirePowerAction::Reboot => PowerAction::Reboot,
+        WirePowerAction::Shutdown => PowerAction::Shutdown,
     }
 }
 
@@ -802,5 +883,106 @@ mod tests {
 
         host.devices.shutdown().await;
         stranger.devices.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn remote_power_is_opt_in_and_dispatches_when_enabled() {
+        let host = start_node("Living room TV").await;
+        let phone = start_node("Phone").await;
+        let settings = SettingsService::with_bus(host.store.clone(), host.bus.clone());
+        settings
+            .register(
+                crate::settings::SectionDefinition::typed::<SyncSettings>(
+                    SyncSettings::NAMESPACE,
+                    1,
+                )
+                .unwrap(),
+            )
+            .unwrap();
+        let power_backend = crate::power::FakePowerBackend::all();
+        host.control.set_settings(settings.clone());
+        host.control
+            .set_power(PowerControl::with_backend(power_backend.clone()));
+
+        let host_id = pair(&host, &phone).await;
+        let mut session = phone
+            .devices
+            .connect(&host_id, Purpose::Control)
+            .await
+            .unwrap();
+
+        // Default `remotePower = false`: capabilities are hidden and requests refused.
+        let initial: CompanionEvent = session.reader().read(MAX_EVENT_BYTES).await.unwrap();
+        match initial {
+            CompanionEvent::State(state) => {
+                assert!(state.power_capabilities.is_empty());
+            }
+            other => panic!("expected State, got {other:?}"),
+        }
+
+        session
+            .writer()
+            .write(&CompanionCommand::PowerAction {
+                action: WirePowerAction::Sleep,
+            })
+            .await
+            .unwrap();
+        let refused: CompanionEvent = session.reader().read(MAX_EVENT_BYTES).await.unwrap();
+        assert!(matches!(
+            refused,
+            CompanionEvent::CommandResult {
+                ok: false,
+                message: Some(ref msg)
+            } if msg.contains("turned off")
+        ));
+        assert!(power_backend.actions().is_empty());
+
+        // Enabling `core.sync.remotePower` pushes a fresh State with capabilities.
+        let sync_settings = SyncSettings {
+            remote_power: true,
+            ..Default::default()
+        };
+        settings
+            .set(
+                SyncSettings::NAMESPACE,
+                serde_json::to_value(&sync_settings).unwrap(),
+                None,
+            )
+            .await
+            .unwrap();
+        let pushed: CompanionEvent = session.reader().read(MAX_EVENT_BYTES).await.unwrap();
+        match pushed {
+            CompanionEvent::State(state) => {
+                assert!(state.power_capabilities.sleep);
+                assert!(state.power_capabilities.reboot);
+                assert!(state.power_capabilities.shutdown);
+            }
+            other => panic!("expected updated State after remotePower toggle, got {other:?}"),
+        }
+
+        // Now Sleep and Reboot dispatch to the host's PowerControl backend.
+        for wire in [WirePowerAction::Sleep, WirePowerAction::Reboot] {
+            session
+                .writer()
+                .write(&CompanionCommand::PowerAction { action: wire })
+                .await
+                .unwrap();
+            let reply: CompanionEvent = session.reader().read(MAX_EVENT_BYTES).await.unwrap();
+            assert_eq!(
+                reply,
+                CompanionEvent::CommandResult {
+                    ok: true,
+                    message: None,
+                }
+            );
+        }
+        assert_eq!(
+            power_backend.actions(),
+            vec![PowerAction::Sleep, PowerAction::Reboot]
+        );
+
+        session.end().await;
+        host.devices.shutdown().await;
+        phone.devices.shutdown().await;
     }
 }

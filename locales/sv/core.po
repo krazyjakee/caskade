@@ -236,8 +236,16 @@ msgid "that view can't be opened remotely"
 msgstr "den vyn kan inte öppnas på distans"
 
 #: crates/caskade-core/src/companion_control.rs
+msgid "Remote power controls are turned off on this device."
+msgstr "Fjärrströmkontroller är avstängda på den här enheten."
+
+#: crates/caskade-core/src/companion_control.rs
 msgid "no account is signed in on this device"
 msgstr "inget konto är inloggat på den här enheten"
+
+#: crates/caskade-core/src/companion_control.rs
+msgid "Power controls aren't available on this device."
+msgstr "Strömkontroller är inte tillgängliga på den här enheten."
 
 #: crates/caskade-core/src/db/accounts.rs
 msgid "the last admin can't be removed or made standard"
@@ -2856,6 +2864,30 @@ msgstr "bara portar på GitHub installeras från Caskade"
 msgid "the plan names no release file"
 msgstr "planen anger ingen utgåvefil"
 
+#: crates/caskade-core/src/power.rs
+msgid "put this device to sleep"
+msgstr "sätta den här enheten i viloläge"
+
+#: crates/caskade-core/src/power.rs
+msgid "restart this device"
+msgstr "starta om den här enheten"
+
+#: crates/caskade-core/src/power.rs
+msgid "shut down this device"
+msgstr "stänga av den här enheten"
+
+#: crates/caskade-core/src/power.rs
+msgid "Caskade can't {action} on this system"
+msgstr "Caskade kan inte {action} på det här systemet"
+
+#: crates/caskade-core/src/power.rs
+msgid "couldn't {action}: {reason}"
+msgstr "kunde inte {action}: {reason}"
+
+#: crates/caskade-core/src/power.rs
+msgid "the system refused the request"
+msgstr "systemet nekade begäran"
+
 #: crates/caskade-core/src/remote_play/mod.rs
 msgid "this device doesn't take play requests"
 msgstr "den här enheten tar inte emot spelförfrågningar"
@@ -4794,6 +4826,24 @@ msgid "the streaming host didn't say its version"
 msgstr "streamingvärden angav inte sin version"
 
 #: crates/caskade-streaming/src/client.rs
+msgid "Streaming isn't set up on this device yet."
+msgstr "Streaming är inte konfigurerat på den här enheten ännu."
+
+#: crates/caskade-streaming/src/client.rs
+msgid "This device isn't paired to stream from that one anymore."
+msgstr "Den här enheten är inte längre parkopplad för att streama från den enheten."
+
+#: crates/caskade-streaming/src/client.rs
+#: crates/caskade-streaming/src/play.rs
+msgid "{device} isn't answering. Check that it's switched on and on this network."
+msgstr "{device} svarar inte. Kontrollera att den är påslagen och i det här nätverket."
+
+#: crates/caskade-streaming/src/client.rs
+#: crates/caskade-streaming/src/play.rs
+msgid "{device} didn't wake up. Check that it's plugged in and on this network."
+msgstr "{device} vaknade inte. Kontrollera att den är ansluten till ström och i det här nätverket."
+
+#: crates/caskade-streaming/src/client.rs
 msgid "Getting streaming ready"
 msgstr "Gör streaming redo"
 
@@ -4940,14 +4990,6 @@ msgstr "{device} känner inte längre till den här enheten. Parkoppla dem igen 
 #: crates/caskade-streaming/src/play.rs
 msgid "{device} no longer offers {game}."
 msgstr "{device} erbjuder inte längre {game}."
-
-#: crates/caskade-streaming/src/play.rs
-msgid "{device} isn't answering. Check that it's switched on and on this network."
-msgstr "{device} svarar inte. Kontrollera att den är påslagen och i det här nätverket."
-
-#: crates/caskade-streaming/src/play.rs
-msgid "{device} didn't wake up. Check that it's plugged in and on this network."
-msgstr "{device} vaknade inte. Kontrollera att den är ansluten till ström och i det här nätverket."
 
 #: crates/caskade-streaming/src/play.rs
 msgid "The other device"
@@ -5739,6 +5781,10 @@ msgstr "Tillägg är inte tillgängliga i den här sessionen."
 #: crates/caskade-ui-data/src/storage.rs
 msgid "Storage is unavailable. Open the Caskade desktop app to manage locations."
 msgstr "Lagring är inte tillgänglig. Öppna Caskades skrivbordsapp för att hantera platser."
+
+#: crates/caskade-ui-data/src/sync.rs
+msgid "Wake-on-LAN isn't available right now."
+msgstr "Wake-on-LAN är inte tillgängligt just nu."
 
 #: apps/native/src/data/mod.rs
 msgid "Discovery isn't available here."

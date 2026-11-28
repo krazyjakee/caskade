@@ -88,6 +88,9 @@ pub struct PairedDevice {
     pub syncing: bool,
     /// Why the last sync failed, if it did.
     pub sync_error: Option<String>,
+    /// This device has stored Wake-on-LAN addresses and can be woken over LAN.
+    #[serde(default)]
+    pub wakeable: bool,
 }
 
 /// A Caskade device on this network that isn't paired.

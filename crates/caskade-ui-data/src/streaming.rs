@@ -144,6 +144,10 @@ pub trait StreamingBackend: PairRequestHost {
     fn look_again(&self) -> Pending<'_, Vec<StreamHost>>;
     fn add_host<'a>(&'a self, address: &'a str) -> Pending<'a, Vec<StreamHost>>;
     fn forget_host<'a>(&'a self, id: &'a str) -> Pending<'a, ()>;
+    /// Wakes a paired sleeping streaming host over Wake-on-LAN (#197).
+    fn wake_host<'a>(&'a self, _id: &'a str) -> Pending<'a, ()> {
+        missing()
+    }
     /// Starts pairing with `host_id`; how it ends comes as
     /// [`Event::StreamingPairingFinished`] on [`Self::events`].
     fn pair_with<'a>(&'a self, host_id: &'a str) -> Pending<'a, PairingStarted>;
@@ -313,6 +317,17 @@ impl StreamingBackend for AppStreaming {
                 hosts,
             )),
             _ => missing(),
+        }
+    }
+
+    fn wake_host<'a>(&'a self, id: &'a str) -> Pending<'a, ()> {
+        match &self.client {
+            Some(client) => Box::pin(streaming::streaming_wake_host(
+                id.to_owned(),
+                client,
+                self.hosts.as_ref(),
+            )),
+            None => missing(),
         }
     }
 

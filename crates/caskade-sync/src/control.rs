@@ -17,6 +17,41 @@ pub const MAX_EVENT_BYTES: usize = 256 * 1024;
 /// Maximum number of games returned in one `ListGames` page.
 pub const MAX_GAMES_PAGE: u32 = 200;
 
+/// System power action a paired companion can request on a desktop host.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PowerAction {
+    Sleep,
+    Reboot,
+    Shutdown,
+}
+
+/// Which remote power actions a desktop host supports and permits for paired
+/// companions right now.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PowerCapabilities {
+    pub sleep: bool,
+    pub reboot: bool,
+    pub shutdown: bool,
+}
+
+impl PowerCapabilities {
+    /// Returns `true` when no remote power action is currently available.
+    pub const fn is_empty(&self) -> bool {
+        !self.sleep && !self.reboot && !self.shutdown
+    }
+
+    /// Returns `true` when `action` is currently available.
+    pub const fn supports(&self, action: PowerAction) -> bool {
+        match action {
+            PowerAction::Sleep => self.sleep,
+            PowerAction::Reboot => self.reboot,
+            PowerAction::Shutdown => self.shutdown,
+        }
+    }
+}
+
 /// Commands sent from a paired companion device to a Caskade instance.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(
@@ -55,6 +90,8 @@ pub enum CompanionCommand {
     OpenView { route: String },
     /// Request an immediate library sync round with this peer.
     SyncNow,
+    /// Request a host OS power action (`sleep`, `reboot`, `shutdown`).
+    PowerAction { action: PowerAction },
 }
 
 /// Live state snapshot of a connected Caskade instance.
@@ -71,6 +108,12 @@ pub struct InstanceState {
     pub running_game_title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub running_session_id: Option<String>,
+    /// Host wired/wireless MAC addresses for Wake-on-LAN.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wol_macs: Vec<String>,
+    /// Remote power actions the host currently allows from companions.
+    #[serde(default, skip_serializing_if = "PowerCapabilities::is_empty")]
+    pub power_capabilities: PowerCapabilities,
 }
 
 /// High-level availability status of a game on the host instance.
@@ -193,6 +236,15 @@ mod tests {
                 route: "/library".into(),
             },
             CompanionCommand::SyncNow,
+            CompanionCommand::PowerAction {
+                action: PowerAction::Sleep,
+            },
+            CompanionCommand::PowerAction {
+                action: PowerAction::Reboot,
+            },
+            CompanionCommand::PowerAction {
+                action: PowerAction::Shutdown,
+            },
         ];
 
         for command in commands {
@@ -213,6 +265,12 @@ mod tests {
             running_game_id: Some("hades-ii".into()),
             running_game_title: Some("Hades II".into()),
             running_session_id: Some("sess-1".into()),
+            wol_macs: vec!["AA:BB:CC:DD:EE:FF".into()],
+            power_capabilities: PowerCapabilities {
+                sleep: true,
+                reboot: true,
+                shutdown: true,
+            },
         });
         let encoded = serde_json::to_string(&state).unwrap();
         assert!(encoded.contains(r#""type":"state""#), "{encoded}");
@@ -221,8 +279,33 @@ mod tests {
             "{encoded}"
         );
         assert!(encoded.contains(r#""consoleMode":true"#), "{encoded}");
+        assert!(
+            encoded.contains(r#""wolMacs":["AA:BB:CC:DD:EE:FF"]"#),
+            "{encoded}"
+        );
+        assert!(
+            encoded.contains(r#""powerCapabilities":{"sleep":true,"reboot":true,"shutdown":true}"#),
+            "{encoded}"
+        );
         let decoded: CompanionEvent = serde_json::from_str(&encoded).unwrap();
         assert_eq!(decoded, state);
+
+        // Older state payloads without wolMacs or powerCapabilities still decode cleanly.
+        let legacy = r#"{"type":"state","deviceName":"PC","consoleMode":false}"#;
+        let parsed: CompanionEvent = serde_json::from_str(legacy).unwrap();
+        assert_eq!(
+            parsed,
+            CompanionEvent::State(InstanceState {
+                device_name: "PC".into(),
+                active_account: None,
+                console_mode: false,
+                running_game_id: None,
+                running_game_title: None,
+                running_session_id: None,
+                wol_macs: Vec::new(),
+                power_capabilities: PowerCapabilities::default(),
+            })
+        );
     }
 
     #[test]

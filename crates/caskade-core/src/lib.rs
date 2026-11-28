@@ -38,6 +38,7 @@ pub mod metadata;
 pub mod model;
 pub mod paths;
 pub mod ports;
+pub mod power;
 pub mod program;
 #[cfg(feature = "net")]
 pub(crate) mod remote_file;

@@ -467,6 +467,18 @@ msgstr ""
 msgid "A game another of your devices sends here is copied into the default storage without asking."
 msgstr ""
 
+#: apps/native/src/frame/power.rs
+msgid "A game is running. Putting this device to sleep may interrupt it, and unsaved progress could be lost."
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgid "A game is running. Restarting closes everything now, and unsaved progress will be lost."
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgid "A game is running. Shutting down closes everything now, and unsaved progress will be lost."
+msgstr ""
+
 #: apps/native/src/game/editor/action_form.rs
 msgid "A game launcher's link, like steam://rungameid/620."
 msgstr ""
@@ -3610,6 +3622,10 @@ msgstr ""
 #. An emulator profile's program
 #: apps/native/src/settings/emulation/emulators/profile_fields.rs
 msgid "Executable"
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgid "Exit Caskade"
 msgstr ""
 
 #: apps/native/src/flows/shares_common.rs
@@ -7031,6 +7047,10 @@ msgstr ""
 msgid "Pair with {name}?"
 msgstr ""
 
+#: apps/native/src/settings/devices/this_device.rs
+msgid "Paired companion devices can put this device to sleep, restart it or shut it down."
+msgstr ""
+
 #: apps/native/src/settings/devices/paired.rs
 msgid "Paired devices keep your library, play history and collections in step. Each keeps its own games, folders and emulators."
 msgstr ""
@@ -7486,6 +7506,15 @@ msgstr ""
 msgid "Ports of games"
 msgstr ""
 
+#: apps/native/src/frame/power.rs
+msgctxt "power menu"
+msgid "Power"
+msgstr ""
+
+#: apps/native/src/settings/devices/this_device.rs
+msgid "Power controls from my devices"
+msgstr ""
+
 #: apps/native/src/settings/panels.rs
 msgid "Preferences apply to the next install job. Jobs already running keep their current settings."
 msgstr ""
@@ -7615,6 +7644,10 @@ msgstr ""
 
 #: apps/native/src/game/ports.rs
 msgid "Put it in the port's folder once installed."
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgid "Put this device to sleep?"
 msgstr ""
 
 #. A background job's status
@@ -8339,6 +8372,11 @@ msgstr ""
 msgid "Resolved command line"
 msgstr ""
 
+#: apps/native/src/frame/power.rs
+msgctxt "power action"
+msgid "Restart"
+msgstr ""
+
 #: crates/caskade-ui-data/src/labels.rs
 msgid "Restart Caskade."
 msgstr ""
@@ -8349,6 +8387,19 @@ msgstr ""
 
 #: apps/native/src/settings/general.rs
 msgid "Restart now"
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgid "Restart this device?"
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgid "Restarting…"
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgctxt "power action"
+msgid "Restart…"
 msgstr ""
 
 #: apps/native/src/game/saves.rs
@@ -9343,6 +9394,24 @@ msgstr ""
 msgid "Shows your {name} achievements on the games in your library."
 msgstr ""
 
+#: apps/native/src/frame/power.rs
+msgctxt "power action"
+msgid "Shut down"
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgid "Shut down this device?"
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgctxt "power action"
+msgid "Shut down…"
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgid "Shutting down…"
+msgstr ""
+
 #. Opens a RomM server's editor at its password
 #: apps/native/src/settings/emulation/romm.rs
 msgid "Sign in"
@@ -9468,6 +9537,20 @@ msgstr ""
 
 #: apps/native/src/settings/emulation/setup.rs
 msgid "Skip this version of {name}"
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgctxt "power action"
+msgid "Sleep"
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgid "Sleeping…"
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgctxt "power action"
+msgid "Sleep…"
 msgstr ""
 
 #: apps/native/src/settings/discovery.rs
@@ -10398,6 +10481,18 @@ msgstr ""
 msgid "This device only"
 msgstr ""
 
+#: apps/native/src/frame/power.rs
+msgid "This device will close open apps and restart immediately."
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgid "This device will close open apps and shut down immediately."
+msgstr ""
+
+#: apps/native/src/frame/power.rs
+msgid "This device will go to sleep."
+msgstr ""
+
 #: apps/native/src/settings/devices/this_device.rs
 msgid "This device's sync key is gone"
 msgstr ""
@@ -11159,6 +11254,11 @@ msgstr ""
 msgid "Waiting…"
 msgstr ""
 
+#: apps/native/src/settings/devices/paired.rs
+#: apps/native/src/settings/streaming/stream_from.rs
+msgid "Wake"
+msgstr ""
+
 #: apps/native/src/game/elsewhere.rs
 msgid "Wake and play on {device}"
 msgstr ""
@@ -11169,6 +11269,11 @@ msgstr ""
 
 #: apps/native/src/game/elsewhere.rs
 msgid "Waking {device}…"
+msgstr ""
+
+#: apps/native/src/settings/devices/paired.rs
+#: apps/native/src/settings/streaming/stream_from.rs
+msgid "Waking…"
 msgstr ""
 
 #: apps/native/src/activity/card.rs

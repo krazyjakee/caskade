@@ -77,6 +77,7 @@ pub fn Topbar() -> Element {
                     onclick: move |_| crate::console::set_mode(crate::console::Mode::Console, true),
                     crate::ui::Svg { icon: crate::ui::icons::GAMEPAD_2, class: "size-4", stroke_width: 1.75 }
                 }
+                super::power::PowerMenu {}
             }
             super::window::WindowControls {}
             if let Some(anchor) = menu() {

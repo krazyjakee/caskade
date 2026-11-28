@@ -235,7 +235,15 @@ msgid "that view can't be opened remotely"
 msgstr ""
 
 #: crates/caskade-core/src/companion_control.rs
+msgid "Remote power controls are turned off on this device."
+msgstr ""
+
+#: crates/caskade-core/src/companion_control.rs
 msgid "no account is signed in on this device"
+msgstr ""
+
+#: crates/caskade-core/src/companion_control.rs
+msgid "Power controls aren't available on this device."
 msgstr ""
 
 #: crates/caskade-core/src/db/accounts.rs
@@ -2854,6 +2862,30 @@ msgstr ""
 msgid "the plan names no release file"
 msgstr ""
 
+#: crates/caskade-core/src/power.rs
+msgid "put this device to sleep"
+msgstr ""
+
+#: crates/caskade-core/src/power.rs
+msgid "restart this device"
+msgstr ""
+
+#: crates/caskade-core/src/power.rs
+msgid "shut down this device"
+msgstr ""
+
+#: crates/caskade-core/src/power.rs
+msgid "Caskade can't {action} on this system"
+msgstr ""
+
+#: crates/caskade-core/src/power.rs
+msgid "couldn't {action}: {reason}"
+msgstr ""
+
+#: crates/caskade-core/src/power.rs
+msgid "the system refused the request"
+msgstr ""
+
 #: crates/caskade-core/src/remote_play/mod.rs
 msgid "this device doesn't take play requests"
 msgstr ""
@@ -4792,6 +4824,24 @@ msgid "the streaming host didn't say its version"
 msgstr ""
 
 #: crates/caskade-streaming/src/client.rs
+msgid "Streaming isn't set up on this device yet."
+msgstr ""
+
+#: crates/caskade-streaming/src/client.rs
+msgid "This device isn't paired to stream from that one anymore."
+msgstr ""
+
+#: crates/caskade-streaming/src/client.rs
+#: crates/caskade-streaming/src/play.rs
+msgid "{device} isn't answering. Check that it's switched on and on this network."
+msgstr ""
+
+#: crates/caskade-streaming/src/client.rs
+#: crates/caskade-streaming/src/play.rs
+msgid "{device} didn't wake up. Check that it's plugged in and on this network."
+msgstr ""
+
+#: crates/caskade-streaming/src/client.rs
 msgid "Getting streaming ready"
 msgstr ""
 
@@ -4937,14 +4987,6 @@ msgstr ""
 
 #: crates/caskade-streaming/src/play.rs
 msgid "{device} no longer offers {game}."
-msgstr ""
-
-#: crates/caskade-streaming/src/play.rs
-msgid "{device} isn't answering. Check that it's switched on and on this network."
-msgstr ""
-
-#: crates/caskade-streaming/src/play.rs
-msgid "{device} didn't wake up. Check that it's plugged in and on this network."
 msgstr ""
 
 #: crates/caskade-streaming/src/play.rs
@@ -5725,6 +5767,10 @@ msgstr ""
 
 #: crates/caskade-ui-data/src/storage.rs
 msgid "Storage is unavailable. Open the Caskade desktop app to manage locations."
+msgstr ""
+
+#: crates/caskade-ui-data/src/sync.rs
+msgid "Wake-on-LAN isn't available right now."
 msgstr ""
 
 #: apps/native/src/data/mod.rs

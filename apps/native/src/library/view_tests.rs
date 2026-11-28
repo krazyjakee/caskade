@@ -129,6 +129,7 @@ fn a_reachable_machine_with_a_copy_keeps_the_game_bright() {
         paired_at_ms: 0,
         syncing: false,
         sync_error: None,
+        wakeable: false,
     };
     let mut devices = [
         paired("den", "Den", DeviceLink::Offline),

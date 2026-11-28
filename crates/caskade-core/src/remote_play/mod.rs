@@ -151,6 +151,36 @@ impl RemotePlay {
         }
     }
 
+    /// Wakes a paired device over Wake-on-LAN and waits until it comes into
+    /// reach (up to [`WAKE_WAIT`]). Returns immediately if the device is
+    /// already online. Dropping the future cancels waiting cleanly (#197).
+    pub async fn wake_device(&self, device_id: &str) -> Result<()> {
+        let status = self.inner.devices.status().await;
+        let device = status
+            .devices
+            .iter()
+            .find(|device| device.id == device_id)
+            .ok_or_else(|| Error::Invalid(crate::tr!("that device isn't paired")))?;
+        if device.link != DeviceLink::Offline {
+            return Ok(());
+        }
+        let name = device.name.clone();
+        let macs = self.inner.store.paired_device_macs(device_id).await?;
+        if macs.is_empty() {
+            return Err(Error::Invalid(crate::tr!(
+                "{device} is out of reach, and it can't be woken from here",
+                device = name.as_str()
+            )));
+        }
+        let targets = wake_targets(&[]);
+        for mac in macs.iter().filter_map(|mac| parse_mac(mac)) {
+            if let Err(error) = wake(mac, &targets).await {
+                tracing::warn!(%error, "Wake-on-LAN");
+            }
+        }
+        self.wait_for(device_id).await
+    }
+
     /// Starts `game_id` (this device's id) on `device_id`, waking it first
     /// when it's out of reach and its Wake-on-LAN addresses are known.
     pub async fn play_on(

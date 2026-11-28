@@ -72,6 +72,7 @@ msgstr "Avatar"
 #: apps/native/src/settings/accounts/editor.rs
 #: apps/native/src/settings/backup/restore.rs
 #: apps/native/src/settings/backup.rs
+#: apps/native/src/settings/devices/paired.rs
 #: apps/native/src/settings/emulation/emulators/emulator_editor.rs
 #: apps/native/src/settings/emulation/emulators/profile_editor.rs
 #: apps/native/src/settings/emulation/romm.rs

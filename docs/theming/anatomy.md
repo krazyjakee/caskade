@@ -82,7 +82,7 @@ variant of the component, such as the library's card.
 - [`notification`](#notification): One item of the notification feed. `data-category` is what it is about; `data-resolved` is set once its problem has cleared.
 - [`console-shell`](#console-shell): Console mode's window (`[data-mode="console"]` on the root): the console sidebar, top bar and view, and the button-hint bar. `data-cursor` is `hidden` while the pointer rests.
 - [`console-sidebar`](#console-sidebar): Console mode's navigation: big targets.
-- [`console-topbar`](#console-topbar): Console mode's top bar: search and activity.
+- [`console-topbar`](#console-topbar): Console mode's top bar: search, activity, account and power.
 - [`hint-bar`](#hint-bar): What each controller button does where focus is. `data-glyphs` is the last controller family used (`xbox`, `playstation`, `nintendo`, or `generic`). The bar starts with `generic`.
 - [`game-curtain`](#game-curtain): Console mode's black screen behind a running game: it fades in when a game starts, so the game's window takes over without Caskade minimizing, and fades out when the last game exits. Always present in console mode; `data-state` is `covered` while it is down.
 - [`manual-game`](#manual-game): Adds a game by hand from Add game: one on this computer or behind a URI, started where it is, or a title-only record; games that may be the same offer to join or keep apart.
@@ -1066,6 +1066,7 @@ Root: `[data-cs="topbar"]`
 | `notification-count` | `[data-cs="topbar"] [data-part="notification-count"]` | The number of unread notifications, apart from the jobs. |
 | `avatar` | `[data-cs="topbar"] [data-part="avatar"]` | The signed-in account's button, which opens the account menu (an `avatar` inside). |
 | `console` | `[data-cs="topbar"] [data-part="console"]` | Enters console mode (fullscreen, for a controller). |
+| `power` | `[data-cs="topbar"] [data-part="power"]` | Opens the power menu (Sleep, Restart, Shut down, Exit Caskade). |
 
 Slots: `actions` hold the caller's content; parts inside them belong to that content.
 
@@ -1245,7 +1246,7 @@ Slots: `plugin-nav` hold the caller's content; parts inside them belong to that 
 
 ## `console-topbar`
 
-Console mode's top bar: search and activity. Rendered by ConsoleTopbar (apps/native/src/frame/console.rs).
+Console mode's top bar: search, activity, account and power. Rendered by ConsoleTopbar (apps/native/src/frame/console.rs).
 
 Root: `[data-cs="console-topbar"]`
 
@@ -1256,6 +1257,7 @@ Root: `[data-cs="console-topbar"]`
 | `job-count` | `[data-cs="console-topbar"] [data-part="job-count"]` | The number of running jobs; `data-status` is `active` or `needs-user`. |
 | `notification-count` | `[data-cs="console-topbar"] [data-part="notification-count"]` | The number of unread notifications, apart from the jobs. |
 | `avatar` | `[data-cs="console-topbar"] [data-part="avatar"]` | The signed-in account's button, which opens the account menu (an `avatar` inside). |
+| `power` | `[data-cs="console-topbar"] [data-part="power"]` | Opens the power menu (Sleep, Restart, Shut down, Exit Caskade). |
 
 Contains: [`search`](#search), [`select`](#select), [`avatar`](#avatar)
 

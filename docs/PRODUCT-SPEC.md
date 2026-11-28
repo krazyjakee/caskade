@@ -27,7 +27,7 @@ Caskade's window is a native Dioxus/Blitz app; the earlier Tauri/React webview a
 Caskade has two modes over the same views:
 
 - **Desktop mode**: a window with a sidebar, a topbar that is also the title bar, and a status bar. Mouse, keyboard and drag and drop.
-- **Console mode**: fullscreen, larger type and cards, a hint bar showing what each pad button does, and an on-screen keyboard. Prompts always show controller buttons. They start with a generic layout and follow the last controller used. Console mode starts by itself under gamescope, on a handheld or TV (detected), with `--console`, or from the setting. The guide button brings Caskade back over a running game.
+- **Console mode**: fullscreen, larger type and cards, a hint bar showing what each pad button does, an on-screen keyboard, and a **Power** menu (Sleep, Restart, Shut down with confirmation and running-game warnings, and Exit Caskade; also available in desktop mode). Prompts always show controller buttons. They start with a generic layout and follow the last controller used. Console mode starts by itself under gamescope, on a handheld or TV (detected), with `--console`, or from the setting. The guide button brings Caskade back over a running game.
 
 Views:
 
@@ -134,7 +134,7 @@ A household's devices pair once and then keep in step directly, with no server a
 - **Saves** follow the player: after each session a game's saves are kept as versions (from the Ludusavi manifest or emulator rules, mapped into a Wine or Proton prefix where needed), sent to the other devices, restored before play, and browsable on the game page.
 - **Playing elsewhere**: a game running on another device shows as such, and Play warns before starting it twice.
 - **Copies**: a game installed on one device can be copied to another over the local network, as an independent install. A web game's offline copy arrives as that game's offline copy; one that plays from its page has nothing to copy. Downloads a nearby device already has come from it instead of the internet.
-- **Other devices' games** show on the game page, with copy and stream offers.
+- **Other devices' games** show on the game page, with copy and stream offers. Offline wakeable paired devices and sleeping streaming hosts can also be woken directly from **Settings → Devices** and **Settings → Streaming**.
 - **Backups kept on a paired device**, restorable on a fresh install.
 - **Set up from another device**: first-run setup can pair with an existing device, take its library, and offer its games to copy.
 - **Emulators across devices**: a preferred emulator missing here is offered for install, and emulator configuration can follow.
@@ -207,7 +207,7 @@ Carried over from the retired design plans. Each needs an issue before work star
 - **JavaScript plugin backends**: backends are Rust-only for API 0.1. An embedded JS runner behind the same contract is an open question.
 - **Untrusted UI plugins**: whether signing and review are enough, or plugin UIs need an isolated tier.
 - **Windows hosts' gamepads** depend on ViGEmBus, which is archived. If Windows stops loading it, a signed replacement is needed.
-- **Mobile companion app (`apps/caskade-app`)**: Flutter iOS and Android companion app (`krazyjakee/caskade-app`) with a live `iroh` Rust bridge speaking `caskade/sync/1` (`Purpose::Control`, implemented in desktop Caskade for state pushes, library browsing, remote play/stop, console mode, pad input and view navigation); mobile ABI packaging via `flutter_rust_bridge_codegen` is next.
+- **Mobile companion app (`apps/caskade-app`)**: Flutter iOS and Android companion app (`krazyjakee/caskade-app`) with a live `iroh` Rust bridge (`flutter_rust_bridge`) speaking `caskade/sync/1` (`Purpose::Control`, implemented in desktop Caskade for state pushes including Wake-on-LAN MACs and opt-in remote power capabilities, library browsing, remote play/stop, console mode, pad input, view navigation, and opt-in remote Sleep/Restart/Shut down).
 
 ### 5.3 Decided against
 

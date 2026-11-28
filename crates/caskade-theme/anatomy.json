@@ -815,7 +815,8 @@
         "job-count",
         "notification-count",
         "avatar",
-        "console"
+        "console",
+        "power"
       ],
       "states": {},
       "interaction": []
@@ -968,7 +969,8 @@
         "activity",
         "job-count",
         "notification-count",
-        "avatar"
+        "avatar",
+        "power"
       ],
       "states": {},
       "interaction": []

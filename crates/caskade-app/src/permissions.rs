@@ -143,7 +143,8 @@ pub fn access(command: &str) -> Option<Access> {
         | "browse_dir"
         // Copy buttons (#247): the user's own clipboard, like a key press.
         | "clipboard_write_text"
-        | "torrent_links_status" => Open,
+        | "torrent_links_status"
+        | "power_capabilities" => Open,
         // The notification feed and its read state (#198): one feed every
         // account shares, and marking it read changes nothing else.
         "notifications_list"
@@ -191,6 +192,7 @@ pub fn access(command: &str) -> Option<Access> {
         | "game_achievements_cancel"
         | "game_age_approve"
         | "guide_stop_game"
+        | "power_perform"
         // A plugin's button or game action (#109).
         | "plugin_ui_act"
         | "game_igdb_set"
@@ -333,7 +335,7 @@ pub fn access(command: &str) -> Option<Access> {
         // Who may stream from this device is an admin's choice.
         "streaming_accept_pairing" | "streaming_decline_pairing" | "streaming_unpair" => Admin,
         // Remembering a device to stream from changes what everyone sees.
-        "streaming_add_host" | "streaming_look_again" => SignedIn,
+        "streaming_add_host" | "streaming_look_again" | "streaming_wake_host" => SignedIn,
         // How games look on this device is anyone's to choose (#66).
         "streaming_set_quality" => SignedIn,
         "streaming_set_hosting" | "streaming_use_existing" => Admin,
@@ -347,9 +349,10 @@ pub fn access(command: &str) -> Option<Access> {
         // is an admin's (pairing hands another device the library).
         "devices_status"
         | "game_other_devices"
-        // Playing a game on another device (#234): that device's own
-        // account and limits decide there.
+        // Playing a game on another device (#234) or waking one (#197): that
+        // device's own account and limits decide there.
         | "game_play_on"
+        | "devices_wake"
         | "remote_play_finished"
         | "devices_transfers"
         // Shares and what's received (#246); looking at a link fetches

@@ -473,6 +473,18 @@ msgstr "En fullständig skanning letar överallt igen och märker spel som har t
 msgid "A game another of your devices sends here is copied into the default storage without asking."
 msgstr "Ett spel som en annan av dina enheter skickar hit kopieras till standardlagringen utan att fråga."
 
+#: apps/native/src/frame/power.rs
+msgid "A game is running. Putting this device to sleep may interrupt it, and unsaved progress could be lost."
+msgstr "Ett spel körs. Att sätta enheten i viloläge kan avbryta det, och osparade framsteg kan gå förlorade."
+
+#: apps/native/src/frame/power.rs
+msgid "A game is running. Restarting closes everything now, and unsaved progress will be lost."
+msgstr "Ett spel körs. En omstart stänger allt nu, och osparade framsteg går förlorade."
+
+#: apps/native/src/frame/power.rs
+msgid "A game is running. Shutting down closes everything now, and unsaved progress will be lost."
+msgstr "Ett spel körs. Avstängning stänger allt nu, och osparade framsteg går förlorade."
+
 #: apps/native/src/game/editor/action_form.rs
 msgid "A game launcher's link, like steam://rungameid/620."
 msgstr "En spelstartares länk, som steam://rungameid/620."
@@ -3617,6 +3629,10 @@ msgstr "Undantag"
 #: apps/native/src/settings/emulation/emulators/profile_fields.rs
 msgid "Executable"
 msgstr "Programfil"
+
+#: apps/native/src/frame/power.rs
+msgid "Exit Caskade"
+msgstr "Avsluta Caskade"
 
 #: apps/native/src/flows/shares_common.rs
 msgid "Expired: the link doesn't work any more."
@@ -7037,6 +7053,10 @@ msgstr "Parkoppla med {device}"
 msgid "Pair with {name}?"
 msgstr "Parkoppla med {name}?"
 
+#: apps/native/src/settings/devices/this_device.rs
+msgid "Paired companion devices can put this device to sleep, restart it or shut it down."
+msgstr "Parkopplade följeslagarenheter kan sätta den här enheten i viloläge, starta om den eller stänga av den."
+
 #: apps/native/src/settings/devices/paired.rs
 msgid "Paired devices keep your library, play history and collections in step. Each keeps its own games, folders and emulators."
 msgstr "Parkopplade enheter håller ditt bibliotek, din spelhistorik och dina samlingar i takt. Var och en behåller sina egna spel, mappar och emulatorer."
@@ -7492,6 +7512,15 @@ msgstr "Portar"
 msgid "Ports of games"
 msgstr "Portar av spel"
 
+#: apps/native/src/frame/power.rs
+msgctxt "power menu"
+msgid "Power"
+msgstr "Ström"
+
+#: apps/native/src/settings/devices/this_device.rs
+msgid "Power controls from my devices"
+msgstr "Strömkontroller från mina enheter"
+
 #: apps/native/src/settings/panels.rs
 msgid "Preferences apply to the next install job. Jobs already running keep their current settings."
 msgstr "Inställningarna gäller nästa installationsjobb. Jobb som redan körs behåller sina nuvarande inställningar."
@@ -7622,6 +7651,10 @@ msgstr "Tillhandahåller {providers}"
 #: apps/native/src/game/ports.rs
 msgid "Put it in the port's folder once installed."
 msgstr "Lägg den i portens mapp när den är installerad."
+
+#: apps/native/src/frame/power.rs
+msgid "Put this device to sleep?"
+msgstr "Sätta den här enheten i viloläge?"
 
 #. A background job's status
 #. A job waiting for its turn
@@ -8345,6 +8378,11 @@ msgstr "Löst"
 msgid "Resolved command line"
 msgstr "Tolkad kommandorad"
 
+#: apps/native/src/frame/power.rs
+msgctxt "power action"
+msgid "Restart"
+msgstr "Starta om"
+
 #: crates/caskade-ui-data/src/labels.rs
 msgid "Restart Caskade."
 msgstr "Starta om Caskade."
@@ -8356,6 +8394,19 @@ msgstr "Starta om för Caskade v{version}"
 #: apps/native/src/settings/general.rs
 msgid "Restart now"
 msgstr "Starta om nu"
+
+#: apps/native/src/frame/power.rs
+msgid "Restart this device?"
+msgstr "Starta om den här enheten?"
+
+#: apps/native/src/frame/power.rs
+msgid "Restarting…"
+msgstr "Startar om…"
+
+#: apps/native/src/frame/power.rs
+msgctxt "power action"
+msgid "Restart…"
+msgstr "Starta om…"
 
 #: apps/native/src/game/saves.rs
 #: apps/native/src/settings/backup/restore.rs
@@ -9349,6 +9400,24 @@ msgstr "Visar {shown} av {total}. Sök för att hitta resten."
 msgid "Shows your {name} achievements on the games in your library."
 msgstr "Visar dina prestationer från {name} på spelen i ditt bibliotek."
 
+#: apps/native/src/frame/power.rs
+msgctxt "power action"
+msgid "Shut down"
+msgstr "Stäng av"
+
+#: apps/native/src/frame/power.rs
+msgid "Shut down this device?"
+msgstr "Stänga av den här enheten?"
+
+#: apps/native/src/frame/power.rs
+msgctxt "power action"
+msgid "Shut down…"
+msgstr "Stäng av…"
+
+#: apps/native/src/frame/power.rs
+msgid "Shutting down…"
+msgstr "Stänger av…"
+
 #. Opens a RomM server's editor at its password
 #: apps/native/src/settings/emulation/romm.rs
 msgid "Sign in"
@@ -9475,6 +9544,20 @@ msgstr "Hoppa över den här versionen"
 #: apps/native/src/settings/emulation/setup.rs
 msgid "Skip this version of {name}"
 msgstr "Hoppa över den här versionen av {name}"
+
+#: apps/native/src/frame/power.rs
+msgctxt "power action"
+msgid "Sleep"
+msgstr "Viloläge"
+
+#: apps/native/src/frame/power.rs
+msgid "Sleeping…"
+msgstr "Går i viloläge…"
+
+#: apps/native/src/frame/power.rs
+msgctxt "power action"
+msgid "Sleep…"
+msgstr "Viloläge…"
 
 #: apps/native/src/settings/discovery.rs
 msgid "Slower searches for games that no launcher knows about. Each is off until you turn it on."
@@ -10404,6 +10487,18 @@ msgstr "Den här enheten har en emulator för det."
 msgid "This device only"
 msgstr "Bara den här enheten"
 
+#: apps/native/src/frame/power.rs
+msgid "This device will close open apps and restart immediately."
+msgstr "Den här enheten stänger öppna appar och startar om direkt."
+
+#: apps/native/src/frame/power.rs
+msgid "This device will close open apps and shut down immediately."
+msgstr "Den här enheten stänger öppna appar och stängs av direkt."
+
+#: apps/native/src/frame/power.rs
+msgid "This device will go to sleep."
+msgstr "Den här enheten försätts i viloläge."
+
 #: apps/native/src/settings/devices/this_device.rs
 msgid "This device's sync key is gone"
 msgstr "Den här enhetens synknyckel är borta"
@@ -11165,6 +11260,11 @@ msgstr "Väntar på parkoppling"
 msgid "Waiting…"
 msgstr "Väntar…"
 
+#: apps/native/src/settings/devices/paired.rs
+#: apps/native/src/settings/streaming/stream_from.rs
+msgid "Wake"
+msgstr "Väck"
+
 #: apps/native/src/game/elsewhere.rs
 msgid "Wake and play on {device}"
 msgstr "Väck och spela på {device}"
@@ -11176,6 +11276,11 @@ msgstr "Väcker den först"
 #: apps/native/src/game/elsewhere.rs
 msgid "Waking {device}…"
 msgstr "Väcker {device}…"
+
+#: apps/native/src/settings/devices/paired.rs
+#: apps/native/src/settings/streaming/stream_from.rs
+msgid "Waking…"
+msgstr "Väcker…"
 
 #: apps/native/src/activity/card.rs
 msgid "Warnings"

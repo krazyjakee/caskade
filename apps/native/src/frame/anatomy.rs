@@ -89,13 +89,17 @@ pub const CONSOLE_TOPBAR: Entry = Entry {
             "avatar",
             "The signed-in account's button, which opens the account menu (an `avatar` inside).",
         ),
+        (
+            "power",
+            "Opens the power menu (Sleep, Restart, Shut down, Exit Caskade).",
+        ),
     ],
     contains: &["search", "select", "avatar"],
     ..Entry::new(
         "console-topbar",
         "ConsoleTopbar (apps/native/src/frame/console.rs)",
         Source::App,
-        "Console mode's top bar: search and activity.",
+        "Console mode's top bar: search, activity, account and power.",
     )
 };
 
@@ -208,6 +212,10 @@ pub const TOPBAR: Entry = Entry {
         (
             "console",
             "Enters console mode (fullscreen, for a controller).",
+        ),
+        (
+            "power",
+            "Opens the power menu (Sleep, Restart, Shut down, Exit Caskade).",
         ),
     ],
     contains: &["search", "window-controls", "avatar"],

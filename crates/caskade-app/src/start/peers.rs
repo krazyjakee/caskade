@@ -14,6 +14,7 @@ pub(super) struct PeerServices {
     pub(super) shares: Option<caskade_share::Shares>,
     pub(super) remote_play: caskade_core::remote_play::RemotePlay,
     pub(super) companion_control: caskade_core::companion_control::CompanionControl,
+    pub(super) power: caskade_core::power::PowerControl,
     pub(super) sync: caskade_core::sync::SyncService,
     pub(super) presence: caskade_core::sync::presence::Presence,
     pub(super) peer_backups: caskade_backup::peers::PeerBackups,
@@ -124,8 +125,10 @@ pub(super) fn start_peers(local: &LocalServices, events: Events, network: Networ
         caskade_core::remote_play::RemotePlay::new(local.store.clone(), devices.clone());
     remote_play.set_settings(local.settings.clone());
     crate::commands::remote_play::setup(events.clone(), &remote_play, devices.clone());
+    // Host OS system power controls (#196) and companion remote power (#198).
+    let power = caskade_core::power::PowerControl::system();
     // Companion remote control (`Purpose::Control`): state, library, pad
-    // actions, console mode and navigation from a paired phone or tablet.
+    // actions, console mode, navigation and opt-in power from a paired phone or tablet.
     let companion_control = caskade_core::companion_control::CompanionControl::new(
         local.store.clone(),
         devices.clone(),
@@ -135,6 +138,7 @@ pub(super) fn start_peers(local: &LocalServices, events: Events, network: Networ
         local.bus.clone(),
     );
     companion_control.set_settings(local.settings.clone());
+    companion_control.set_power(power.clone());
     // Library sync with paired devices (#228–#230), in the background.
     let sync = caskade_core::sync::SyncService::new(local.store.clone(), devices.clone());
     sync.set_settings(local.settings.clone());
@@ -240,6 +244,7 @@ pub(super) fn start_peers(local: &LocalServices, events: Events, network: Networ
         shares,
         remote_play,
         companion_control,
+        power,
         sync,
         presence,
         peer_backups,

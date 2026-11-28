@@ -142,7 +142,10 @@ pub(super) fn HostRow(
 ) -> Element {
     let mut confirming = use_signal(|| false);
     let forgetting = use_signal(|| false);
-    let failure = use_signal(|| None::<ErrorReport>);
+    let mut waking = use_signal(|| None::<tokio::task::AbortHandle>);
+    let mut failure = use_signal(|| None::<ErrorReport>);
+    let is_waking = waking().is_some();
+    let asleep = host.paired && host.reach == HostReach::Asleep;
     let name = host.name.clone();
     let state = if host.paired {
         t!(
@@ -193,13 +196,66 @@ pub(super) fn HostRow(
                         }
                     }
                 } else {
-                    Button {
-                        size: ButtonSize::Sm,
-                        variant: ButtonVariant::Ghost,
-                        icon: TRASH,
-                        "aria-label": t!("Forget {name}", name = name.clone()),
-                        on_press: move |_| confirming.set(true),
-                        {t!("Forget…")}
+                    div { class: "flex flex-wrap gap-2",
+                        if asleep || is_waking {
+                            if is_waking {
+                                Button {
+                                    size: ButtonSize::Sm,
+                                    icon: crate::ui::icons::POWER,
+                                    disabled: true,
+                                    {t!("Waking…")}
+                                }
+                                Button {
+                                    size: ButtonSize::Sm,
+                                    variant: ButtonVariant::Ghost,
+                                    on_press: move |_| {
+                                        if let Some(handle) = waking.take() {
+                                            handle.abort();
+                                        }
+                                    },
+                                    {t!("Cancel")}
+                                }
+                            } else {
+                                Button {
+                                    size: ButtonSize::Sm,
+                                    icon: crate::ui::icons::POWER,
+                                    on_press: {
+                                        let (streaming, id) = (streaming.clone(), host.id.clone());
+                                        move |_| {
+                                            failure.set(None);
+                                            let (streaming, id) = (streaming.clone(), id.clone());
+                                            let shown = try_consume_context::<Shown>();
+                                            let refresh = streaming.clone();
+                                            let handle = caskade_app::runtime::spawn(async move {
+                                                streaming.backend().wake_host(&id).await
+                                            });
+                                            waking.set(Some(handle.abort_handle()));
+                                            spawn(async move {
+                                                let result = handle.await;
+                                                waking.set(None);
+                                                if let Ok(Err(report)) = result {
+                                                    failure.set(Some(report));
+                                                }
+                                                if let Some(shown) = shown {
+                                                    let mut hosts = shown.hosts;
+                                                    hosts.set(refresh.backend().hosts());
+                                                }
+                                            });
+                                        }
+                                    },
+                                    {t!("Wake")}
+                                }
+                            }
+                        }
+                        Button {
+                            size: ButtonSize::Sm,
+                            variant: ButtonVariant::Ghost,
+                            icon: TRASH,
+                            disabled: is_waking,
+                            "aria-label": t!("Forget {name}", name = name.clone()),
+                            on_press: move |_| confirming.set(true),
+                            {t!("Forget…")}
+                        }
                     }
                 }
             } else {

@@ -9,6 +9,7 @@ mod anatomy;
 mod console;
 mod error;
 mod notifications;
+pub(crate) mod power;
 mod search;
 #[cfg(feature = "shots")]
 pub mod shot;

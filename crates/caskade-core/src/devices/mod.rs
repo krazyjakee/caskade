@@ -831,6 +831,7 @@ fn view(
         paired_at_ms: device.paired_at_ms,
         syncing: state.syncing,
         sync_error: state.error,
+        wakeable: !device.wol_macs.is_empty(),
     }
 }
 

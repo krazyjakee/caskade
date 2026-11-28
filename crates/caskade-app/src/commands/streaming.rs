@@ -142,6 +142,16 @@ pub async fn streaming_look_again(hosts: &StreamHosts) -> Result<Vec<StreamHost>
     Ok(hosts.hosts())
 }
 
+/// Wakes a sleeping paired streaming host over Wake-on-LAN (#197).
+pub async fn streaming_wake_host(
+    host_id: String,
+    client: &StreamingClient,
+    hosts: Option<&StreamHosts>,
+) -> Result<(), CommandError> {
+    crate::permissions::enforce("streaming_wake_host", serde_json::Value::default)?;
+    client.wake_host(&host_id, hosts).await.map_err(report)
+}
+
 /// Adds a device to stream from by its address (a name or an IP), for
 /// networks where it isn't found by itself, and looks for it at once.
 pub async fn streaming_add_host(

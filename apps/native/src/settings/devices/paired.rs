@@ -71,9 +71,12 @@ pub(super) fn DeviceRow(devices: DeviceSync, device: PairedDevice) -> Element {
     let shown = use_shown();
     let admin = (shown.admin)();
     let syncing = use_signal(|| false);
+    let mut waking = use_signal(|| None::<tokio::task::AbortHandle>);
     let forgetting = use_signal(|| false);
-    let failure = use_signal(|| None::<ErrorReport>);
+    let mut failure = use_signal(|| None::<ErrorReport>);
     let mut confirming = use_signal(|| false);
+    let is_waking = waking().is_some();
+    let offline_wakeable = device.link == DeviceLink::Offline && device.wakeable;
     let os = os_name(device.os);
     let name = device.name.clone();
     let state = if device.syncing {
@@ -107,10 +110,58 @@ pub(super) fn DeviceRow(devices: DeviceSync, device: PairedDevice) -> Element {
                 }
             }
             div { class: "flex flex-wrap gap-2",
+                if offline_wakeable || is_waking {
+                    if is_waking {
+                        Button {
+                            size: ButtonSize::Sm,
+                            icon: POWER,
+                            disabled: true,
+                            {t!("Waking…")}
+                        }
+                        Button {
+                            size: ButtonSize::Sm,
+                            variant: ButtonVariant::Ghost,
+                            on_press: move |_| {
+                                if let Some(handle) = waking.take() {
+                                    handle.abort();
+                                }
+                            },
+                            {t!("Cancel")}
+                        }
+                    } else {
+                        Button {
+                            size: ButtonSize::Sm,
+                            icon: POWER,
+                            on_press: {
+                                let (devices, id) = (devices.clone(), id.clone());
+                                move |_| {
+                                    failure.set(None);
+                                    let (devices, id) = (devices.clone(), id.clone());
+                                    let poke = try_consume_context::<Shown>().map(|shown| shown.poke);
+                                    let handle = caskade_app::runtime::spawn(async move {
+                                        devices.wake(&id).await
+                                    });
+                                    waking.set(Some(handle.abort_handle()));
+                                    spawn(async move {
+                                        let result = handle.await;
+                                        waking.set(None);
+                                        if let Ok(Err(report)) = result {
+                                            failure.set(Some(report));
+                                        }
+                                        if let Some(mut poke) = poke {
+                                            *poke.write() += 1;
+                                        }
+                                    });
+                                }
+                            },
+                            {t!("Wake")}
+                        }
+                    }
+                }
                 Button {
                     size: ButtonSize::Sm,
                     icon: REFRESH_CW,
-                    disabled: device.syncing || syncing(),
+                    disabled: device.syncing || syncing() || is_waking,
                     on_press: {
                         let (devices, id) = (devices.clone(), id.clone());
                         move |_| {

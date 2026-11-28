@@ -18,6 +18,13 @@ pub struct RemotePlayRequested {
     pub device_name: String,
 }
 
+/// Wakes a sleeping paired device over Wake-on-LAN and waits until it comes
+/// into reach (#197). Dropping the future cancels waiting cleanly.
+pub async fn devices_wake(play: &RemotePlay, device_id: &str) -> Result<(), CommandError> {
+    crate::permissions::enforce("devices_wake", serde_json::Value::default)?;
+    play.wake_device(device_id).await.map_err(report)
+}
+
 /// Starts `game_id` on `device_id`, waking it first when it's out of reach
 /// and can be woken. Answers once it started there, or why not.
 pub async fn game_play_on(

@@ -151,6 +151,94 @@ impl StreamingClient {
         self.tools.find(TOOL).await
     }
 
+    /// Wakes a paired sleeping streaming host over Wake-on-LAN and waits until
+    /// it answers (`45s`). Dropping the future cancels waiting cleanly (#197).
+    #[cfg(feature = "net")]
+    pub async fn wake_host(
+        &self,
+        host_id: &str,
+        hosts: Option<&crate::hosts::StreamHosts>,
+    ) -> Result<()> {
+        use std::net::IpAddr;
+        use std::time::{Duration, Instant};
+
+        use caskade_core::remote_play::{wake, wake_targets};
+
+        let Some(install) = self.installed().await? else {
+            return Err(Error::Invalid(caskade_core::tr!(
+                "Streaming isn't set up on this device yet."
+            )));
+        };
+        let state = self.state_dir(&install)?;
+        let settings = std::fs::read_to_string(state.join(SETTINGS_DIR).join(SETTINGS_FILE))
+            .unwrap_or_default();
+        let record = crate::hosts::paired_hosts(&settings)
+            .into_iter()
+            .find(|record| record.id.eq_ignore_ascii_case(host_id))
+            .ok_or_else(|| {
+                Error::Invalid(caskade_core::tr!(
+                    "This device isn't paired to stream from that one anymore."
+                ))
+            })?;
+        let device = if record.name.is_empty() {
+            host_id.to_owned()
+        } else {
+            record.name.clone()
+        };
+        let mut addresses = record.addresses.clone();
+        if let Some(live) = hosts.and_then(|hosts| {
+            hosts
+                .hosts()
+                .into_iter()
+                .find(|host| host.id.eq_ignore_ascii_case(host_id))
+                .and_then(|host| host.address)
+        }) && !addresses.contains(&live)
+        {
+            addresses.insert(0, live);
+        }
+        for address in &addresses {
+            if crate::hosts::ask_server_info(address, crate::host::HTTP_PORT)
+                .await
+                .is_some()
+            {
+                if let Some(hosts) = hosts {
+                    let _ = hosts.look_again().await;
+                }
+                return Ok(());
+            }
+        }
+        let Some(mac) = record.mac else {
+            return Err(Error::Invalid(caskade_core::tr!(
+                "{device} isn't answering. Check that it's switched on and on this network.",
+                device = device.as_str()
+            )));
+        };
+        let ips: Vec<IpAddr> = addresses.iter().filter_map(|a| a.parse().ok()).collect();
+        let targets = wake_targets(&ips);
+        let deadline = Instant::now() + Duration::from_secs(45);
+        while Instant::now() < deadline {
+            if let Err(error) = wake(mac, &targets).await {
+                tracing::debug!(%error, "wake-up not sent");
+            }
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            for address in &addresses {
+                if crate::hosts::ask_server_info(address, crate::host::HTTP_PORT)
+                    .await
+                    .is_some()
+                {
+                    if let Some(hosts) = hosts {
+                        let _ = hosts.look_again().await;
+                    }
+                    return Ok(());
+                }
+            }
+        }
+        Err(Error::Invalid(caskade_core::tr!(
+            "{device} didn't wake up. Check that it's plugged in and on this network.",
+            device = device.as_str()
+        )))
+    }
+
     /// The working directory for `install`.
     pub fn state_dir(&self, install: &EmulatorInstall) -> Result<PathBuf> {
         match install {

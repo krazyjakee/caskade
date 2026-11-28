@@ -86,6 +86,7 @@ fn your_devices_plays_there_copies_there_and_lists_the_copies() {
         paired_at_ms: 0,
         syncing: false,
         sync_error: None,
+        wakeable: false,
     };
     let deck = peer("deck", "Deck", DeviceLink::Lan);
     let tv = PeerCopy {

@@ -236,6 +236,12 @@ pub(super) fn ThisDeviceSection(devices: DeviceSync) -> Element {
                     description: t!("Your other devices can start a game here, as Play here would."),
                 }
                 SyncSwitch {
+                    sync, admin, field: "remotePower", default: false,
+                    icon: POWER,
+                    label: t!("Power controls from my devices"),
+                    description: t!("Paired companion devices can put this device to sleep, restart it or shut it down."),
+                }
+                SyncSwitch {
                     sync, admin, field: "acceptCopies", default: false,
                     icon: DOWNLOAD,
                     label: t!("Accept copies from my devices"),
