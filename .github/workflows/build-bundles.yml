@@ -124,6 +124,9 @@ jobs:
         working-directory: apps/native
         env:
           TARGET: ${{ matrix.target }}
+          # The bundler skips the Finder step that lays out the dmg window
+          # (background, size, icon positions) when CI=true (#177).
+          TAURI_BUNDLER_DMG_IGNORE_CI: "true"
         run: |
           echo '{"bundle":{"createUpdaterArtifacts":true}}' > "$RUNNER_TEMP/updater-artifacts.json"
           pnpm tauri bundle --target "$TARGET" --config "$RUNNER_TEMP/updater-artifacts.json" --no-sign --no-binary-patching
@@ -160,6 +163,26 @@ jobs:
             echo "::error title=Missing bundles::Expected $want release files for $TARGET under $bundle, found $found."
             exit 1
           fi
+
+      # The dmg's window layout lives in the volume's .DS_Store: without it
+      # Finder opens a bare window and ignores the background (#177).
+      - name: Check the dmg layout
+        if: contains(matrix.target, '-apple-darwin')
+        shell: bash
+        run: |
+          for dmg in "$RUNNER_TEMP"/bundles/*.dmg; do
+            mount=$(mktemp -d)
+            hdiutil attach -quiet -nobrowse -noautoopen -readonly -mountpoint "$mount" "$dmg"
+            missing=()
+            for entry in .DS_Store .background/dmg-background.png Applications; do
+              [ -e "$mount/$entry" ] || missing+=("$entry")
+            done
+            hdiutil detach -quiet "$mount"
+            if [ ${#missing[@]} -gt 0 ]; then
+              echo "::error title=dmg layout::$(basename "$dmg") lacks ${missing[*]}"
+              exit 1
+            fi
+          done
 
       # The AppImage's bundler rewrites the programs it packs: check that the
       # 7-Zip each Linux bundle carries is still one the app accepts.

@@ -33,7 +33,9 @@ The jobs, in order:
   caskade-native for the target, stages it and 7-Zip
   (`scripts/stage-bundle.py`), then makes the bundles (`tauri bundle
   --no-sign`), with a read-only token and no signing key, and uploads them as
-  workflow artifacts. Build scripts, proc-macros and npm packages run here,
+  workflow artifacts. On macOS it sets `TAURI_BUNDLER_DMG_IGNORE_CI=true` so
+  the bundler's Finder step still lays out the dmg window (background, size,
+  icon positions), and fails if a dmg lacks its `.DS_Store`. Build scripts, proc-macros and npm packages run here,
   so the key never does.
 - `notarize` (one leg per macOS target, on a macOS runner) signs the leg's
   app, and the 7zz in it, with the Developer ID and the hardened runtime,
