@@ -65,5 +65,12 @@ def main():
         # Only tidies the disposable prefix: UMU-Proton 10 runs the argument as
         # a Windows program and fails, and an idle wineserver exits by itself.
         subprocess.run([str(launcher/'umu/umu-run'),'wineserver','-k'],env=environment,timeout=120,check=False)
+    # umu-run exits 0 even when it couldn't fetch UMU-Proton (a GitHub API
+    # rate limit, say): check what landed, so CI never saves an empty cache
+    # that prepare-proton.py then refuses on every run until it's evicted.
+    if not any((share/'Steam/compatibilitytools.d').glob('UMU-Proton*/proton')):
+        raise SystemExit(f'umu did not download UMU-Proton into {share}/Steam/compatibilitytools.d')
+    if not any(path.is_dir() for path in (share/'umu').glob('steamrt*')):
+        raise SystemExit(f'umu did not download a Steam Runtime into {share}/umu')
     print(f'Warmed umu/UMU-Proton/Steam Runtime cache: {share}')
 if __name__=='__main__':main()
