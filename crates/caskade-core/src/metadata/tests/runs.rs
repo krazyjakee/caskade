@@ -287,7 +287,18 @@ async fn a_page_image_download_does_not_hold_up_a_match_by_hand() {
         let id = portal.id.clone();
         async move { metadata.page_images(&id).await.unwrap() }
     });
+    // Bounded: an unbounded wait hung CI's rust job for an hour (29 Nov 2026)
+    // instead of failing.
+    let waiting = std::time::Instant::now();
     while fixture.requests("/img/ar72.png").await == 0 {
+        assert!(
+            !page.is_finished(),
+            "page_images finished without fetching the page's image"
+        );
+        assert!(
+            waiting.elapsed() < std::time::Duration::from_secs(30),
+            "page_images never fetched the page's image"
+        );
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
     let started = std::time::Instant::now();
