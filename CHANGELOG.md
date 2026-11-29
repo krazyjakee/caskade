@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-11-29
+
+### Added
+
+- Support for the Caskade Companion phone and tablet app: a paired companion can browse the library, start and stop games, switch console mode, act as a gamepad and open views, while remote control is on in **Settings → Devices**.
+- A power menu in the top bar and console mode (**Sleep**, **Restart**, **Shut down**, **Exit Caskade**), Wake-on-LAN for paired devices, and opt-in remote power controls from a paired companion (off by default).
+- A paired companion can ask this device to install a game from a link or QR code; nothing downloads until someone here confirms it.
+- Phones can stream games from a device that hosts streams through their own Moonlight app. The companion relays the pairing code Moonlight shows, which an admin's device accepts when one device is waiting to pair.
+
+### Changed
+
+- Updated `curve25519-dalek` to 5.1.0 for RustSec advisory RUSTSEC-2026-0620.
+
+### Fixed
+
+- The macOS dmg opens with its branded window layout again.
+
 ## [0.2.3] - 2026-11-25
 
 ### Added
