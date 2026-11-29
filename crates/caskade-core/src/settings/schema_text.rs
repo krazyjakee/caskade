@@ -156,6 +156,11 @@ fn marked() -> Vec<crate::i18n::Message> {
             "settings",
             "Your other devices can start a game here, as Play here would."
         ),
+        msgp!("settings", "Power controls from my devices"),
+        msgp!(
+            "settings",
+            "Paired companion devices can put this device to sleep, restart it or shut it down."
+        ),
         msgp!("settings", "Accept copies from my devices"),
         msgp!(
             "settings",
