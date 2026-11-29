@@ -14,6 +14,10 @@
 //!   toggle favourites, start or stop games, switch console mode, send
 //!   normalised pad actions, navigate top-level views, request a sync, or ask
 //!   for an install from a URL (queued for the host's user to confirm).
+//! - While this device hosts streams, the state carries the host's streaming
+//!   id and each listed game its app name there, so a phone can hand a game
+//!   to its own stream client (Moonlight), and `PairStream` enters the code
+//!   that client shows while it pairs with the host.
 //! - Mutating control commands honour `core.sync.remotePlay` and the signed-in
 //!   account, and launches go through [`RemotePlay::request_local`] so age
 //!   limits, admin PINs, and save checks still run on the host.
@@ -77,6 +81,32 @@ pub enum InstallRefusal {
 /// why not.
 pub type InstallFuture = Pin<Box<dyn Future<Output = Result<String, InstallRefusal>> + Send>>;
 
+/// Why the streaming host didn't take a companion's pairing code. Each text
+/// is for people.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StreamPairRefusal {
+    /// This device isn't hosting streams, or the host isn't answering.
+    NotHosting(String),
+    /// No device is waiting to pair.
+    NoRequest(String),
+    /// Several devices are waiting, so which one the code is for is unknown.
+    SeveralRequests(String),
+    /// The code isn't four digits.
+    InvalidCode(String),
+    /// The host refused or failed.
+    Unavailable(String),
+}
+
+/// This device's streaming host as companions see it, supplied by the
+/// application layer (`caskade-streaming` sits above this crate).
+#[async_trait]
+pub trait CompanionStreaming: Send + Sync {
+    /// The id stream clients know the host by while it hosts and answers.
+    async fn host_id(&self) -> Option<String>;
+    /// Enters `code` for the one device waiting to pair with the host.
+    async fn pair(&self, code: &str) -> Result<(), StreamPairRefusal>;
+}
+
 type ActionHandler = Arc<dyn Fn(ControlAction) + Send + Sync>;
 type ConsoleReader = Arc<dyn Fn() -> bool + Send + Sync>;
 type InstallHandler = Arc<dyn Fn(String) -> InstallFuture + Send + Sync>;
@@ -99,6 +129,7 @@ struct Inner {
     handler: OnceLock<ActionHandler>,
     console_state: OnceLock<ConsoleReader>,
     install: OnceLock<InstallHandler>,
+    streaming: OnceLock<Arc<dyn CompanionStreaming>>,
 }
 
 impl CompanionControl {
@@ -124,6 +155,7 @@ impl CompanionControl {
                 handler: OnceLock::new(),
                 console_state: OnceLock::new(),
                 install: OnceLock::new(),
+                streaming: OnceLock::new(),
             }),
         };
         devices.set_control_handler(Arc::new(Serve(Arc::downgrade(&service.inner))));
@@ -159,6 +191,65 @@ impl CompanionControl {
         handler: impl Fn(String) -> InstallFuture + Send + Sync + 'static,
     ) {
         let _ = self.inner.install.set(Arc::new(handler));
+    }
+
+    /// Lets companions hand games to their stream client and pair it with
+    /// this device's streaming host; without it, games carry no stream app.
+    pub fn set_streaming(&self, streaming: Arc<dyn CompanionStreaming>) {
+        let _ = self.inner.streaming.set(streaming);
+    }
+
+    /// The streaming host's id while it hosts and answers.
+    async fn stream_host_id(&self) -> Option<String> {
+        self.inner.streaming.get()?.host_id().await
+    }
+
+    /// Why a `PairStream` can't be taken now, before the host is asked: a
+    /// result code and the reason for people.
+    async fn stream_pairing_refusal(&self) -> Option<(&'static str, String)> {
+        if self.inner.streaming.get().is_none() {
+            return Some((
+                result_code::NOT_HOSTING,
+                crate::tr!("this device doesn't host streams"),
+            ));
+        }
+        if !self.remote_allowed().await {
+            return Some((
+                result_code::DISABLED,
+                crate::tr!("this device doesn't take remote control requests"),
+            ));
+        }
+        if let Err(error) = self.inner.accounts.require(Permission::Admin) {
+            return Some((result_code::FORBIDDEN, error.to_string()));
+        }
+        None
+    }
+
+    async fn pair_stream(&self, code: String) -> CompanionEvent {
+        if let Some((code, reason)) = self.stream_pairing_refusal().await {
+            return CompanionEvent::refused(code, reason);
+        }
+        let Some(streaming) = self.inner.streaming.get() else {
+            return CompanionEvent::failed(crate::tr!("this device doesn't host streams"));
+        };
+        match streaming.pair(&code).await {
+            Ok(()) => CompanionEvent::done(),
+            Err(StreamPairRefusal::NotHosting(reason)) => {
+                CompanionEvent::refused(result_code::NOT_HOSTING, reason)
+            }
+            Err(StreamPairRefusal::NoRequest(reason)) => {
+                CompanionEvent::refused(result_code::NO_PAIR_REQUEST, reason)
+            }
+            Err(StreamPairRefusal::SeveralRequests(reason)) => {
+                CompanionEvent::refused(result_code::SEVERAL_PAIR_REQUESTS, reason)
+            }
+            Err(StreamPairRefusal::InvalidCode(reason)) => {
+                CompanionEvent::refused(result_code::INVALID_CODE, reason)
+            }
+            Err(StreamPairRefusal::Unavailable(reason)) => {
+                CompanionEvent::refused(result_code::UNAVAILABLE, reason)
+            }
+        }
     }
 
     /// What queues a `RequestInstall` now, or why it can't be taken: a
@@ -281,6 +372,9 @@ impl CompanionControl {
             .unwrap_or_default();
         let power_capabilities = self.remote_power_capabilities().await;
         let can_request_install = self.install_handler().await.is_ok();
+        let stream_host_id = self.stream_host_id().await;
+        let can_pair_stream =
+            stream_host_id.is_some() && self.stream_pairing_refusal().await.is_none();
         InstanceState {
             device_name,
             active_account,
@@ -291,6 +385,8 @@ impl CompanionControl {
             wol_macs,
             power_capabilities,
             can_request_install,
+            stream_host_id,
+            can_pair_stream,
         }
     }
 
@@ -310,6 +406,12 @@ impl CompanionControl {
             limit: bounded_limit,
         };
         let active = self.inner.accounts.active_id();
+        // The games the streaming host offers: the active account's installed
+        // games with something playable, published under their titles.
+        let streamable = match self.stream_host_id().await {
+            Some(_) => self.inner.store.playable_game_ids().await.ok(),
+            None => None,
+        };
         match self
             .inner
             .store
@@ -333,6 +435,10 @@ impl CompanionControl {
                         };
                         let description =
                             truncate_chars(&summary.description, MAX_DESCRIPTION_CHARS);
+                        let stream_app = streamable
+                            .as_ref()
+                            .filter(|playable| summary.installed && playable.contains(&summary.id))
+                            .map(|_| summary.title.clone());
                         CompanionGame {
                             id: summary.id,
                             title: summary.title,
@@ -345,6 +451,7 @@ impl CompanionControl {
                             release_date: summary.release_date,
                             genres: summary.genres,
                             description,
+                            stream_app,
                         }
                     })
                     .collect();
@@ -514,6 +621,7 @@ impl CompanionControl {
                 }
             }
             CompanionCommand::RequestInstall { url } => self.request_install(url).await,
+            CompanionCommand::PairStream { code } => self.pair_stream(code).await,
         }
     }
 
@@ -553,7 +661,10 @@ impl CompanionControl {
                         | BusEvent::AccountChanged { .. }
                     ) => CompanionEvent::State(self.snapshot_state().await),
                     Ok(BusEvent::SettingsChanged { namespace, .. })
-                        if namespace == "core.console" || namespace == "core.sync" =>
+                        if matches!(
+                            namespace.as_str(),
+                            "core.console" | "core.sync" | "core.streaming"
+                        ) =>
                     {
                         CompanionEvent::State(self.snapshot_state().await)
                     }
@@ -1097,6 +1208,199 @@ mod tests {
             *asked.lock().unwrap(),
             vec![https.to_owned(), "file:///etc/passwd".to_owned()],
             "only permitted requests reach the queue"
+        );
+
+        session.end().await;
+        host.devices.shutdown().await;
+        phone.devices.shutdown().await;
+    }
+
+    /// A streaming host that answers with `id` and takes the code `1234`.
+    struct FakeStreaming {
+        id: Mutex<Option<String>>,
+        codes: Mutex<Vec<String>>,
+    }
+
+    #[async_trait]
+    impl CompanionStreaming for FakeStreaming {
+        async fn host_id(&self) -> Option<String> {
+            self.id.lock().unwrap().clone()
+        }
+
+        async fn pair(&self, code: &str) -> Result<(), StreamPairRefusal> {
+            self.codes.lock().unwrap().push(code.to_owned());
+            match code {
+                "1234" => Ok(()),
+                "0000" => Err(StreamPairRefusal::NoRequest("nobody waits".into())),
+                _ => Err(StreamPairRefusal::InvalidCode("four digits".into())),
+            }
+        }
+    }
+
+    /// Games read `ListGames` returns, by title.
+    async fn listed(session: &mut Session) -> Vec<CompanionGame> {
+        match result_of(
+            session,
+            CompanionCommand::ListGames {
+                offset: 0,
+                limit: 20,
+            },
+        )
+        .await
+        {
+            CompanionEvent::Games { mut games, .. } => {
+                games.sort_by(|a, b| a.title.cmp(&b.title));
+                games
+            }
+            other => panic!("expected Games, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn streaming_hosts_name_their_apps_and_take_pairing_codes_from_admins() {
+        use crate::accounts::{
+            AccountAccess, AccountRole, DEFAULT_AVATAR, NewAccount, Permissions,
+        };
+        use crate::model::LaunchSpec;
+
+        let host = start_node("Living room TV").await;
+        let phone = start_node("Phone").await;
+        // Installed and playable, installed without a launch, and not installed.
+        for (title, installed, launch) in [
+            ("Hades II", true, true),
+            ("Loose Files", true, false),
+            ("Wishlist", false, true),
+        ] {
+            let game = Game::new(title);
+            let mut entry = GameEntry::new(&game.id, SourceId::new("steam"), title);
+            if installed {
+                entry.state = InstallState::Installed;
+            }
+            if launch {
+                entry.launch = Some(LaunchSpec::Uri {
+                    uri: "steam://rungameid/1".into(),
+                });
+            }
+            host.store.upsert_game(&game).await.unwrap();
+            host.store.upsert_entry(&entry).await.unwrap();
+        }
+
+        let host_id = pair(&host, &phone).await;
+        let mut session = phone
+            .devices
+            .connect(&host_id, Purpose::Control)
+            .await
+            .unwrap();
+        match session.reader().read(MAX_EVENT_BYTES).await.unwrap() {
+            CompanionEvent::State(state) => {
+                assert!(state.stream_host_id.is_none());
+                assert!(!state.can_pair_stream);
+            }
+            other => panic!("expected State, got {other:?}"),
+        }
+        // Without a streaming host nothing is offered or paired.
+        assert!(
+            listed(&mut session)
+                .await
+                .iter()
+                .all(|g| g.stream_app.is_none())
+        );
+        let pair_stream = |code: &str| CompanionCommand::PairStream { code: code.into() };
+        assert_refused(
+            result_of(&mut session, pair_stream("1234")).await,
+            "notHosting",
+        );
+
+        // A host that isn't answering offers nothing either.
+        let streaming = Arc::new(FakeStreaming {
+            id: Mutex::new(None),
+            codes: Mutex::default(),
+        });
+        host.control.set_streaming(streaming.clone());
+        let state = host.control.snapshot_state().await;
+        assert!(state.stream_host_id.is_none());
+        assert!(!state.can_pair_stream);
+        assert!(
+            listed(&mut session)
+                .await
+                .iter()
+                .all(|g| g.stream_app.is_none())
+        );
+        *streaming.id.lock().unwrap() = Some("HOST-UNIQUE-ID".into());
+
+        let state = host.control.snapshot_state().await;
+        assert_eq!(state.stream_host_id.as_deref(), Some("HOST-UNIQUE-ID"));
+        assert!(state.can_pair_stream, "the lone admin may pair");
+        let games = listed(&mut session).await;
+        let apps: Vec<_> = games
+            .iter()
+            .map(|g| (g.title.as_str(), g.stream_app.as_deref()))
+            .collect();
+        assert_eq!(
+            apps,
+            vec![
+                ("Hades II", Some("Hades II")),
+                ("Loose Files", None),
+                ("Wishlist", None),
+            ],
+            "only installed, playable games are on the host"
+        );
+
+        assert_eq!(
+            result_of(&mut session, pair_stream("1234")).await,
+            CompanionEvent::done()
+        );
+        assert_refused(
+            result_of(&mut session, pair_stream("0000")).await,
+            "noPairRequest",
+        );
+        assert_refused(
+            result_of(&mut session, pair_stream("12a4")).await,
+            "invalidCode",
+        );
+
+        // Only an admin pairs: a standard account, then nobody signed in.
+        let admin = host.accounts.signed_in().unwrap();
+        host.accounts
+            .set_pin(&admin.id, Some("2468".into()))
+            .await
+            .unwrap();
+        let kid = host
+            .accounts
+            .create(NewAccount {
+                name: "Kid".into(),
+                avatar: DEFAULT_AVATAR.into(),
+                access: AccountAccess {
+                    role: AccountRole::Standard,
+                    permissions: Permissions {
+                        settings: Vec::new(),
+                        install: true,
+                    },
+                    max_age: None,
+                    unrated_needs_pin: false,
+                },
+                pin: None,
+            })
+            .await
+            .unwrap();
+        host.accounts.sign_in(&kid.id, None).await.unwrap();
+        let state = host.control.snapshot_state().await;
+        assert!(state.stream_host_id.is_some(), "anyone may stream");
+        assert!(!state.can_pair_stream);
+        assert_refused(
+            result_of(&mut session, pair_stream("1234")).await,
+            "forbidden",
+        );
+        host.accounts.sign_out();
+        assert_refused(
+            result_of(&mut session, pair_stream("1234")).await,
+            "forbidden",
+        );
+
+        assert_eq!(
+            *streaming.codes.lock().unwrap(),
+            vec!["1234".to_owned(), "0000".to_owned(), "12a4".to_owned()],
+            "refused requests never reach the host"
         );
 
         session.end().await;

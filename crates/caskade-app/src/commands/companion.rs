@@ -1,10 +1,13 @@
 //! Companion remote control (`Purpose::Control`): bridges shell-level
 //! actions from [`CompanionControl`] into UI events (`InputActionEvent`,
-//! console-mode switches, top-level navigation) and sync triggers, and
-//! queues companions' install URLs as install requests (#199).
+//! console-mode switches, top-level navigation) and sync triggers, queues
+//! companions' install URLs as install requests (#199), and tells them about
+//! this device's streaming host so a phone's Moonlight can stream from it.
 
 use caskade_core::accounts::{AccountService, Permission};
-use caskade_core::companion_control::{CompanionControl, ControlAction, InstallRefusal};
+use caskade_core::companion_control::{
+    CompanionControl, CompanionStreaming, ControlAction, InstallRefusal, StreamPairRefusal,
+};
 use caskade_core::sync::SyncService;
 use caskade_input::{Action, GlyphFamily, InputAction, Source};
 use serde::{Deserialize, Serialize};
@@ -80,6 +83,71 @@ pub fn setup_install_requests(
     });
 }
 
+/// Lets companions hand games to their own stream client (Moonlight) and
+/// pair it with this device's streaming host, when it has one.
+pub fn setup_streaming(control: &CompanionControl, host: Option<caskade_streaming::StreamingHost>) {
+    if let Some(host) = host {
+        control.set_streaming(std::sync::Arc::new(Streaming(host)));
+    }
+}
+
+/// [`CompanionStreaming`] over this device's streaming host.
+struct Streaming(caskade_streaming::StreamingHost);
+
+#[async_trait::async_trait]
+impl CompanionStreaming for Streaming {
+    async fn host_id(&self) -> Option<String> {
+        // Asked only once it's up: an off host isn't asked over HTTP.
+        if self.0.status().state != caskade_streaming::HostState::Ready {
+            return None;
+        }
+        self.0.host_id().await
+    }
+
+    async fn pair(&self, code: &str) -> Result<(), StreamPairRefusal> {
+        let code = code.trim();
+        if code.len() != 4 || !code.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(StreamPairRefusal::InvalidCode(caskade_core::tr!(
+                "The code is four digits"
+            )));
+        }
+        if self.host_id().await.is_none() {
+            return Err(StreamPairRefusal::NotHosting(caskade_core::tr!(
+                "this device isn't hosting streams right now"
+            )));
+        }
+        let requests = self
+            .0
+            .pair_requests()
+            .await
+            .map_err(|error| StreamPairRefusal::Unavailable(error.to_string()))?;
+        let request = pairing_request(&requests)?;
+        self.0
+            .accept_pairing(&request.id, code, &request.name)
+            .await
+            .map_err(|error| match error {
+                caskade_core::Error::Invalid(reason) => StreamPairRefusal::InvalidCode(reason),
+                other => StreamPairRefusal::Unavailable(other.to_string()),
+            })
+    }
+}
+
+/// The one device a companion's code can be for: a code entered for the
+/// wrong device fails its pairing, so with several waiting none is guessed.
+fn pairing_request(
+    requests: &[caskade_streaming::api::PairRequest],
+) -> Result<&caskade_streaming::api::PairRequest, StreamPairRefusal> {
+    match requests {
+        [request] => Ok(request),
+        [] => Err(StreamPairRefusal::NoRequest(caskade_core::tr!(
+            "no device is waiting to pair: choose this device in Moonlight first"
+        ))),
+        _ => Err(StreamPairRefusal::SeveralRequests(caskade_core::tr!(
+            "several devices are waiting to pair: enter the code in Settings → Streaming on this device"
+        ))),
+    }
+}
+
 /// The web URL a companion's `url` names: an HTTP(S) URL, a magnet link, or
 /// the one a `caskade://install?url=` link wraps. Local paths, `file:` URLs
 /// and `?path=` links are refused: a phone mustn't name files here.
@@ -132,6 +200,24 @@ pub(crate) async fn request_install(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stream_pairing_code_goes_to_the_only_device_waiting() {
+        let request = |id: &str| caskade_streaming::api::PairRequest {
+            id: id.into(),
+            name: format!("Phone {id}"),
+            address: "192.0.2.7".into(),
+        };
+        assert!(matches!(
+            pairing_request(&[]),
+            Err(StreamPairRefusal::NoRequest(_))
+        ));
+        assert_eq!(pairing_request(&[request("a")]).unwrap().id, "a");
+        assert!(matches!(
+            pairing_request(&[request("a"), request("b")]),
+            Err(StreamPairRefusal::SeveralRequests(_))
+        ));
+    }
 
     #[test]
     fn every_allowed_wire_pad_action_parses_into_caskade_input_action() {

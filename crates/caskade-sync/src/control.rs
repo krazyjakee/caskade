@@ -96,6 +96,10 @@ pub enum CompanionCommand {
     /// a `caskade://install?url=…` link, e.g. scanned from a QR code). The
     /// host only queues an install request for its user to confirm.
     RequestInstall { url: String },
+    /// Enter the four-digit code a stream client (the phone's Moonlight)
+    /// shows while it pairs with this host's streaming host. The host enters
+    /// it for the one device waiting to pair.
+    PairStream { code: String },
 }
 
 /// Why a [`CompanionEvent::CommandResult`] refused a command, for companions
@@ -110,6 +114,15 @@ pub mod result_code {
     pub const INVALID_URL: &str = "invalidUrl";
     /// The host couldn't queue the request.
     pub const UNAVAILABLE: &str = "unavailable";
+    /// `PairStream`: this device isn't hosting streams.
+    pub const NOT_HOSTING: &str = "notHosting";
+    /// `PairStream`: no device is waiting to pair with the streaming host.
+    pub const NO_PAIR_REQUEST: &str = "noPairRequest";
+    /// `PairStream`: several devices are waiting to pair, so the code must be
+    /// entered on the host itself.
+    pub const SEVERAL_PAIR_REQUESTS: &str = "severalPairRequests";
+    /// `PairStream`: the code isn't four digits.
+    pub const INVALID_CODE: &str = "invalidCode";
 }
 
 /// Live state snapshot of a connected Caskade instance.
@@ -136,6 +149,14 @@ pub struct InstanceState {
     /// remote control is on and the active account may install.
     #[serde(default, skip_serializing_if = "is_false")]
     pub can_request_install: bool,
+    /// The id stream clients (Moonlight) know this device's streaming host
+    /// by, its `/serverinfo` `uniqueid`, while it hosts and answers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stream_host_id: Option<String>,
+    /// Whether [`CompanionCommand::PairStream`] is accepted right now: the
+    /// device hosts streams, remote control is on and an admin is signed in.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub can_pair_stream: bool,
 }
 
 const fn is_false(value: &bool) -> bool {
@@ -171,6 +192,10 @@ pub struct CompanionGame {
     pub genres: Vec<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub description: String,
+    /// The game's app name on this device's streaming host, for a stream
+    /// client to start it by, while the host offers it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stream_app: Option<String>,
 }
 
 /// Events and replies sent from a Caskade host back to the paired companion.
@@ -314,6 +339,9 @@ mod tests {
             CompanionCommand::RequestInstall {
                 url: "https://example.invalid/game.zip".into(),
             },
+            CompanionCommand::PairStream {
+                code: "1234".into(),
+            },
         ];
 
         for command in commands {
@@ -341,6 +369,8 @@ mod tests {
                 shutdown: true,
             },
             can_request_install: true,
+            stream_host_id: Some("0123-host".into()),
+            can_pair_stream: true,
         });
         let encoded = serde_json::to_string(&state).unwrap();
         assert!(encoded.contains(r#""type":"state""#), "{encoded}");
@@ -358,6 +388,11 @@ mod tests {
             "{encoded}"
         );
         assert!(encoded.contains(r#""canRequestInstall":true"#), "{encoded}");
+        assert!(
+            encoded.contains(r#""streamHostId":"0123-host""#),
+            "{encoded}"
+        );
+        assert!(encoded.contains(r#""canPairStream":true"#), "{encoded}");
         let decoded: CompanionEvent = serde_json::from_str(&encoded).unwrap();
         assert_eq!(decoded, state);
 
@@ -376,8 +411,71 @@ mod tests {
                 wol_macs: Vec::new(),
                 power_capabilities: PowerCapabilities::default(),
                 can_request_install: false,
+                stream_host_id: None,
+                can_pair_stream: false,
             })
         );
+    }
+
+    #[test]
+    fn stream_pairing_and_stream_apps_keep_the_wire_contract() {
+        let command: CompanionCommand =
+            serde_json::from_str(r#"{"type":"pairStream","code":"0420"}"#).unwrap();
+        assert_eq!(
+            command,
+            CompanionCommand::PairStream {
+                code: "0420".into()
+            }
+        );
+        assert_eq!(
+            serde_json::to_string(&command).unwrap(),
+            r#"{"type":"pairStream","code":"0420"}"#
+        );
+
+        let mut game = CompanionGame {
+            id: "g-1".into(),
+            title: "Hades II".into(),
+            platform: "PC".into(),
+            source: String::new(),
+            status: CompanionGameStatus::Installed,
+            playtime_ms: 0,
+            favorite: false,
+            last_played_at_ms: None,
+            release_date: None,
+            genres: Vec::new(),
+            description: String::new(),
+            stream_app: Some("Hades II".into()),
+        };
+        let encoded = serde_json::to_string(&game).unwrap();
+        assert!(encoded.contains(r#""streamApp":"Hades II""#), "{encoded}");
+        assert_eq!(
+            serde_json::from_str::<CompanionGame>(&encoded).unwrap(),
+            game
+        );
+
+        // A game the host doesn't offer leaves the field out, and older
+        // payloads without it decode.
+        game.stream_app = None;
+        let encoded = serde_json::to_string(&game).unwrap();
+        assert!(!encoded.contains("streamApp"), "{encoded}");
+        assert_eq!(
+            serde_json::from_str::<CompanionGame>(&encoded).unwrap(),
+            game
+        );
+
+        for code in [
+            result_code::NOT_HOSTING,
+            result_code::NO_PAIR_REQUEST,
+            result_code::SEVERAL_PAIR_REQUESTS,
+            result_code::INVALID_CODE,
+        ] {
+            let refused = CompanionEvent::refused(code, "no");
+            let encoded = serde_json::to_string(&refused).unwrap();
+            assert!(
+                encoded.contains(&format!(r#""code":"{code}""#)),
+                "{encoded}"
+            );
+        }
     }
 
     #[test]

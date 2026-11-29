@@ -237,6 +237,9 @@ pub(super) fn start_peers(local: &LocalServices, events: Events, network: Networ
     );
     crate::commands::sync::setup(events.clone(), &devices, &sync);
     crate::commands::companion::setup(events.clone(), &companion_control, sync.clone());
+    // A phone's Moonlight streams from this device's host: companions learn
+    // its id and the games' app names, and relay Moonlight's pairing code.
+    crate::commands::companion::setup_streaming(&companion_control, local.streaming_host.clone());
     // Installs a companion asks for from a URL wait for confirmation here (#199).
     crate::commands::companion::setup_install_requests(
         events.clone(),

@@ -198,12 +198,16 @@ msgid "Could not open the local {cache} cache"
 msgstr "Kunde inte öppna den lokala {cache}-cachen"
 
 #: crates/caskade-core/src/companion_control.rs
-msgid "this device doesn't take remote install requests"
-msgstr "den här enheten tar inte emot fjärrinstallationsförfrågningar"
+msgid "this device doesn't host streams"
+msgstr "den här enheten är inte värd för streaming"
 
 #: crates/caskade-core/src/companion_control.rs
 msgid "this device doesn't take remote control requests"
 msgstr "den här enheten tar inte emot fjärrstyrningsförfrågningar"
+
+#: crates/caskade-core/src/companion_control.rs
+msgid "this device doesn't take remote install requests"
+msgstr "den här enheten tar inte emot fjärrinstallationsförfrågningar"
 
 #: crates/caskade-core/src/companion_control.rs
 msgid "couldn't read the library"
@@ -4982,6 +4986,7 @@ msgid "the streaming host didn't start"
 msgstr "streamingvärden startade inte"
 
 #: crates/caskade-streaming/src/host/remote.rs
+#: crates/caskade-app/src/commands/companion.rs
 msgid "The code is four digits"
 msgstr "Koden består av fyra siffror"
 
@@ -5229,6 +5234,18 @@ msgstr "urklipp är inte tillgängligt"
 #: crates/caskade-app/src/commands/clipboard.rs
 msgid "the clipboard couldn't be written"
 msgstr "det gick inte att skriva till urklipp"
+
+#: crates/caskade-app/src/commands/companion.rs
+msgid "this device isn't hosting streams right now"
+msgstr "den här enheten är inte värd för streaming just nu"
+
+#: crates/caskade-app/src/commands/companion.rs
+msgid "no device is waiting to pair: choose this device in Moonlight first"
+msgstr "ingen enhet väntar på att parkopplas: välj den här enheten i Moonlight först"
+
+#: crates/caskade-app/src/commands/companion.rs
+msgid "several devices are waiting to pair: enter the code in Settings → Streaming on this device"
+msgstr "flera enheter väntar på att parkopplas: ange koden i Inställningar → Streaming på den här enheten"
 
 #: crates/caskade-app/src/commands/companion.rs
 msgid "a companion can send an HTTP(S) URL, a magnet link or a caskade://install?url= link"

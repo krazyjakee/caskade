@@ -197,11 +197,15 @@ msgid "Could not open the local {cache} cache"
 msgstr ""
 
 #: crates/caskade-core/src/companion_control.rs
-msgid "this device doesn't take remote install requests"
+msgid "this device doesn't host streams"
 msgstr ""
 
 #: crates/caskade-core/src/companion_control.rs
 msgid "this device doesn't take remote control requests"
+msgstr ""
+
+#: crates/caskade-core/src/companion_control.rs
+msgid "this device doesn't take remote install requests"
 msgstr ""
 
 #: crates/caskade-core/src/companion_control.rs
@@ -4980,6 +4984,7 @@ msgid "the streaming host didn't start"
 msgstr ""
 
 #: crates/caskade-streaming/src/host/remote.rs
+#: crates/caskade-app/src/commands/companion.rs
 msgid "The code is four digits"
 msgstr ""
 
@@ -5226,6 +5231,18 @@ msgstr ""
 
 #: crates/caskade-app/src/commands/clipboard.rs
 msgid "the clipboard couldn't be written"
+msgstr ""
+
+#: crates/caskade-app/src/commands/companion.rs
+msgid "this device isn't hosting streams right now"
+msgstr ""
+
+#: crates/caskade-app/src/commands/companion.rs
+msgid "no device is waiting to pair: choose this device in Moonlight first"
+msgstr ""
+
+#: crates/caskade-app/src/commands/companion.rs
+msgid "several devices are waiting to pair: enter the code in Settings → Streaming on this device"
 msgstr ""
 
 #: crates/caskade-app/src/commands/companion.rs
