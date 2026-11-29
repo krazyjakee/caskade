@@ -9028,12 +9028,13 @@
         },
         {
           "name": "curve25519-dalek",
-          "version": "5.0.0",
+          "version": "5.1.0",
           "ecosystem": "rust",
           "repository": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek",
           "copyright": [
             "Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.",
-            "Copyright (c) 2016-2021 Henry de Valence. All rights reserved."
+            "Copyright (c) 2016-2021 Henry de Valence. All rights reserved.",
+            "Copyright (c) 2025-2026 The Beneficial AI Foundation. All rights reserved."
           ]
         },
         {
