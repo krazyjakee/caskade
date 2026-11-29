@@ -197,6 +197,14 @@ msgid "Could not open the local {cache} cache"
 msgstr ""
 
 #: crates/caskade-core/src/companion_control.rs
+msgid "this device doesn't take remote install requests"
+msgstr ""
+
+#: crates/caskade-core/src/companion_control.rs
+msgid "this device doesn't take remote control requests"
+msgstr ""
+
+#: crates/caskade-core/src/companion_control.rs
 msgid "couldn't read the library"
 msgstr ""
 
@@ -220,10 +228,6 @@ msgstr ""
 
 #: crates/caskade-core/src/companion_control.rs
 msgid "couldn't stop the running game"
-msgstr ""
-
-#: crates/caskade-core/src/companion_control.rs
-msgid "this device doesn't take remote control requests"
 msgstr ""
 
 #: crates/caskade-core/src/companion_control.rs
@@ -5212,6 +5216,10 @@ msgstr ""
 
 #: crates/caskade-app/src/commands/clipboard.rs
 msgid "the clipboard couldn't be written"
+msgstr ""
+
+#: crates/caskade-app/src/commands/companion.rs
+msgid "a companion can send an HTTP(S) URL, a magnet link or a caskade://install?url= link"
 msgstr ""
 
 #: crates/caskade-app/src/commands/copies.rs

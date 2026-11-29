@@ -12,11 +12,14 @@
 //!   changes on the bus.
 //! - The companion sends [`CompanionCommand`] frames to list library summaries,
 //!   toggle favourites, start or stop games, switch console mode, send
-//!   normalised pad actions, navigate top-level views, or request a sync.
+//!   normalised pad actions, navigate top-level views, request a sync, or ask
+//!   for an install from a URL (queued for the host's user to confirm).
 //! - Mutating control commands honour `core.sync.remotePlay` and the signed-in
 //!   account, and launches go through [`RemotePlay::request_local`] so age
 //!   limits, admin PINs, and save checks still run on the host.
 
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 
@@ -24,11 +27,11 @@ use async_trait::async_trait;
 use caskade_sync::control::{
     CompanionCommand, CompanionEvent, CompanionGame, CompanionGameStatus, InstanceState,
     MAX_COMMAND_BYTES, MAX_GAMES_PAGE, PowerAction as WirePowerAction,
-    PowerCapabilities as WirePowerCapabilities, is_valid_pad_action, normalize_route,
+    PowerCapabilities as WirePowerCapabilities, is_valid_pad_action, normalize_route, result_code,
 };
 use caskade_sync::{Session, Sessions};
 
-use crate::accounts::AccountService;
+use crate::accounts::{AccountService, Permission};
 use crate::bus::{Bus, Event as BusEvent};
 use crate::db::LibraryStore;
 use crate::devices::Devices;
@@ -58,8 +61,25 @@ pub enum ControlAction {
     SyncNow { device_id: String },
 }
 
+/// Why the application layer didn't queue a companion's install request.
+/// Each text is for people and never names the URL.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InstallRefusal {
+    /// Not an HTTP(S) URL, a magnet link or a `caskade://install?url=` link.
+    InvalidUrl(String),
+    /// The active account may not install.
+    Forbidden(String),
+    /// The install-request queue refused it.
+    Unavailable(String),
+}
+
+/// Queues a companion's install URL for confirmation: the request's id, or
+/// why not.
+pub type InstallFuture = Pin<Box<dyn Future<Output = Result<String, InstallRefusal>> + Send>>;
+
 type ActionHandler = Arc<dyn Fn(ControlAction) + Send + Sync>;
 type ConsoleReader = Arc<dyn Fn() -> bool + Send + Sync>;
+type InstallHandler = Arc<dyn Fn(String) -> InstallFuture + Send + Sync>;
 
 /// Companion control sessions over `devices`' endpoint. Cheap to clone.
 #[derive(Clone)]
@@ -78,6 +98,7 @@ struct Inner {
     power: OnceLock<PowerControl>,
     handler: OnceLock<ActionHandler>,
     console_state: OnceLock<ConsoleReader>,
+    install: OnceLock<InstallHandler>,
 }
 
 impl CompanionControl {
@@ -102,6 +123,7 @@ impl CompanionControl {
                 power: OnceLock::new(),
                 handler: OnceLock::new(),
                 console_state: OnceLock::new(),
+                install: OnceLock::new(),
             }),
         };
         devices.set_control_handler(Arc::new(Serve(Arc::downgrade(&service.inner))));
@@ -128,6 +150,61 @@ impl CompanionControl {
     /// `OpenView`, `SyncNow`).
     pub fn on_action(&self, handler: impl Fn(ControlAction) + Send + Sync + 'static) {
         let _ = self.inner.handler.set(Arc::new(handler));
+    }
+
+    /// Queues `RequestInstall` URLs through the application layer's
+    /// user-confirmed install requests; without it, companions can't ask.
+    pub fn on_install_request(
+        &self,
+        handler: impl Fn(String) -> InstallFuture + Send + Sync + 'static,
+    ) {
+        let _ = self.inner.install.set(Arc::new(handler));
+    }
+
+    /// What queues a `RequestInstall` now, or why it can't be taken: a
+    /// result code and the reason for people.
+    async fn install_handler(&self) -> Result<&InstallHandler, (&'static str, String)> {
+        let Some(install) = self.inner.install.get() else {
+            return Err((
+                result_code::DISABLED,
+                crate::tr!("this device doesn't take remote install requests"),
+            ));
+        };
+        if !self.remote_allowed().await {
+            return Err((
+                result_code::DISABLED,
+                crate::tr!("this device doesn't take remote control requests"),
+            ));
+        }
+        if let Err(error) = self.inner.accounts.require(Permission::Install) {
+            return Err((result_code::FORBIDDEN, error.to_string()));
+        }
+        Ok(install)
+    }
+
+    async fn request_install(&self, url: String) -> CompanionEvent {
+        let install = match self.install_handler().await {
+            Ok(install) => install,
+            Err((code, reason)) => return CompanionEvent::refused(code, reason),
+        };
+        // The URL may carry download tokens: it's never logged.
+        match install(url).await {
+            Ok(request_id) => CompanionEvent::CommandResult {
+                ok: true,
+                message: None,
+                code: None,
+                request_id: Some(request_id),
+            },
+            Err(InstallRefusal::InvalidUrl(reason)) => {
+                CompanionEvent::refused(result_code::INVALID_URL, reason)
+            }
+            Err(InstallRefusal::Forbidden(reason)) => {
+                CompanionEvent::refused(result_code::FORBIDDEN, reason)
+            }
+            Err(InstallRefusal::Unavailable(reason)) => {
+                CompanionEvent::refused(result_code::UNAVAILABLE, reason)
+            }
+        }
     }
 
     async fn remote_allowed(&self) -> bool {
@@ -203,6 +280,7 @@ impl CompanionControl {
             .await
             .unwrap_or_default();
         let power_capabilities = self.remote_power_capabilities().await;
+        let can_request_install = self.install_handler().await.is_ok();
         InstanceState {
             device_name,
             active_account,
@@ -212,6 +290,7 @@ impl CompanionControl {
             running_session_id,
             wol_macs,
             power_capabilities,
+            can_request_install,
         }
     }
 
@@ -274,10 +353,7 @@ impl CompanionControl {
                     total: page.total,
                 }
             }
-            Err(_) => CompanionEvent::CommandResult {
-                ok: false,
-                message: Some(crate::tr!("couldn't read the library")),
-            },
+            Err(_) => CompanionEvent::failed(crate::tr!("couldn't read the library")),
         }
     }
 
@@ -290,29 +366,19 @@ impl CompanionControl {
                     handler(ControlAction::SyncNow {
                         device_id: peer.to_owned(),
                     });
-                    CompanionEvent::CommandResult {
-                        ok: true,
-                        message: None,
-                    }
+                    CompanionEvent::done()
                 } else {
-                    CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!("sync isn't ready on this device yet")),
-                    }
+                    CompanionEvent::failed(crate::tr!("sync isn't ready on this device yet"))
                 }
             }
             CompanionCommand::ToggleFavourite { game_id } => {
                 if let Some(reason) = self.check_control_and_account().await {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(reason),
-                    };
+                    return CompanionEvent::failed(reason);
                 }
                 let Ok(Some(details)) = self.inner.store.get_game(&game_id).await else {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!("that game isn't in this device's library")),
-                    };
+                    return CompanionEvent::failed(crate::tr!(
+                        "that game isn't in this device's library"
+                    ));
                 };
                 let next = !details.game.favorite;
                 match self.inner.store.set_game_favorite(&game_id, next).await {
@@ -320,23 +386,14 @@ impl CompanionControl {
                         self.inner
                             .bus
                             .emit(BusEvent::LibraryGameUpdated { game_id });
-                        CompanionEvent::CommandResult {
-                            ok: true,
-                            message: None,
-                        }
+                        CompanionEvent::done()
                     }
-                    Err(_) => CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!("couldn't update that game")),
-                    },
+                    Err(_) => CompanionEvent::failed(crate::tr!("couldn't update that game")),
                 }
             }
             CompanionCommand::LaunchGame { game_id } => {
                 if let Some(reason) = self.check_control_and_account().await {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(reason),
-                    };
+                    return CompanionEvent::failed(reason);
                 }
                 let local_id = match self.inner.store.get_game(&game_id).await {
                     Ok(Some(_)) => Some(game_id),
@@ -349,28 +406,18 @@ impl CompanionControl {
                         .flatten(),
                 };
                 let Some(local_id) = local_id else {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!("that game isn't in this device's library")),
-                    };
+                    return CompanionEvent::failed(crate::tr!(
+                        "that game isn't in this device's library"
+                    ));
                 };
                 match self.inner.remote_play.request_local(peer, &local_id).await {
-                    PlayOutcome::Started => CompanionEvent::CommandResult {
-                        ok: true,
-                        message: None,
-                    },
-                    PlayOutcome::NotStarted(reason) => CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(reason),
-                    },
+                    PlayOutcome::Started => CompanionEvent::done(),
+                    PlayOutcome::NotStarted(reason) => CompanionEvent::failed(reason),
                 }
             }
             CompanionCommand::StopGame { game_id } => {
                 if let Some(reason) = self.check_control_and_account().await {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(reason),
-                    };
+                    return CompanionEvent::failed(reason);
                 }
                 let running = self
                     .inner
@@ -383,142 +430,90 @@ impl CompanionControl {
                     None => running.into_iter().next(),
                 };
                 let Some(ticket) = target else {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!("no matching game is running")),
-                    };
+                    return CompanionEvent::failed(crate::tr!("no matching game is running"));
                 };
                 match self.inner.launch.stop(&ticket.session_id, STOP_GRACE).await {
-                    Ok(_) => CompanionEvent::CommandResult {
-                        ok: true,
-                        message: None,
-                    },
-                    Err(_) => CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!("couldn't stop the running game")),
-                    },
+                    Ok(_) => CompanionEvent::done(),
+                    Err(_) => CompanionEvent::failed(crate::tr!("couldn't stop the running game")),
                 }
             }
             CompanionCommand::SetConsoleMode { enabled } => {
                 if !self.remote_allowed().await {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!(
-                            "this device doesn't take remote control requests"
-                        )),
-                    };
+                    return CompanionEvent::failed(crate::tr!(
+                        "this device doesn't take remote control requests"
+                    ));
                 }
                 if let Some(handler) = self.inner.handler.get() {
                     handler(ControlAction::SetConsoleMode { enabled });
-                    CompanionEvent::CommandResult {
-                        ok: true,
-                        message: None,
-                    }
+                    CompanionEvent::done()
                 } else {
-                    CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!(
-                            "this device doesn't take remote control requests"
-                        )),
-                    }
+                    CompanionEvent::failed(crate::tr!(
+                        "this device doesn't take remote control requests"
+                    ))
                 }
             }
             CompanionCommand::PadAction { action } => {
                 if !self.remote_allowed().await {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!(
-                            "this device doesn't take remote control requests"
-                        )),
-                    };
+                    return CompanionEvent::failed(crate::tr!(
+                        "this device doesn't take remote control requests"
+                    ));
                 }
                 if !is_valid_pad_action(&action) {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!("unknown remote action")),
-                    };
+                    return CompanionEvent::failed(crate::tr!("unknown remote action"));
                 }
                 if let Some(handler) = self.inner.handler.get() {
                     handler(ControlAction::PadAction { action });
-                    CompanionEvent::CommandResult {
-                        ok: true,
-                        message: None,
-                    }
+                    CompanionEvent::done()
                 } else {
-                    CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!(
-                            "this device doesn't take remote control requests"
-                        )),
-                    }
+                    CompanionEvent::failed(crate::tr!(
+                        "this device doesn't take remote control requests"
+                    ))
                 }
             }
             CompanionCommand::OpenView { route } => {
                 if !self.remote_allowed().await {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!(
-                            "this device doesn't take remote control requests"
-                        )),
-                    };
+                    return CompanionEvent::failed(crate::tr!(
+                        "this device doesn't take remote control requests"
+                    ));
                 }
                 let Some(normalized) = normalize_route(&route) else {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!("that view can't be opened remotely")),
-                    };
+                    return CompanionEvent::failed(crate::tr!(
+                        "that view can't be opened remotely"
+                    ));
                 };
                 if let Some(handler) = self.inner.handler.get() {
                     handler(ControlAction::OpenView {
                         route: normalized.to_owned(),
                     });
-                    CompanionEvent::CommandResult {
-                        ok: true,
-                        message: None,
-                    }
+                    CompanionEvent::done()
                 } else {
-                    CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!(
-                            "this device doesn't take remote control requests"
-                        )),
-                    }
+                    CompanionEvent::failed(crate::tr!(
+                        "this device doesn't take remote control requests"
+                    ))
                 }
             }
             CompanionCommand::PowerAction { action } => {
                 if !self.remote_power_allowed().await {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!(
-                            "Remote power controls are turned off on this device."
-                        )),
-                    };
+                    return CompanionEvent::failed(crate::tr!(
+                        "Remote power controls are turned off on this device."
+                    ));
                 }
                 if self.inner.accounts.active_id().is_none() {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!("no account is signed in on this device")),
-                    };
+                    return CompanionEvent::failed(crate::tr!(
+                        "no account is signed in on this device"
+                    ));
                 }
                 let Some(power) = self.inner.power.get() else {
-                    return CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(crate::tr!(
-                            "Power controls aren't available on this device."
-                        )),
-                    };
+                    return CompanionEvent::failed(crate::tr!(
+                        "Power controls aren't available on this device."
+                    ));
                 };
                 match power.perform(from_wire_action(action)).await {
-                    Ok(()) => CompanionEvent::CommandResult {
-                        ok: true,
-                        message: None,
-                    },
-                    Err(error) => CompanionEvent::CommandResult {
-                        ok: false,
-                        message: Some(error.to_string()),
-                    },
+                    Ok(()) => CompanionEvent::done(),
+                    Err(error) => CompanionEvent::failed(error.to_string()),
                 }
             }
+            CompanionCommand::RequestInstall { url } => self.request_install(url).await,
         }
     }
 
@@ -626,6 +621,7 @@ mod tests {
     struct Node {
         store: LibraryStore,
         devices: Devices,
+        accounts: AccountService,
         control: CompanionControl,
         remote_play: RemotePlay,
         bus: Bus,
@@ -649,7 +645,7 @@ mod tests {
         let control = CompanionControl::new(
             store.clone(),
             devices.clone(),
-            accounts,
+            accounts.clone(),
             launch,
             remote_play.clone(),
             bus.clone(),
@@ -665,6 +661,7 @@ mod tests {
         Node {
             store,
             devices,
+            accounts,
             control,
             remote_play,
             bus,
@@ -749,13 +746,7 @@ mod tests {
             .await
             .unwrap();
         let toggled: CompanionEvent = session.reader().read(MAX_EVENT_BYTES).await.unwrap();
-        assert_eq!(
-            toggled,
-            CompanionEvent::CommandResult {
-                ok: true,
-                message: None
-            }
-        );
+        assert_eq!(toggled, CompanionEvent::done());
         assert!(
             host.store
                 .get_game(&game.id)
@@ -775,13 +766,7 @@ mod tests {
             .await
             .unwrap();
         let launch_res: CompanionEvent = session.reader().read(MAX_EVENT_BYTES).await.unwrap();
-        assert_eq!(
-            launch_res,
-            CompanionEvent::CommandResult {
-                ok: true,
-                message: None
-            }
-        );
+        assert_eq!(launch_res, CompanionEvent::done());
         assert_eq!(*launched_games.lock().unwrap(), vec![game.id.clone()]);
 
         // Valid pad action & view navigation reach the shell handler.
@@ -793,13 +778,7 @@ mod tests {
             .await
             .unwrap();
         let pad_res: CompanionEvent = session.reader().read(MAX_EVENT_BYTES).await.unwrap();
-        assert_eq!(
-            pad_res,
-            CompanionEvent::CommandResult {
-                ok: true,
-                message: None
-            }
-        );
+        assert_eq!(pad_res, CompanionEvent::done());
 
         session
             .writer()
@@ -809,13 +788,7 @@ mod tests {
             .await
             .unwrap();
         let view_res: CompanionEvent = session.reader().read(MAX_EVENT_BYTES).await.unwrap();
-        assert_eq!(
-            view_res,
-            CompanionEvent::CommandResult {
-                ok: true,
-                message: None
-            }
-        );
+        assert_eq!(view_res, CompanionEvent::done());
 
         // Invalid pad action & non-allowlisted route are rejected cleanly.
         session
@@ -932,7 +905,8 @@ mod tests {
             refused,
             CompanionEvent::CommandResult {
                 ok: false,
-                message: Some(ref msg)
+                message: Some(ref msg),
+                ..
             } if msg.contains("turned off")
         ));
         assert!(power_backend.actions().is_empty());
@@ -968,17 +942,161 @@ mod tests {
                 .await
                 .unwrap();
             let reply: CompanionEvent = session.reader().read(MAX_EVENT_BYTES).await.unwrap();
-            assert_eq!(
-                reply,
-                CompanionEvent::CommandResult {
-                    ok: true,
-                    message: None,
-                }
-            );
+            assert_eq!(reply, CompanionEvent::done());
         }
         assert_eq!(
             power_backend.actions(),
             vec![PowerAction::Sleep, PowerAction::Reboot]
+        );
+
+        session.end().await;
+        host.devices.shutdown().await;
+        phone.devices.shutdown().await;
+    }
+
+    /// Sends `command` and reads its result, skipping pushed state.
+    async fn result_of(session: &mut Session, command: CompanionCommand) -> CompanionEvent {
+        session.writer().write(&command).await.unwrap();
+        loop {
+            let event: CompanionEvent = session.reader().read(MAX_EVENT_BYTES).await.unwrap();
+            if !matches!(event, CompanionEvent::State(_)) {
+                return event;
+            }
+        }
+    }
+
+    fn assert_refused(event: CompanionEvent, expected: &str) {
+        match event {
+            CompanionEvent::CommandResult {
+                ok: false,
+                message: Some(_),
+                code: Some(code),
+                request_id: None,
+            } => assert_eq!(code, expected),
+            other => panic!("expected a {expected} refusal, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn remote_install_requests_are_gated_and_queue_through_the_hook() {
+        use crate::accounts::{
+            AccountAccess, AccountRole, DEFAULT_AVATAR, NewAccount, Permissions,
+        };
+
+        let host = start_node("Living room TV").await;
+        let phone = start_node("Phone").await;
+        let settings = SettingsService::with_bus(host.store.clone(), host.bus.clone());
+        settings
+            .register(
+                crate::settings::SectionDefinition::typed::<SyncSettings>(
+                    SyncSettings::NAMESPACE,
+                    1,
+                )
+                .unwrap(),
+            )
+            .unwrap();
+        host.control.set_settings(settings.clone());
+
+        let host_id = pair(&host, &phone).await;
+        let mut session = phone
+            .devices
+            .connect(&host_id, Purpose::Control)
+            .await
+            .unwrap();
+        match session.reader().read(MAX_EVENT_BYTES).await.unwrap() {
+            CompanionEvent::State(state) => assert!(!state.can_request_install),
+            other => panic!("expected State, got {other:?}"),
+        }
+        let install = |url: &str| CompanionCommand::RequestInstall { url: url.into() };
+        let https = "https://example.invalid/game.zip?token=secret";
+
+        // Without the application layer's queue, nothing is taken.
+        assert_refused(result_of(&mut session, install(https)).await, "disabled");
+
+        let asked = Arc::new(Mutex::new(Vec::<String>::new()));
+        let seen = asked.clone();
+        host.control.on_install_request(move |url| {
+            seen.lock().unwrap().push(url.clone());
+            Box::pin(async move {
+                if url.starts_with("https://") {
+                    Ok("req-1".to_owned())
+                } else {
+                    Err(InstallRefusal::InvalidUrl("not that".into()))
+                }
+            })
+        });
+        assert!(host.control.snapshot_state().await.can_request_install);
+        assert_eq!(
+            result_of(&mut session, install(https)).await,
+            CompanionEvent::CommandResult {
+                ok: true,
+                message: None,
+                code: None,
+                request_id: Some("req-1".into()),
+            }
+        );
+        assert_refused(
+            result_of(&mut session, install("file:///etc/passwd")).await,
+            "invalidUrl",
+        );
+
+        // Remote control off: refused before the queue is asked.
+        let set_remote_play = |remote_play| {
+            let settings = settings.clone();
+            async move {
+                let value = SyncSettings {
+                    remote_play,
+                    ..Default::default()
+                };
+                settings
+                    .set(
+                        SyncSettings::NAMESPACE,
+                        serde_json::to_value(&value).unwrap(),
+                        None,
+                    )
+                    .await
+                    .unwrap();
+            }
+        };
+        set_remote_play(false).await;
+        assert!(!host.control.snapshot_state().await.can_request_install);
+        assert_refused(result_of(&mut session, install(https)).await, "disabled");
+        set_remote_play(true).await;
+
+        // A standard account that may not install, then nobody signed in.
+        let admin = host.accounts.signed_in().unwrap();
+        host.accounts
+            .set_pin(&admin.id, Some("2468".into()))
+            .await
+            .unwrap();
+        let kid = host
+            .accounts
+            .create(NewAccount {
+                name: "Kid".into(),
+                avatar: DEFAULT_AVATAR.into(),
+                access: AccountAccess {
+                    role: AccountRole::Standard,
+                    permissions: Permissions {
+                        settings: Vec::new(),
+                        install: false,
+                    },
+                    max_age: None,
+                    unrated_needs_pin: false,
+                },
+                pin: None,
+            })
+            .await
+            .unwrap();
+        host.accounts.sign_in(&kid.id, None).await.unwrap();
+        assert!(!host.control.snapshot_state().await.can_request_install);
+        assert_refused(result_of(&mut session, install(https)).await, "forbidden");
+        host.accounts.sign_out();
+        assert_refused(result_of(&mut session, install(https)).await, "forbidden");
+
+        assert_eq!(
+            *asked.lock().unwrap(),
+            vec![https.to_owned(), "file:///etc/passwd".to_owned()],
+            "only permitted requests reach the queue"
         );
 
         session.end().await;

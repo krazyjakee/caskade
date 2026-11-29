@@ -128,7 +128,8 @@ pub(super) fn start_peers(local: &LocalServices, events: Events, network: Networ
     // Host OS system power controls (#196) and companion remote power (#198).
     let power = caskade_core::power::PowerControl::system();
     // Companion remote control (`Purpose::Control`): state, library, pad
-    // actions, console mode, navigation and opt-in power from a paired phone or tablet.
+    // actions, console mode, navigation, opt-in power and install requests
+    // from a paired phone or tablet.
     let companion_control = caskade_core::companion_control::CompanionControl::new(
         local.store.clone(),
         devices.clone(),
@@ -236,6 +237,13 @@ pub(super) fn start_peers(local: &LocalServices, events: Events, network: Networ
     );
     crate::commands::sync::setup(events.clone(), &devices, &sync);
     crate::commands::companion::setup(events.clone(), &companion_control, sync.clone());
+    // Installs a companion asks for from a URL wait for confirmation here (#199).
+    crate::commands::companion::setup_install_requests(
+        events.clone(),
+        &companion_control,
+        local.install_requests.clone(),
+        local.accounts.clone(),
+    );
     crate::commands::saves::forward_changes(events, &local.save_versions);
     PeerServices {
         devices,

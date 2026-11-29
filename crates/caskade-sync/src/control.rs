@@ -92,6 +92,24 @@ pub enum CompanionCommand {
     SyncNow,
     /// Request a host OS power action (`sleep`, `reboot`, `shutdown`).
     PowerAction { action: PowerAction },
+    /// Ask the host to install from `url` (an HTTP(S) URL, a magnet link or
+    /// a `caskade://install?url=…` link, e.g. scanned from a QR code). The
+    /// host only queues an install request for its user to confirm.
+    RequestInstall { url: String },
+}
+
+/// Why a [`CompanionEvent::CommandResult`] refused a command, for companions
+/// to act on (`code`); `message` stays the text for people.
+pub mod result_code {
+    /// Remote control (`core.sync.remotePlay`) is off, or the host can't take
+    /// that request.
+    pub const DISABLED: &str = "disabled";
+    /// Nobody is signed in on the host, or the account may not do that.
+    pub const FORBIDDEN: &str = "forbidden";
+    /// The URL isn't one the host accepts from a companion.
+    pub const INVALID_URL: &str = "invalidUrl";
+    /// The host couldn't queue the request.
+    pub const UNAVAILABLE: &str = "unavailable";
 }
 
 /// Live state snapshot of a connected Caskade instance.
@@ -114,6 +132,14 @@ pub struct InstanceState {
     /// Remote power actions the host currently allows from companions.
     #[serde(default, skip_serializing_if = "PowerCapabilities::is_empty")]
     pub power_capabilities: PowerCapabilities,
+    /// Whether [`CompanionCommand::RequestInstall`] is accepted right now:
+    /// remote control is on and the active account may install.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub can_request_install: bool,
+}
+
+const fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 /// High-level availability status of a game on the host instance.
@@ -168,7 +194,47 @@ pub enum CompanionEvent {
         ok: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         message: Option<String>,
+        /// Why it was refused, one of [`result_code`]; set by commands that
+        /// document codes.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        code: Option<String>,
+        /// The host's install request a `RequestInstall` queued.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        request_id: Option<String>,
     },
+}
+
+impl CompanionEvent {
+    /// A command that succeeded.
+    pub fn done() -> Self {
+        Self::CommandResult {
+            ok: true,
+            message: None,
+            code: None,
+            request_id: None,
+        }
+    }
+
+    /// A command that failed, with the reason for people.
+    pub fn failed(message: impl Into<String>) -> Self {
+        Self::CommandResult {
+            ok: false,
+            message: Some(message.into()),
+            code: None,
+            request_id: None,
+        }
+    }
+
+    /// A command refused for `code` (one of [`result_code`]), with the reason
+    /// for people.
+    pub fn refused(code: &str, message: impl Into<String>) -> Self {
+        Self::CommandResult {
+            ok: false,
+            message: Some(message.into()),
+            code: Some(code.to_owned()),
+            request_id: None,
+        }
+    }
 }
 
 /// Normalises a `route` requested by a companion into an allowlisted Caskade
@@ -245,6 +311,9 @@ mod tests {
             CompanionCommand::PowerAction {
                 action: PowerAction::Shutdown,
             },
+            CompanionCommand::RequestInstall {
+                url: "https://example.invalid/game.zip".into(),
+            },
         ];
 
         for command in commands {
@@ -271,6 +340,7 @@ mod tests {
                 reboot: true,
                 shutdown: true,
             },
+            can_request_install: true,
         });
         let encoded = serde_json::to_string(&state).unwrap();
         assert!(encoded.contains(r#""type":"state""#), "{encoded}");
@@ -287,6 +357,7 @@ mod tests {
             encoded.contains(r#""powerCapabilities":{"sleep":true,"reboot":true,"shutdown":true}"#),
             "{encoded}"
         );
+        assert!(encoded.contains(r#""canRequestInstall":true"#), "{encoded}");
         let decoded: CompanionEvent = serde_json::from_str(&encoded).unwrap();
         assert_eq!(decoded, state);
 
@@ -304,8 +375,70 @@ mod tests {
                 running_session_id: None,
                 wol_macs: Vec::new(),
                 power_capabilities: PowerCapabilities::default(),
+                can_request_install: false,
             })
         );
+    }
+
+    #[test]
+    fn request_install_and_its_result_keep_the_wire_contract() {
+        let command: CompanionCommand =
+            serde_json::from_str(r#"{"type":"requestInstall","url":"magnet:?xt=urn:btih:00"}"#)
+                .unwrap();
+        assert_eq!(
+            command,
+            CompanionCommand::RequestInstall {
+                url: "magnet:?xt=urn:btih:00".into()
+            }
+        );
+        assert_eq!(
+            serde_json::to_string(&command).unwrap(),
+            r#"{"type":"requestInstall","url":"magnet:?xt=urn:btih:00"}"#
+        );
+
+        let queued = CompanionEvent::CommandResult {
+            ok: true,
+            message: None,
+            code: None,
+            request_id: Some("req-1".into()),
+        };
+        let encoded = serde_json::to_string(&queued).unwrap();
+        assert_eq!(
+            encoded,
+            r#"{"type":"commandResult","ok":true,"requestId":"req-1"}"#
+        );
+        assert_eq!(
+            serde_json::from_str::<CompanionEvent>(&encoded).unwrap(),
+            queued
+        );
+
+        let refused = CompanionEvent::refused(result_code::INVALID_URL, "no");
+        let encoded = serde_json::to_string(&refused).unwrap();
+        assert_eq!(
+            encoded,
+            r#"{"type":"commandResult","ok":false,"message":"no","code":"invalidUrl"}"#
+        );
+        assert_eq!(
+            serde_json::from_str::<CompanionEvent>(&encoded).unwrap(),
+            refused
+        );
+
+        // Results from before codes and request ids still decode, and plain
+        // results don't grow the new fields.
+        for (legacy, expected) in [
+            (
+                r#"{"type":"commandResult","ok":true}"#,
+                CompanionEvent::done(),
+            ),
+            (
+                r#"{"type":"commandResult","ok":false,"message":"nope"}"#,
+                CompanionEvent::failed("nope"),
+            ),
+        ] {
+            let parsed: CompanionEvent = serde_json::from_str(legacy).unwrap();
+            assert_eq!(parsed, expected);
+            assert_eq!(serde_json::to_string(&parsed).unwrap(), legacy);
+        }
     }
 
     #[test]

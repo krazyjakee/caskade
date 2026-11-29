@@ -434,7 +434,7 @@ impl InstallRequests {
     }
 }
 
-fn validate(value: String) -> Result<(InputKind, String), CommandError> {
+pub(crate) fn validate(value: String) -> Result<(InputKind, String), CommandError> {
     let value = value.trim();
     if value.is_empty() || value.len() > 32_768 || value.chars().any(char::is_control) {
         return Err(refused(caskade_core::tr!(

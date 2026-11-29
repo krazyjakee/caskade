@@ -198,6 +198,14 @@ msgid "Could not open the local {cache} cache"
 msgstr "Kunde inte öppna den lokala {cache}-cachen"
 
 #: crates/caskade-core/src/companion_control.rs
+msgid "this device doesn't take remote install requests"
+msgstr "den här enheten tar inte emot fjärrinstallationsförfrågningar"
+
+#: crates/caskade-core/src/companion_control.rs
+msgid "this device doesn't take remote control requests"
+msgstr "den här enheten tar inte emot fjärrstyrningsförfrågningar"
+
+#: crates/caskade-core/src/companion_control.rs
 msgid "couldn't read the library"
 msgstr "kunde inte läsa biblioteket"
 
@@ -222,10 +230,6 @@ msgstr "inget matchande spel körs"
 #: crates/caskade-core/src/companion_control.rs
 msgid "couldn't stop the running game"
 msgstr "kunde inte stoppa det pågående spelet"
-
-#: crates/caskade-core/src/companion_control.rs
-msgid "this device doesn't take remote control requests"
-msgstr "den här enheten tar inte emot fjärrstyrningsförfrågningar"
 
 #: crates/caskade-core/src/companion_control.rs
 msgid "unknown remote action"
@@ -5215,6 +5219,10 @@ msgstr "urklipp är inte tillgängligt"
 #: crates/caskade-app/src/commands/clipboard.rs
 msgid "the clipboard couldn't be written"
 msgstr "det gick inte att skriva till urklipp"
+
+#: crates/caskade-app/src/commands/companion.rs
+msgid "a companion can send an HTTP(S) URL, a magnet link or a caskade://install?url= link"
+msgstr "en följeslagarenhet kan skicka en HTTP(S)-adress, en magnetlänk eller en caskade://install?url=-länk"
 
 #: crates/caskade-app/src/commands/copies.rs
 msgid "that device has no copy of the game"
