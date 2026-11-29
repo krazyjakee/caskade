@@ -153,7 +153,8 @@ Play a game installed on another device in the house, streamed over the local ne
 - **Pairing** with a code entered in Caskade on the host, or automatically between devices already paired through sync.
 - **Stream from <device>** on the game page and in the game menu. A sleeping host is woken (Wake-on-LAN), a host busy with another game asks before stopping it, and End stream is in the guide menu.
 - Stream quality is a per-device setting. Playtime counts on the host.
-- The user never sees the underlying programs (Sunshine and Moonlight), their windows or their settings.
+- The user never sees the underlying programs (Sunshine and Moonlight), their windows or their settings, except on a phone.
+- **Phones** stream through their own Moonlight app, from the companion app's **Stream to this phone** on a game page. On Android it opens the game in Moonlight directly; iOS Moonlight can't be opened from another app yet (moonlight-stream/moonlight-ios#742), so the companion lists the steps there. The four-digit code Moonlight shows while pairing can be entered in the companion, which relays it to the host for an admin.
 
 ### 4.14 People
 
