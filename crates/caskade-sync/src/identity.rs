@@ -1,11 +1,11 @@
 //! This device's identity: an ed25519 key whose public half is its endpoint
 //! id, the name every paired device knows it by.
 //!
-//! The secret half lives in the OS keychain under [`KEYCHAIN_SERVICE`]
-//! (beside `dev.caskade.store-accounts`), and nowhere else: never the
-//! database, settings, logs, events, backups or the UI. [`Identity`] has
-//! no `Serialize`, a `Debug` that prints only the public id, and hands the key
-//! only to the endpoint builder inside this crate.
+//! The secret half lives in the encrypted local secret store under
+//! [`SECRET_SERVICE`] (beside `dev.caskade.store-accounts`), and nowhere else:
+//! never the database, settings, logs, events, backups or the UI. [`Identity`]
+//! has no `Serialize`, a `Debug` that prints only the public id, and hands the
+//! key only to the endpoint builder inside this crate.
 //!
 //! ## Never a new identity without asking
 //!
@@ -16,16 +16,13 @@
 //! [`Loaded::NeedsConfirmation`]; the app asks the user and calls
 //! [`Identity::create`] only when they agree.
 //!
-//! ## A keychain that never answers
+//! ## A key store that never answers
 //!
-//! On Linux a locked keychain can block a read forever, waiting for an unlock
-//! prompt nothing draws. Every keychain call runs on its own thread with a
-//! deadline ([`KEYCHAIN_DEADLINE`]); a call that misses it is
-//! [`Loaded::Unavailable`], and the thread is left behind rather than joined
-//! (a join would be the hang). Not `spawn_blocking`: the runtime waits for
-//! those at shutdown, which would turn a locked keychain into an app that
-//! can't quit. Callers load the identity off the main thread, so the window
-//! comes up regardless and only sync waits.
+//! Every key store call runs on its own thread with a deadline
+//! ([`KEYSTORE_DEADLINE`]); a call that misses it is [`Loaded::Unavailable`],
+//! and the thread is left behind rather than joined (a join would be the hang).
+//! Callers load the identity off the main thread, so the window comes up
+//! regardless and only sync waits.
 
 use std::fmt;
 use std::sync::{Arc, Mutex};
@@ -37,19 +34,18 @@ use tokio::sync::oneshot;
 use crate::error::{Error, Result};
 use crate::grant::hex;
 
-/// The keychain service the device key is filed under.
-pub const KEYCHAIN_SERVICE: &str = "dev.caskade.sync";
+/// The secret store service the device key is filed under.
+pub const SECRET_SERVICE: &str = "dev.caskade.sync";
 
-/// The entry under [`KEYCHAIN_SERVICE`].
-const KEYCHAIN_ENTRY: &str = "device-key";
+/// The entry under [`SECRET_SERVICE`].
+pub const SECRET_ENTRY: &str = "device-key";
 
-/// How long the keychain gets to answer one call: long enough for a person to
-/// notice an unlock prompt and type into it.
-pub const KEYCHAIN_DEADLINE: Duration = Duration::from_secs(20);
+/// How long a key store gets to answer one call.
+pub const KEYSTORE_DEADLINE: Duration = Duration::from_secs(20);
 
-/// Where a device key is kept. [`Keychain`] in the app; [`MemoryKeyStore`]
-/// in tests, which must never write a private key into the machine running
-/// them.
+/// Where a device key is kept. An encrypted local store in the app;
+/// [`MemoryKeyStore`] in tests, which must never write a private key into the
+/// machine running them.
 pub trait KeyStore: Send + Sync + 'static {
     /// `Ok(None)` when there is no entry.
     fn get(&self) -> Result<Option<String>, Unavailable>;
@@ -61,30 +57,8 @@ pub trait KeyStore: Send + Sync + 'static {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Unavailable;
 
-/// The OS keychain, under [`KEYCHAIN_SERVICE`].
-#[derive(Debug, Clone, Copy, Default)]
-pub struct Keychain;
-
-impl KeyStore for Keychain {
-    fn get(&self) -> Result<Option<String>, Unavailable> {
-        let entry =
-            keyring::Entry::new(KEYCHAIN_SERVICE, KEYCHAIN_ENTRY).map_err(|_| Unavailable)?;
-        match entry.get_password() {
-            Ok(value) => Ok(Some(value)),
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(_) => Err(Unavailable),
-        }
-    }
-
-    fn set(&self, value: &str) -> Result<(), Unavailable> {
-        keyring::Entry::new(KEYCHAIN_SERVICE, KEYCHAIN_ENTRY)
-            .and_then(|entry| entry.set_password(value))
-            .map_err(|_| Unavailable)
-    }
-}
-
 /// A key store in memory, for tests and tools. `refusing` makes every call
-/// fail like a locked keychain.
+/// fail like an unavailable store.
 #[derive(Debug, Default)]
 pub struct MemoryKeyStore {
     value: Mutex<Option<String>>,
@@ -180,7 +154,7 @@ impl Identity {
     /// `known` id this is first use and a key is made and stored; otherwise a
     /// missing or unreadable key is [`Loaded::NeedsConfirmation`].
     pub async fn load(store: Arc<dyn KeyStore>, known: Option<EndpointId>) -> Loaded {
-        Self::load_within(store, known, KEYCHAIN_DEADLINE).await
+        Self::load_within(store, known, KEYSTORE_DEADLINE).await
     }
 
     pub(crate) async fn load_within(
@@ -222,10 +196,10 @@ impl Identity {
     /// Makes a new identity and stores it, replacing whatever was there.
     ///
     /// Only after the user agreed (see [`Loaded::NeedsConfirmation`]). Fails
-    /// with [`Error::Keychain`] when it can't be stored: an identity that
+    /// with [`Error::SecretStore`] when it can't be stored: an identity that
     /// lasted only this session would be a new device on every start.
     pub async fn create(store: Arc<dyn KeyStore>) -> Result<Self> {
-        Self::create_within(store, KEYCHAIN_DEADLINE).await
+        Self::create_within(store, KEYSTORE_DEADLINE).await
     }
 
     async fn create_within(store: Arc<dyn KeyStore>, deadline: Duration) -> Result<Self> {
@@ -235,7 +209,7 @@ impl Identity {
             Some(Ok(())) => Ok(Self {
                 secret: Arc::new(secret),
             }),
-            _ => Err(Error::Keychain),
+            _ => Err(Error::SecretStore),
         }
     }
 
@@ -273,7 +247,7 @@ async fn within<T: Send + 'static>(
 ) -> Option<T> {
     let (tx, rx) = oneshot::channel();
     let spawned = std::thread::Builder::new()
-        .name("caskade-sync-keychain".into())
+        .name("caskade-sync-keystore".into())
         .spawn(move || {
             let _ = tx.send(call());
         });
@@ -353,7 +327,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_refusing_keychain_creates_nothing() {
+    async fn a_refusing_keystore_creates_nothing() {
         let store = Arc::new(MemoryKeyStore::refusing());
         assert!(matches!(
             Identity::load(store.clone(), None).await,
@@ -361,12 +335,12 @@ mod tests {
         ));
         assert!(matches!(
             Identity::create(store).await,
-            Err(Error::Keychain)
+            Err(Error::SecretStore)
         ));
     }
 
     #[tokio::test]
-    async fn a_keychain_that_never_answers_is_unavailable_within_the_deadline() {
+    async fn a_keystore_that_never_answers_is_unavailable_within_the_deadline() {
         let started = std::time::Instant::now();
         let loaded = Identity::load_within(Arc::new(Hung), None, Duration::from_millis(50)).await;
         assert!(matches!(loaded, Loaded::Unavailable));

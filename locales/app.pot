@@ -1808,8 +1808,16 @@ msgstr ""
 msgid "Caskade couldn't check who is signed in"
 msgstr ""
 
+#: apps/native/src/settings/devices/this_device.rs
+msgid "Caskade couldn't read its encrypted secret store on this device. Check permissions and try again. Everything else works meanwhile."
+msgstr ""
+
 #: apps/native/src/settings/devices.rs
 msgid "Caskade couldn't read this device's connections"
+msgstr ""
+
+#: apps/native/src/settings/stores.rs
+msgid "Caskade couldn't write to its encrypted secret store, so this sign-in lasts until Caskade closes."
 msgstr ""
 
 #: apps/native/src/settings/emulation/setup.rs
@@ -2736,7 +2744,7 @@ msgid "Create"
 msgstr ""
 
 #: apps/native/src/settings/emulation/romm_editor.rs
-msgid "Credentials are kept in the system keychain."
+msgid "Credentials are encrypted on this device and never backed up or synced."
 msgstr ""
 
 #: apps/native/src/settings/about.rs
@@ -8752,7 +8760,7 @@ msgid "Saved"
 msgstr ""
 
 #: apps/native/src/settings/emulation/romm_editor.rs
-msgid "Saved in keychain"
+msgid "Saved on this device"
 msgstr ""
 
 #: apps/native/src/settings/emulation/scanners.rs
@@ -9458,7 +9466,7 @@ msgid "Sign-in needed on this device"
 msgstr ""
 
 #: apps/native/src/settings/stores.rs
-msgid "Sign-ins are kept in your system's keychain, never in Caskade's settings or backups. After restoring a backup or moving computer, reconnect each account."
+msgid "Sign-ins are kept encrypted on this device, never in Caskade's settings or backups. After restoring a backup or moving computer, reconnect each account."
 msgstr ""
 
 #: apps/native/src/settings/emulation/romm.rs
@@ -9987,12 +9995,12 @@ msgctxt "sync choice"
 msgid "Sync"
 msgstr ""
 
-#: apps/native/src/settings/emulation/romm_editor.rs
-msgid "Sync in the background"
+#: apps/native/src/settings/devices/this_device.rs
+msgid "Sync can't read this device's key"
 msgstr ""
 
-#: apps/native/src/settings/devices/this_device.rs
-msgid "Sync is waiting for the system keychain"
+#: apps/native/src/settings/emulation/romm_editor.rs
+msgid "Sync in the background"
 msgstr ""
 
 #: apps/native/src/settings/devices/paired.rs
@@ -10223,14 +10231,6 @@ msgstr ""
 msgid "The installer could not confidently select a strategy. Review its requirements before continuing."
 msgstr ""
 
-#: apps/native/src/settings/devices/this_device.rs
-msgid "The keychain didn't answer. Unlock it, then try again. Everything else works meanwhile."
-msgstr ""
-
-#: apps/native/src/settings/devices/this_device.rs
-msgid "The keychain no longer holds the key your other devices know this one by. A new key makes this a new device to them: pair each of them again afterwards."
-msgstr ""
-
 #: apps/native/src/game/entry_update.rs
 msgid "The last check failed: {lastError}"
 msgstr ""
@@ -10324,7 +10324,7 @@ msgid "The setup Caskade starts with."
 msgstr ""
 
 #: apps/native/src/settings/stores.rs
-msgid "The sign-in expires {0}. Caskade keeps it in your system's keychain, never in its settings or backups."
+msgid "The sign-in expires {0}. Caskade keeps it encrypted on this device, never in its settings or backups."
 msgstr ""
 
 #: apps/native/src/store/game.rs
@@ -10475,6 +10475,10 @@ msgstr ""
 
 #: apps/native/src/flows/shares_common.rs
 msgid "This device has an emulator for it."
+msgstr ""
+
+#: apps/native/src/settings/devices/this_device.rs
+msgid "This device no longer has the key your other devices know it by. A new key makes this a new device to them: pair each of them again afterwards."
 msgstr ""
 
 #: apps/native/src/settings/devices/sync_choices.rs
@@ -11733,10 +11737,6 @@ msgstr ""
 
 #: apps/native/src/settings/appearance/custom_css.rs
 msgid "Your rules beat the theme and every component. Style through the contract:"
-msgstr ""
-
-#: apps/native/src/settings/stores.rs
-msgid "Your system has no keychain Caskade can use, so this sign-in lasts until Caskade closes."
 msgstr ""
 
 #: apps/native/src/game/editor/mod.rs

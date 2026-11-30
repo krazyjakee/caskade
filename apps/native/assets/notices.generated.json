@@ -983,23 +983,6 @@
           "copyright": ["Copyright (c) 2013-2025 The rust-url developers"]
         },
         {
-          "name": "dbus",
-          "version": "0.9.12",
-          "ecosystem": "rust",
-          "repository": "https://github.com/diwic/dbus-rs",
-          "copyright": [
-            "Copyright 2014-2018 David Henningsson <diwic@ubuntu.com> and other contributors",
-            "Copyright (c) 2014-2018 David Henningsson <diwic@ubuntu.com> and other contributors"
-          ]
-        },
-        {
-          "name": "dbus-secret-service",
-          "version": "4.1.0",
-          "ecosystem": "rust",
-          "repository": "https://github.com/brotskydotcom/dbus-secret-service.git",
-          "copyright": ["Copyright (c) 2016 secret-service Developers"]
-        },
-        {
           "name": "debug_timer",
           "version": "0.1.3",
           "ecosystem": "rust",
@@ -1915,16 +1898,6 @@
         },
         {
           "name": "hkdf",
-          "version": "0.12.4",
-          "ecosystem": "rust",
-          "repository": "https://github.com/RustCrypto/KDFs/",
-          "copyright": [
-            "Copyright (c) 2015-2018 Vlad Filippov",
-            "Copyright (c) 2018-2021 RustCrypto Developers"
-          ]
-        },
-        {
-          "name": "hkdf",
           "version": "0.13.0",
           "ecosystem": "rust",
           "repository": "https://github.com/RustCrypto/KDFs/",
@@ -1932,13 +1905,6 @@
             "Copyright (c) 2015-2018 Vlad Filippov",
             "Copyright (c) 2018-2021 RustCrypto Developers"
           ]
-        },
-        {
-          "name": "hmac",
-          "version": "0.12.1",
-          "ecosystem": "rust",
-          "repository": "https://github.com/RustCrypto/MACs",
-          "copyright": ["Copyright (c) 2017 Artyom Pavlov"]
         },
         {
           "name": "hmac",
@@ -2321,16 +2287,6 @@
           "copyright": ["Copyright (c) 2017 Pyfisch"]
         },
         {
-          "name": "keyring",
-          "version": "3.6.3",
-          "ecosystem": "rust",
-          "repository": "https://github.com/hwchen/keyring-rs.git",
-          "copyright": [
-            "Copyright [2017] [keyring developers]",
-            "Copyright (c) 2016 keyring Developers"
-          ]
-        },
-        {
           "name": "keyvalues-parser",
           "version": "0.2.4",
           "ecosystem": "rust",
@@ -2402,16 +2358,6 @@
           "ecosystem": "rust",
           "repository": "https://github.com/rust-lang/libc",
           "copyright": []
-        },
-        {
-          "name": "libdbus-sys",
-          "version": "0.2.7",
-          "ecosystem": "rust",
-          "repository": "https://github.com/diwic/dbus-rs",
-          "copyright": [
-            "Copyright 2014-2018 David Henningsson <diwic@ubuntu.com> and other contributors",
-            "Copyright (c) 2014-2018 David Henningsson <diwic@ubuntu.com> and other contributors"
-          ]
         },
         {
           "name": "linebender_resource_handle",
@@ -3343,16 +3289,6 @@
         },
         {
           "name": "rand_chacha",
-          "version": "0.3.1",
-          "ecosystem": "rust",
-          "repository": "https://github.com/rust-random/rand",
-          "copyright": [
-            "Copyright 2018 Developers of the Rand project",
-            "Copyright (c) 2014 The Rust Project Developers"
-          ]
-        },
-        {
-          "name": "rand_chacha",
           "version": "0.9.0",
           "ecosystem": "rust",
           "repository": "https://github.com/rust-random/rand",
@@ -3653,20 +3589,6 @@
           "copyright": [
             "Copyright (c) 2016-2019 Ulrik Sverdrup \"bluss\" and scopeguard developers"
           ]
-        },
-        {
-          "name": "secret-service",
-          "version": "4.0.0",
-          "ecosystem": "rust",
-          "repository": "https://github.com/hwchen/secret-service-rs.git",
-          "copyright": ["Copyright (c) 2016 secret-service Developers"]
-        },
-        {
-          "name": "security-framework",
-          "version": "2.11.1",
-          "ecosystem": "rust",
-          "repository": "https://github.com/kornelski/rust-security-framework",
-          "copyright": ["Copyright (c) 2015 Steven Fackler"]
         },
         {
           "name": "security-framework",
@@ -6284,13 +6206,6 @@
         },
         {
           "name": "nix",
-          "version": "0.29.0",
-          "ecosystem": "rust",
-          "repository": "https://github.com/nix-rust/nix",
-          "copyright": ["Copyright (c) 2015 Carl Lerche + nix-rust Authors"]
-        },
-        {
-          "name": "nix",
           "version": "0.30.1",
           "ecosystem": "rust",
           "repository": "https://github.com/nix-rust/nix",
@@ -7326,13 +7241,6 @@
           "copyright": ["Copyright (c) 2020 Samuele Esposito"]
         },
         {
-          "name": "xdg-home",
-          "version": "1.3.0",
-          "ecosystem": "rust",
-          "repository": "https://github.com/zeenix/xdg-home",
-          "copyright": ["Copyright: Zeeshan Ali Khan"]
-        },
-        {
           "name": "xkbcommon-dl",
           "version": "0.4.2",
           "ecosystem": "rust",
@@ -7374,13 +7282,6 @@
         },
         {
           "name": "zbus",
-          "version": "4.4.0",
-          "ecosystem": "rust",
-          "repository": "https://github.com/dbus2/zbus/",
-          "copyright": ["Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors"]
-        },
-        {
-          "name": "zbus",
           "version": "5.19.0",
           "ecosystem": "rust",
           "repository": "https://github.com/z-galaxy/zbus/",
@@ -7402,24 +7303,10 @@
         },
         {
           "name": "zbus_macros",
-          "version": "4.4.0",
-          "ecosystem": "rust",
-          "repository": "https://github.com/dbus2/zbus/",
-          "copyright": ["Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors"]
-        },
-        {
-          "name": "zbus_macros",
           "version": "5.19.0",
           "ecosystem": "rust",
           "repository": "https://github.com/z-galaxy/zbus/",
           "copyright": ["Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors"]
-        },
-        {
-          "name": "zbus_names",
-          "version": "3.0.0",
-          "ecosystem": "rust",
-          "repository": "https://github.com/dbus2/zbus/",
-          "copyright": ["Copyright: Zeeshan Ali Khan"]
         },
         {
           "name": "zbus_names",
@@ -7458,23 +7345,9 @@
         },
         {
           "name": "zvariant",
-          "version": "4.2.0",
-          "ecosystem": "rust",
-          "repository": "https://github.com/dbus2/zbus/",
-          "copyright": ["Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors"]
-        },
-        {
-          "name": "zvariant",
           "version": "5.15.1",
           "ecosystem": "rust",
           "repository": "https://github.com/z-galaxy/zbus/",
-          "copyright": ["Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors"]
-        },
-        {
-          "name": "zvariant_derive",
-          "version": "4.2.0",
-          "ecosystem": "rust",
-          "repository": "https://github.com/dbus2/zbus/",
           "copyright": ["Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors"]
         },
         {
@@ -7483,13 +7356,6 @@
           "ecosystem": "rust",
           "repository": "https://github.com/z-galaxy/zbus/",
           "copyright": ["Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors"]
-        },
-        {
-          "name": "zvariant_utils",
-          "version": "2.1.0",
-          "ecosystem": "rust",
-          "repository": "https://github.com/dbus2/zbus/",
-          "copyright": ["Copyright: Zeeshan Ali Khan, turbocooler"]
         },
         {
           "name": "zvariant_utils",

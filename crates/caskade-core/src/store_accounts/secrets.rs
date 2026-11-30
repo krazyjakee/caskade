@@ -1,6 +1,6 @@
-//! Store accounts' sign-ins (#165): in the OS keychain under their own
-//! service, never RomM's, keyed by store account id. When the keychain
-//! can't be used, a sign-in lasts only this session, in memory. Never in
+//! Store accounts' sign-ins (#165): in the encrypted local secret store under
+//! their own service, never RomM's, keyed by store account id. When the store
+//! can't be written, a sign-in lasts only this session, in memory. Never in
 //! the database, settings, IPC answers, logs or backups.
 
 use super::StoreCredentials;
@@ -13,23 +13,23 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-/// The keychain service store accounts' entries are filed under.
-pub const KEYCHAIN_SERVICE: &str = "dev.caskade.store-accounts";
+/// The secret store service store accounts' entries are filed under.
+pub const SECRET_SERVICE: &str = "dev.caskade.store-accounts";
 
-/// Sign-ins, in `keychain` when it works and in memory for the session
+/// Sign-ins, in `store` when it works and in memory for the session
 /// when it doesn't.
 #[derive(Clone)]
 pub(super) struct Credentials {
-    keychain: Arc<dyn SecretStore>,
+    store: Arc<dyn SecretStore>,
     session: MemorySecrets,
     /// Accounts whose sign-in is only in memory.
     session_only: Arc<Mutex<BTreeSet<String>>>,
 }
 
 impl Credentials {
-    pub fn new(keychain: Arc<dyn SecretStore>) -> Self {
+    pub fn new(store: Arc<dyn SecretStore>) -> Self {
         Self {
-            keychain,
+            store,
             session: MemorySecrets::default(),
             session_only: Arc::default(),
         }
@@ -43,10 +43,10 @@ impl Credentials {
         let text = if self.session_only(account) {
             self.session.get(account).await.ok().flatten()
         } else {
-            match self.keychain.get(account).await {
+            match self.store.get(account).await {
                 Ok(text) => text,
                 Err(error) => {
-                    tracing::warn!(%error, "store sign-in not read from the keychain");
+                    tracing::warn!(%error, "store sign-in not read from the local secret store");
                     self.session.get(account).await.ok().flatten()
                 }
             }
@@ -56,13 +56,13 @@ impl Credentials {
 
     pub async fn set(&self, account: &str, credentials: &StoreCredentials) -> Result<()> {
         let text = serde_json::to_string(credentials)?;
-        match self.keychain.set(account, &text).await {
+        match self.store.set(account, &text).await {
             Ok(()) => {
                 crate::lock(&self.session_only).remove(account);
                 self.session.delete(account).await
             }
             Err(error) => {
-                tracing::warn!(%error, "no keychain: the store sign-in lasts this session only");
+                tracing::warn!(%error, "local secret store unavailable: the store sign-in lasts this session only");
                 crate::lock(&self.session_only).insert(account.to_owned());
                 self.session.set(account, &text).await
             }
@@ -72,6 +72,6 @@ impl Credentials {
     pub async fn delete(&self, account: &str) -> Result<()> {
         crate::lock(&self.session_only).remove(account);
         self.session.delete(account).await?;
-        self.keychain.delete(account).await
+        self.store.delete(account).await
     }
 }

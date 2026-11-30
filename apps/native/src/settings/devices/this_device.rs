@@ -3,7 +3,7 @@
 
 use super::*;
 
-/// After the keychain lost this device's key: a new identity, once asked.
+/// After the local secret store lost this device's key: a new identity, once asked.
 #[component]
 pub(super) fn IdentityNotice(devices: DeviceSync) -> Element {
     let shown = use_shown();
@@ -18,22 +18,22 @@ pub(super) fn IdentityNotice(devices: DeviceSync) -> Element {
     if matches!(identity, IdentityStatus::Ready | IdentityStatus::Starting) {
         return rsx! {};
     }
-    let unavailable = identity == IdentityStatus::KeychainUnavailable;
+    let unavailable = identity == IdentityStatus::Unavailable;
     rsx! {
         div { role: "alert", class: "flex flex-col gap-3 rounded-panel border border-warning/60 bg-surface-raised p-4",
             p { class: "flex items-center gap-2 font-medium",
                 Svg { icon: KEY_ROUND, class: "size-4 text-warning" }
                 if unavailable {
-                    {t!("Sync is waiting for the system keychain")}
+                    {t!("Sync can't read this device's key")}
                 } else {
                     {t!("This device's sync key is gone")}
                 }
             }
             p { class: "text-sm text-fg-muted",
                 if unavailable {
-                    {t!("The keychain didn't answer. Unlock it, then try again. Everything else works meanwhile.")}
+                    {t!("Caskade couldn't read its encrypted secret store on this device. Check permissions and try again. Everything else works meanwhile.")}
                 } else {
-                    {t!("The keychain no longer holds the key your other devices know this one by. A new key makes this a new device to them: pair each of them again afterwards.")}
+                    {t!("This device no longer has the key your other devices know it by. A new key makes this a new device to them: pair each of them again afterwards.")}
                 }
             }
             if admin {

@@ -331,7 +331,7 @@ pub const TABLES: &[Rule] = &[
     ),
     local(
         "store_accounts",
-        "store sign-ins and account state are per device; secrets live in its keychain",
+        "store sign-ins and account state are per device; secrets live in its encrypted local secret store",
     ),
     local(
         "account_entitlements",
@@ -446,7 +446,7 @@ pub const SETTINGS: &[Rule] = &[
         ..shared(
             "core.romm",
             Category::RommServers,
-            "shared server/import definitions only; passwords/tokens never leave the keychain; cache and launch/schedule choices are per device",
+            "shared server/import definitions only; passwords/tokens never leave the local secret store; cache and launch/schedule choices are per device",
             &[
                 "servers.*.id",
                 "servers.*.name",
@@ -603,8 +603,8 @@ pub const RESOURCES: &[Rule] = &[
         "failed attempts and lockout deadlines belong to this device",
     ),
     local(
-        "keychain",
-        "RomM passwords/API tokens and store credentials never sync",
+        "local_secrets",
+        "RomM passwords/API tokens, device key, streaming credentials and store sign-ins never sync",
     ),
     local("igdb", "IGDB cache is refetched per device"),
     local(

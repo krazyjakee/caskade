@@ -47,7 +47,7 @@ Cargo commands share one heavy lane: run them under `flock /tmp/caskade-heavy.lo
 
 - `caskade-core` and `caskade-app` (the application layer) depend on no UI toolkit. Command logic goes in `crates/caskade-app/src/commands/<area>.rs` as plain async fns, tested beside it (`<area>_tests.rs`); the native UI reaches them through `caskade-ui-data`.
 - The UI reaches files, processes and the network through the application layer's commands, which check the active account's permissions. The active account comes from the application layer, never from UI state.
-- Secrets (device key, store sign-ins, RomM and streaming credentials) live only in the OS keychain: never in the database, settings, logs, events, backups or the UI.
+- Secrets (device key, store sign-ins, RomM and streaming credentials) live only in the encrypted local secret store (`<config>/secrets/`): never in the database, settings, logs, events, backups, sync or the UI.
 - A new migration starts with `-- older Caskade: compatible` or `-- older Caskade: incompatible` (see `db/compat.rs`); a test fails otherwise.
 - A new table or setting needs its `sync::policy` classification (guard tests fail otherwise) and is backed up unless `caskade_backup::policy` excludes it.
 - Game files move only over relay-free endpoints, never through a relay.

@@ -132,7 +132,7 @@ impl Inner {
             Loaded::NeedsConfirmation {
                 reason: Lost::Unreadable,
             } => IdentityStatus::Unreadable,
-            Loaded::Unavailable => IdentityStatus::KeychainUnavailable,
+            Loaded::Unavailable => IdentityStatus::Unavailable,
         };
         tracing::warn!(?status, "sync waits for the device key");
         self.lock().identity = status;

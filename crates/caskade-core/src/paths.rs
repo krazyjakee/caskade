@@ -57,6 +57,11 @@ impl AppPaths {
         self.data.join("library.sqlite")
     }
 
+    /// The encrypted local secret store directory (`<config>/secrets`).
+    pub fn secrets_dir(&self) -> PathBuf {
+        self.config.join("secrets")
+    }
+
     /// Creates every directory.
     pub fn create(&self) -> Result<()> {
         for dir in [&self.data, &self.config, &self.cache, &self.logs] {

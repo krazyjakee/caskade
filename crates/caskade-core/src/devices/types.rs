@@ -38,16 +38,16 @@ impl DeviceLink {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum IdentityStatus {
-    /// Being read from the keychain.
+    /// Being read from the local secret store.
     Starting,
     Ready,
-    /// The keychain lost this device's key. A new identity needs asking:
+    /// The secret store lost this device's key. A new identity needs asking:
     /// paired devices must pair again.
     Missing,
-    /// The keychain entry isn't a key; the same choice as `missing`.
+    /// The stored entry isn't a key; the same choice as `missing`.
     Unreadable,
-    /// The keychain didn't answer; sync waits.
-    KeychainUnavailable,
+    /// The local secret store couldn't be read; sync waits.
+    Unavailable,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

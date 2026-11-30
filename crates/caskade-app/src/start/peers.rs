@@ -23,10 +23,11 @@ pub(super) struct PeerServices {
 /// Starts paired devices, transfers, shares, remote play, sync, presence and
 /// peer backups, wiring them to the local services and UI event bridges.
 pub(super) fn start_peers(local: &LocalServices, events: Events, network: Network) -> PeerServices {
-    // Paired devices (#224–#226): the device key from the keychain (off
-    // this thread: a locked keychain holds only sync), the endpoint and
-    // pairing.
-    let keys = Arc::new(caskade_core::devices::Keychain);
+    // Paired devices (#224–#226): the device key from the encrypted local
+    // secret store (off this thread), the endpoint and pairing.
+    let keys = Arc::new(caskade_core::devices::LocalKeyStore::new(
+        local.paths.secrets_dir(),
+    ));
     let devices = match network.sync_reach() {
         Some(reach) => caskade_core::devices::Devices::with_reach(
             local.store.clone(),

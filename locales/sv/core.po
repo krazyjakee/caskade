@@ -516,8 +516,8 @@ msgid "this device has no identity to connect with"
 msgstr "den här enheten har ingen identitet att ansluta med"
 
 #: crates/caskade-core/src/devices/mod.rs
-msgid "the system keychain is unavailable"
-msgstr "systemets nyckelring är inte tillgänglig"
+msgid "the local secret store is unavailable"
+msgstr "den lokala hemlighetslagringen är inte tillgänglig"
 
 #: crates/caskade-core/src/devices/mod.rs
 msgid "the other device refused the connection"
@@ -3280,8 +3280,8 @@ msgid "“{name}” couldn't start: {why}"
 msgstr "”{name}” kunde inte starta: {why}"
 
 #: crates/caskade-core/src/secrets.rs
-msgid "system keychain: {error}"
-msgstr "systemets nyckelring: {error}"
+msgid "local secret store: {error}"
+msgstr "lokal hemlighetslagring: {error}"
 
 #: crates/caskade-core/src/settings/mod.rs
 msgid "settings store: {error}"
@@ -5920,6 +5920,12 @@ msgstr "Den här kopian av Caskade kan inte uppdatera sig själv: ladda ner den 
 #: apps/native/src/updater.rs
 msgid "Couldn't install the update: {error}"
 msgstr "Det gick inte att installera uppdateringen: {error}"
+
+#~ msgid "the system keychain is unavailable"
+#~ msgstr "systemets nyckelring är inte tillgänglig"
+
+#~ msgid "system keychain: {error}"
+#~ msgstr "systemets nyckelring: {error}"
 
 #~ msgid "Enable library discovery before scanning."
 #~ msgstr "Aktivera biblioteksidentifiering innan du skannar."

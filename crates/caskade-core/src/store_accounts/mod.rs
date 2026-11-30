@@ -26,7 +26,7 @@ pub use install::{
     this_system,
 };
 mod secrets;
-pub use secrets::KEYCHAIN_SERVICE;
+pub use secrets::SECRET_SERVICE;
 #[cfg(test)]
 mod auth_tests;
 #[cfg(test)]
@@ -285,7 +285,8 @@ struct Flight {
 }
 
 impl StoreAccounts {
-    /// Sign-ins in memory only: tests, and sessions without a keychain.
+    /// Sign-ins in memory only: tests, and sessions without a writable local
+    /// secret store.
     pub fn new(store: LibraryStore, bus: Bus) -> Self {
         Self::with_secrets(
             store,
@@ -294,8 +295,8 @@ impl StoreAccounts {
         )
     }
 
-    /// Sign-ins in `secrets` (the [`Keychain`](crate::secrets::Keychain)
-    /// under [`KEYCHAIN_SERVICE`] in the app); in memory for the session
+    /// Sign-ins in `secrets` ([`LocalSecrets`](crate::secrets::LocalSecrets)
+    /// under [`SECRET_SERVICE`] in the app); in memory for the session
     /// when it fails.
     pub fn with_secrets(
         store: LibraryStore,

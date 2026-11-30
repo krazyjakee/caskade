@@ -404,7 +404,7 @@ fn SignIn(
             }
             p { class: "text-xs text-fg-muted",
                 {t!(
-                    "The sign-in expires {0}. Caskade keeps it in your system's keychain, never in its settings or backups.",
+                    "The sign-in expires {0}. Caskade keeps it encrypted on this device, never in its settings or backups.",
                     0 = crate::library::date_time(flow.expires_at_ms)
                 )}
             }
@@ -535,7 +535,7 @@ fn AccountRow(
             }
             if summary.session_only {
                 p { class: "text-xs text-warning",
-                    {t!("Your system has no keychain Caskade can use, so this sign-in lasts until Caskade closes.")}
+                    {t!("Caskade couldn't write to its encrypted secret store, so this sign-in lasts until Caskade closes.")}
                 }
             }
             if summary.lost > 0 {
@@ -866,7 +866,7 @@ fn HelpSection() -> Element {
         SettingsSection { icon: Some(KEY_ROUND), title: t!("About store accounts"),
             ul { class: "flex list-disc flex-col gap-2 pl-5 text-sm text-fg-muted",
                 li { {t!("Games an account owns join your library even when they aren't installed. When a launcher installs one, Caskade shows it as the same game.")} }
-                li { {t!("Sign-ins are kept in your system's keychain, never in Caskade's settings or backups. After restoring a backup or moving computer, reconnect each account.")} }
+                li { {t!("Sign-ins are kept encrypted on this device, never in Caskade's settings or backups. After restoring a backup or moving computer, reconnect each account.")} }
                 li { {t!("Disconnecting keeps the account's games. Removing it takes out the games only it brought; installed games stay.")} }
             }
         }

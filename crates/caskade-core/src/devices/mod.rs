@@ -4,10 +4,11 @@
 //! The connection layer is `caskade-sync`; this service
 //! keeps what it needs on disk and decides who is admitted:
 //!
-//! - **Identity.** Loaded from the keychain off the caller's thread by
-//!   [`Devices::start`]. The last endpoint id is kept in the settings table
-//!   (`sync.device`, with this device's name and kind), so a missing key after
-//!   first use asks before a new identity is made ([`Devices::create_identity`]).
+//! - **Identity.** Loaded from the encrypted local secret store off the
+//!   caller's thread by [`Devices::start`]. The last endpoint id is kept in the
+//!   settings table (`sync.device`, with this device's name and kind), so a
+//!   missing key after first use asks before a new identity is made
+//!   ([`Devices::create_identity`]).
 //! - **Paired devices** live in `paired_devices` (migration 0031) with the
 //!   grants each side presents. Grants are credentials: the table is local
 //!   (never synced), left out of backups, and never sent to the UI.
@@ -58,11 +59,45 @@ use endpoint::{Forwarder, addr_text, parse_addr};
 use gate::Gate;
 use pairing::ActivePairing;
 
-/// The OS keychain the device key lives in, and what a session is opened for.
-pub use caskade_sync::{Keychain, Purpose as ConnectionPurpose, Session as DeviceSession};
 /// For tests: a key store in memory, and loopback-only endpoints
 /// ([`Devices::with_reach`]).
 pub use caskade_sync::{MemoryKeyStore, Reach};
+/// What a session is opened for.
+pub use caskade_sync::{Purpose as ConnectionPurpose, Session as DeviceSession};
+
+/// The device key in Caskade's encrypted local secret store (`<config>/secrets`).
+#[derive(Debug, Clone)]
+pub struct LocalKeyStore {
+    store: crate::secrets::LocalSecrets,
+}
+
+impl LocalKeyStore {
+    pub fn new(secrets_dir: impl Into<std::path::PathBuf>) -> Self {
+        Self {
+            store: crate::secrets::LocalSecrets::new(secrets_dir, caskade_sync::SECRET_SERVICE),
+        }
+    }
+}
+
+impl KeyStore for LocalKeyStore {
+    fn get(&self) -> std::result::Result<Option<String>, caskade_sync::Unavailable> {
+        self.store
+            .get_sync(caskade_sync::SECRET_ENTRY)
+            .map_err(|error| {
+                tracing::warn!(%error, "device key could not be read from the local secret store");
+                caskade_sync::Unavailable
+            })
+    }
+
+    fn set(&self, value: &str) -> std::result::Result<(), caskade_sync::Unavailable> {
+        self.store
+            .set_sync(caskade_sync::SECRET_ENTRY, value)
+            .map_err(|error| {
+                tracing::warn!(%error, "device key could not be written to the local secret store");
+                caskade_sync::Unavailable
+            })
+    }
+}
 
 /// This device's last endpoint id, name and kind, in the settings table (not
 /// a section: the user edits them through [`Devices`]).
@@ -336,18 +371,18 @@ impl Devices {
         Ok(())
     }
 
-    /// Makes a new identity after the keychain lost the old one, once the
+    /// Makes a new identity after the secret store lost the old one, once the
     /// user agreed: paired devices must pair again.
     pub async fn create_identity(&self) -> Result<()> {
         self.admin()?;
         let identity = Identity::create(self.inner.keys.clone())
             .await
-            .map_err(|_| Error::Invalid(crate::tr!("the system keychain is unavailable")))?;
+            .map_err(|_| Error::Invalid(crate::tr!("the local secret store is unavailable")))?;
         self.inner.identity_ready(identity).await;
         Ok(())
     }
 
-    /// Reads the keychain again after it didn't answer.
+    /// Reads the secret store again after it failed.
     pub async fn retry_identity(&self) -> Result<()> {
         self.admin()?;
         self.inner.load_identity().await;

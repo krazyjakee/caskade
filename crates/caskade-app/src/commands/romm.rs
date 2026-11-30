@@ -32,7 +32,13 @@ pub fn setup(
         settings.clone(),
         emulation,
         paths.data.join("romm-cache"),
-    );
+    )
+    .with_secrets(std::sync::Arc::new(
+        caskade_core::secrets::LocalSecrets::new(
+            paths.secrets_dir(),
+            caskade_core::romm::SECRET_SERVICE,
+        ),
+    ));
     if let Some(artwork) = artwork {
         romm = romm.with_artwork(artwork);
     }

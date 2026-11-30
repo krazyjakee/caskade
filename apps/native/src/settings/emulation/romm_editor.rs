@@ -484,7 +484,7 @@ pub fn ServerEditor(
                         kind: "password",
                         icon: KEY_ROUND,
                         placeholder: if status.as_ref().is_some_and(|status| status.has_secret) {
-                            t!("Saved in keychain")
+                            t!("Saved on this device")
                         } else {
                             String::new()
                         },
@@ -545,7 +545,7 @@ pub fn ServerEditor(
                 }
                 span { class: "ml-auto flex items-center gap-1.5 text-xs text-fg-muted",
                     Svg { icon: KEY_ROUND, class: "size-3.5" }
-                    {t!("Credentials are kept in the system keychain.")}
+                    {t!("Credentials are encrypted on this device and never backed up or synced.")}
                 }
             }
             div { class: "mt-6 flex flex-wrap items-center gap-3",

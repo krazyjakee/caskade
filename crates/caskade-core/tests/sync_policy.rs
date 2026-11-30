@@ -321,7 +321,7 @@ fn romm_splits_shared_server_fields_from_device_bindings_schedules_and_secrets()
         assert_eq!(rule.field(field).disposition, Disposition::Local, "{field}");
     }
     assert_eq!(rule.receive, Receive::RommServer);
-    for resource in ["keychain", "romm_download_cache"] {
+    for resource in ["local_secrets", "romm_download_cache"] {
         assert_eq!(
             policy::resource(resource)
                 .unwrap()

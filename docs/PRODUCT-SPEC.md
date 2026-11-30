@@ -118,7 +118,7 @@ Game pages show fan decompilations, recompilations and source ports of that game
 
 - **Steam, GOG and Epic accounts** import the complete owned library, including uninstalled games, which appear in Ready to Install. Install opens the store's launcher, and Caskade picks up the copy when it lands.
 - Play time the stores report is imported (never, for new games only, or always).
-- Sign-ins live in the OS keychain. Disconnect signs out and keeps the library; removing an account previews what goes and keeps anything installed or owned another way.
+- Sign-ins are kept encrypted on this device and never backed up or synced. Disconnect signs out and keeps the library; removing an account previews what goes and keeps anything installed or owned another way.
 - **The Store** browses IGDB's catalog and links to stores. It sells nothing.
 
 ### 4.10 Achievements

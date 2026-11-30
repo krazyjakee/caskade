@@ -1814,9 +1814,17 @@ msgstr "Caskade kunde inte kontrollera vad som skulle ändras"
 msgid "Caskade couldn't check who is signed in"
 msgstr "Caskade kunde inte kontrollera vem som är inloggad"
 
+#: apps/native/src/settings/devices/this_device.rs
+msgid "Caskade couldn't read its encrypted secret store on this device. Check permissions and try again. Everything else works meanwhile."
+msgstr "Caskade kunde inte läsa sin krypterade hemlighetslagring på den här enheten. Kontrollera behörigheterna och försök igen. Allt annat fungerar under tiden."
+
 #: apps/native/src/settings/devices.rs
 msgid "Caskade couldn't read this device's connections"
 msgstr "Caskade kunde inte läsa den här enhetens anslutningar"
+
+#: apps/native/src/settings/stores.rs
+msgid "Caskade couldn't write to its encrypted secret store, so this sign-in lasts until Caskade closes."
+msgstr "Caskade kunde inte skriva till sin krypterade hemlighetslagring, så den här inloggningen varar tills Caskade stängs."
 
 #: apps/native/src/settings/emulation/setup.rs
 msgid "Caskade downloads these for you, sets them up and makes them the default for platforms that have none. Emulators from GitHub are kept up to date."
@@ -2742,8 +2750,8 @@ msgid "Create"
 msgstr "Skapa"
 
 #: apps/native/src/settings/emulation/romm_editor.rs
-msgid "Credentials are kept in the system keychain."
-msgstr "Inloggningsuppgifterna sparas i systemets nyckelring."
+msgid "Credentials are encrypted on this device and never backed up or synced."
+msgstr "Inloggningsuppgifterna krypteras på den här enheten och säkerhetskopieras eller synkas aldrig."
 
 #: apps/native/src/settings/about.rs
 #: apps/native/src/settings/search/search_index.rs
@@ -8758,8 +8766,8 @@ msgid "Saved"
 msgstr "Sparat"
 
 #: apps/native/src/settings/emulation/romm_editor.rs
-msgid "Saved in keychain"
-msgstr "Sparad i nyckelringen"
+msgid "Saved on this device"
+msgstr "Sparad på den här enheten"
 
 #: apps/native/src/settings/emulation/scanners.rs
 msgid "Saved scans that turn ROM folders into games. Multi-disc games and playlists import as one game."
@@ -9464,8 +9472,8 @@ msgid "Sign-in needed on this device"
 msgstr "Inloggning krävs på den här enheten"
 
 #: apps/native/src/settings/stores.rs
-msgid "Sign-ins are kept in your system's keychain, never in Caskade's settings or backups. After restoring a backup or moving computer, reconnect each account."
-msgstr "Inloggningar sparas i systemets nyckelring, aldrig i Caskades inställningar eller säkerhetskopior. Anslut varje konto igen efter att du har återställt en säkerhetskopia eller bytt dator."
+msgid "Sign-ins are kept encrypted on this device, never in Caskade's settings or backups. After restoring a backup or moving computer, reconnect each account."
+msgstr "Inloggningar sparas krypterade på den här enheten, aldrig i Caskades inställningar eller säkerhetskopior. Anslut varje konto igen efter att du har återställt en säkerhetskopia eller bytt dator."
 
 #: apps/native/src/settings/emulation/romm.rs
 msgid "Sign-ins don't: each device signs in to a server on its own."
@@ -9993,13 +10001,13 @@ msgctxt "sync choice"
 msgid "Sync"
 msgstr "Synka"
 
+#: apps/native/src/settings/devices/this_device.rs
+msgid "Sync can't read this device's key"
+msgstr "Synkningen kan inte läsa den här enhetens nyckel"
+
 #: apps/native/src/settings/emulation/romm_editor.rs
 msgid "Sync in the background"
 msgstr "Synka i bakgrunden"
-
-#: apps/native/src/settings/devices/this_device.rs
-msgid "Sync is waiting for the system keychain"
-msgstr "Synkningen väntar på systemets nyckelring"
 
 #: apps/native/src/settings/devices/paired.rs
 #: apps/native/src/settings/emulation/romm.rs
@@ -10229,14 +10237,6 @@ msgstr "Installationen avbröts."
 msgid "The installer could not confidently select a strategy. Review its requirements before continuing."
 msgstr "Installationsprogrammet kunde inte med säkerhet välja ett sätt. Granska vad som krävs innan du fortsätter."
 
-#: apps/native/src/settings/devices/this_device.rs
-msgid "The keychain didn't answer. Unlock it, then try again. Everything else works meanwhile."
-msgstr "Nyckelringen svarade inte. Lås upp den och försök sedan igen. Allt annat fungerar under tiden."
-
-#: apps/native/src/settings/devices/this_device.rs
-msgid "The keychain no longer holds the key your other devices know this one by. A new key makes this a new device to them: pair each of them again afterwards."
-msgstr "Nyckelringen innehåller inte längre nyckeln som dina andra enheter känner igen den här enheten med. En ny nyckel gör den till en ny enhet för dem: parkoppla var och en av dem igen efteråt."
-
 #: apps/native/src/game/entry_update.rs
 msgid "The last check failed: {lastError}"
 msgstr "Den senaste kontrollen misslyckades: {lastError}"
@@ -10330,8 +10330,8 @@ msgid "The setup Caskade starts with."
 msgstr "Konfigurationen som Caskade startar med."
 
 #: apps/native/src/settings/stores.rs
-msgid "The sign-in expires {0}. Caskade keeps it in your system's keychain, never in its settings or backups."
-msgstr "Inloggningen går ut {0}. Caskade sparar den i systemets nyckelring, aldrig i sina inställningar eller säkerhetskopior."
+msgid "The sign-in expires {0}. Caskade keeps it encrypted on this device, never in its settings or backups."
+msgstr "Inloggningen går ut {0}. Caskade sparar den krypterad på den här enheten, aldrig i sina inställningar eller säkerhetskopior."
 
 #: apps/native/src/store/game.rs
 msgid "The similar games aren't available yet."
@@ -10482,6 +10482,10 @@ msgstr "Den här enheten har den inte, så den bästa installerade versionen kö
 #: apps/native/src/flows/shares_common.rs
 msgid "This device has an emulator for it."
 msgstr "Den här enheten har en emulator för det."
+
+#: apps/native/src/settings/devices/this_device.rs
+msgid "This device no longer has the key your other devices know it by. A new key makes this a new device to them: pair each of them again afterwards."
+msgstr "Den här enheten har inte längre nyckeln som dina andra enheter känner igen den med. En ny nyckel gör den till en ny enhet för dem: parkoppla var och en av dem igen efteråt."
 
 #: apps/native/src/settings/devices/sync_choices.rs
 msgid "This device only"
@@ -11740,10 +11744,6 @@ msgstr "Ditt betyg"
 #: apps/native/src/settings/appearance/custom_css.rs
 msgid "Your rules beat the theme and every component. Style through the contract:"
 msgstr "Dina regler går före temat och alla komponenter. Styla via kontraktet:"
-
-#: apps/native/src/settings/stores.rs
-msgid "Your system has no keychain Caskade can use, so this sign-in lasts until Caskade closes."
-msgstr "Ditt system har ingen nyckelring som Caskade kan använda, så den här inloggningen varar tills Caskade stängs."
 
 #: apps/native/src/game/editor/mod.rs
 msgid "Your unsaved changes to {title} will be lost."
@@ -13199,6 +13199,30 @@ msgstr "· du har {installedVersion}"
 #: apps/native/src/collections/rules.rs
 msgid "“{text}”"
 msgstr "”{text}”"
+
+#~ msgid "Credentials are kept in the system keychain."
+#~ msgstr "Inloggningsuppgifterna sparas i systemets nyckelring."
+
+#~ msgid "Saved in keychain"
+#~ msgstr "Sparad i nyckelringen"
+
+#~ msgid "Sign-ins are kept in your system's keychain, never in Caskade's settings or backups. After restoring a backup or moving computer, reconnect each account."
+#~ msgstr "Inloggningar sparas i systemets nyckelring, aldrig i Caskades inställningar eller säkerhetskopior. Anslut varje konto igen efter att du har återställt en säkerhetskopia eller bytt dator."
+
+#~ msgid "Sync is waiting for the system keychain"
+#~ msgstr "Synkningen väntar på systemets nyckelring"
+
+#~ msgid "The keychain didn't answer. Unlock it, then try again. Everything else works meanwhile."
+#~ msgstr "Nyckelringen svarade inte. Lås upp den och försök sedan igen. Allt annat fungerar under tiden."
+
+#~ msgid "The keychain no longer holds the key your other devices know this one by. A new key makes this a new device to them: pair each of them again afterwards."
+#~ msgstr "Nyckelringen innehåller inte längre nyckeln som dina andra enheter känner igen den här enheten med. En ny nyckel gör den till en ny enhet för dem: parkoppla var och en av dem igen efteråt."
+
+#~ msgid "The sign-in expires {0}. Caskade keeps it in your system's keychain, never in its settings or backups."
+#~ msgstr "Inloggningen går ut {0}. Caskade sparar den i systemets nyckelring, aldrig i sina inställningar eller säkerhetskopior."
+
+#~ msgid "Your system has no keychain Caskade can use, so this sign-in lasts until Caskade closes."
+#~ msgstr "Ditt system har ingen nyckelring som Caskade kan använda, så den här inloggningen varar tills Caskade stängs."
 
 #~ msgid "Add Games"
 #~ msgstr "Lägg till spel"

@@ -53,9 +53,9 @@ pub enum Error {
         source: Box<dyn std::error::Error + Send + Sync>,
     },
 
-    /// The OS keychain didn't answer, or refused to store the device key.
-    #[error("the system keychain is unavailable")]
-    Keychain,
+    /// The local secret store didn't answer, or refused to store the device key.
+    #[error("the local secret store is unavailable")]
+    SecretStore,
 
     /// Pairing ended because someone cancelled it, on either device.
     #[error("pairing was cancelled")]

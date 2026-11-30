@@ -165,7 +165,7 @@ pub(super) fn start_local(core: Core, shell: &Shell, network: Network) -> LocalS
     backups.set_settings(settings.clone());
     backups.set_last_restore(caskade_backup::restore::take_outcome(&paths));
     crate::commands::backup::setup(events.clone(), &backups);
-    let (store_accounts, achievements) = store_accounts(&store, &bus, &settings);
+    let (store_accounts, achievements) = store_accounts(&paths, &store, &bus, &settings);
     crate::commands::store_accounts::setup(events, &store_accounts);
     LocalServices {
         paths,
@@ -680,10 +680,11 @@ fn start_plugins_and_addons(
 }
 
 /// Store accounts (#164): what they own, reconciled with what discovery
-/// finds installed after every scan, with their sign-ins (#165) in the OS
-/// keychain, or for the session without one; and the achievements (#185)
-/// of those accounts, read with their sign-ins.
+/// finds installed after every scan, with their sign-ins (#165) in the
+/// encrypted local secret store, or for the session if it can't be written;
+/// and the achievements (#185) of those accounts, read with their sign-ins.
 fn store_accounts(
+    paths: &AppPaths,
     store: &LibraryStore,
     bus: &Bus,
     settings: &SettingsService,
@@ -695,8 +696,9 @@ fn store_accounts(
     let accounts = caskade_core::store_accounts::StoreAccounts::with_secrets(
         store.clone(),
         bus.clone(),
-        Arc::new(caskade_core::secrets::Keychain::new(
-            caskade_core::store_accounts::KEYCHAIN_SERVICE,
+        Arc::new(caskade_core::secrets::LocalSecrets::new(
+            paths.secrets_dir(),
+            caskade_core::store_accounts::SECRET_SERVICE,
         )),
     );
     accounts.set_settings(settings.clone());

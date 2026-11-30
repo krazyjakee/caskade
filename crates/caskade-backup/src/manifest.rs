@@ -119,8 +119,8 @@ pub struct FileEntry {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", rename = "BackupExclusion")]
 pub enum Exclusion {
-    /// Passwords and tokens (RomM's, stores'): they stay in the OS
-    /// keychain and are signed in again after a restore.
+    /// Passwords and tokens (RomM's, stores'): they stay in the encrypted local
+    /// secret store and are signed in again after a restore.
     Credentials,
     /// Web games' browser data: cookies, sign-ins and their saves.
     BrowserData,

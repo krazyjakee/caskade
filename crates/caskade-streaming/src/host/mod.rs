@@ -171,8 +171,8 @@ fn not_working() -> String {
 }
 
 impl StreamingHost {
-    /// This system's host: its OS, the keychain, and the child process
-    /// (Linux) or the service (Windows).
+    /// This system's host: its OS, the encrypted local secret store, and the
+    /// child process (Linux) or the service (Windows).
     pub fn new(
         tools: ManagedTools,
         elevation: Elevation,
@@ -194,7 +194,7 @@ impl StreamingHost {
                 os,
                 runner,
                 existing: Arc::new(crate::existing::detect_here),
-                secrets: HostSecrets::keychain(),
+                secrets: HostSecrets::local(paths),
                 timing: Timing::default(),
                 #[cfg(feature = "net")]
                 api_base: url::Url::parse(crate::api::LOCAL).expect("valid URL"),

@@ -31,8 +31,8 @@
 //!
 //! ## Identity
 //!
-//! [`Identity`] keeps the device key in the OS keychain
-//! ([`KEYCHAIN_SERVICE`]) and never anywhere else. A missing or unreadable
+//! [`Identity`] keeps the device key in the encrypted local secret store
+//! ([`SECRET_SERVICE`]) and never anywhere else. A missing or unreadable
 //! key after first use is never replaced silently: see [`Loaded`].
 //!
 //! ## Runtime and lifetime
@@ -78,7 +78,9 @@ pub use endpoint::{
 pub use error::{Error, Result};
 pub use frame::{FrameReader, FrameWriter};
 pub use grant::Grant;
-pub use identity::{Identity, KEYCHAIN_SERVICE, KeyStore, Keychain, Loaded, Lost, MemoryKeyStore};
+pub use identity::{
+    Identity, KeyStore, Loaded, Lost, MemoryKeyStore, SECRET_ENTRY, SECRET_SERVICE, Unavailable,
+};
 pub use iroh::{EndpointAddr, EndpointId, TransportAddr};
 pub use lan::{Lan, Nearby, NearbyChanged};
 pub use link::{Link, LinkChanged, Links};

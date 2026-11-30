@@ -1,17 +1,17 @@
 //! The host's web credentials: a random user name and
-//! password, made once and kept in the OS keychain under
+//! password, made once and kept in the encrypted local secret store under
 //! `dev.caskade.streaming`, never in the database, settings, logs, IPC or
 //! backups.
 
 use caskade_core::{
-    Result,
-    secrets::{Keychain, MemorySecrets, SecretStore},
+    AppPaths, Result,
+    secrets::{LocalSecrets, MemorySecrets, SecretStore},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-/// The keychain service streaming's secrets are filed under.
-pub const KEYCHAIN_SERVICE: &str = "dev.caskade.streaming";
+/// The secret store service streaming's secrets are filed under.
+pub const SECRET_SERVICE: &str = "dev.caskade.streaming";
 /// The entry of Caskade's own host.
 const HOST: &str = "host";
 /// The entry of a user's own host Caskade was allowed to use (#258).
@@ -51,10 +51,10 @@ pub struct HostSecrets {
 }
 
 impl HostSecrets {
-    /// The OS keychain, under [`KEYCHAIN_SERVICE`].
-    pub fn keychain() -> Self {
+    /// The encrypted local secret store, under [`SECRET_SERVICE`].
+    pub fn local(paths: &AppPaths) -> Self {
         Self {
-            store: Arc::new(Keychain::new(KEYCHAIN_SERVICE)),
+            store: Arc::new(LocalSecrets::new(paths.secrets_dir(), SECRET_SERVICE)),
         }
     }
 

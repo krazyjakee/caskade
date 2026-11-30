@@ -515,7 +515,7 @@ msgid "this device has no identity to connect with"
 msgstr ""
 
 #: crates/caskade-core/src/devices/mod.rs
-msgid "the system keychain is unavailable"
+msgid "the local secret store is unavailable"
 msgstr ""
 
 #: crates/caskade-core/src/devices/mod.rs
@@ -3278,7 +3278,7 @@ msgid "“{name}” couldn't start: {why}"
 msgstr ""
 
 #: crates/caskade-core/src/secrets.rs
-msgid "system keychain: {error}"
+msgid "local secret store: {error}"
 msgstr ""
 
 #: crates/caskade-core/src/settings/mod.rs

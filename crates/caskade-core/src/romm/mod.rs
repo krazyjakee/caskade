@@ -21,7 +21,7 @@
 //! games keep launching and the others show as unavailable (an entry
 //! state of `broken` with the reason).
 //!
-//! Credentials are kept in the OS keychain ([`crate::secrets`]).
+//! Credentials are kept in the encrypted local secret store ([`crate::secrets`]).
 //!
 //! [`LaunchPreparer`]: crate::launch::LaunchPreparer
 //! [`LaunchSpec::Emulator`]: crate::model::LaunchSpec::Emulator
@@ -68,8 +68,8 @@ use tokio_util::sync::CancellationToken;
 /// Library sources of RomM servers are `romm:<server id>`.
 pub const SOURCE_PREFIX: &str = "romm:";
 
-/// The keychain service RomM credentials are filed under.
-const KEYCHAIN_SERVICE: &str = "dev.caskade.romm";
+/// The secret store service RomM credentials are filed under.
+pub const SECRET_SERVICE: &str = "dev.caskade.romm";
 
 pub fn source_id(server: &str) -> SourceId {
     SourceId::from(format!("{SOURCE_PREFIX}{server}"))
@@ -462,8 +462,9 @@ fn keyed(map: &Locks, key: &str) -> Arc<tokio::sync::Mutex<()>> {
 }
 
 impl RommService {
-    /// Credentials go to the OS keychain; `fallback_cache` holds downloads
-    /// while there is no storage location.
+    /// Credentials default to in-memory storage (call [`Self::with_secrets`]
+    /// with [`crate::secrets::LocalSecrets`] in the app); `fallback_cache`
+    /// holds downloads while there is no storage location.
     pub fn new(
         store: LibraryStore,
         bus: Bus,
@@ -478,7 +479,7 @@ impl RommService {
                 settings,
                 emulation,
                 artwork: None,
-                secrets: Arc::new(crate::secrets::Keychain::new(KEYCHAIN_SERVICE)),
+                secrets: Arc::new(crate::secrets::MemorySecrets::default()),
                 timeouts: Timeouts::default(),
                 watch_every: watch::CHECK,
                 fallback_cache: fallback_cache.into(),
@@ -691,7 +692,7 @@ impl RommService {
         let has_secret = match self.stored_secret(server).await {
             Ok(secret) => secret.is_some(),
             Err(error) => {
-                tracing::debug!(%error, "keychain unavailable");
+                tracing::debug!(%error, "local secret store unavailable");
                 false
             }
         };
@@ -778,7 +779,7 @@ impl RommService {
         match self.stored_secret(config).await {
             Ok(secret) => !sign_in_complete(config, secret.is_some()),
             Err(error) => {
-                tracing::debug!(%error, "keychain unavailable");
+                tracing::debug!(%error, "local secret store unavailable");
                 false
             }
         }
