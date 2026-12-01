@@ -17,6 +17,11 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
+    groups:
+      tailwindcss:
+        patterns:
+          - "tailwindcss"
+          - "@tailwindcss/*"
 
   - package-ecosystem: "cargo"
     directory: "/"
@@ -26,6 +31,11 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
+    groups:
+      wasmtime:
+        patterns:
+          - "wasmtime"
+          - "wasmtime-*"
     ignore:
       # Cargo.lock pins iroh, iroh-base, iroh-relay, iroh-dns and noq together
       # (see AGENTS.md). Never update them automatically.
@@ -36,3 +46,5 @@ updates:
       - dependency-name: "iroh*"
       - dependency-name: "noq"
       - dependency-name: "noq*"
+      # crates/caskade-webview2 pins windows-core to match what wry/webview2-com build.
+      - dependency-name: "windows-core"
