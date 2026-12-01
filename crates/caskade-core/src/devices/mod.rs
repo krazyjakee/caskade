@@ -41,7 +41,7 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use caskade_sync::pairing::accept_link;
+use caskade_sync::pairing::accept_link_with;
 use caskade_sync::{
     CodePairing, DeviceInfo, EndpointAddr, EndpointId, Grant, Identity, KeyStore, Link, Purpose,
     Session, Sessions, SyncEndpoint,
@@ -780,12 +780,13 @@ impl Sessions for Handler {
         match session.purpose() {
             Purpose::Pair if session.grant().is_some() => {
                 let me = inner.me().await;
-                match accept_link(session, &me, Grant::generate()).await {
-                    Ok(paired) => {
-                        if let Err(error) = inner.store_paired(&paired).await {
-                            tracing::warn!(%error, "pairing not stored");
-                        }
-                    }
+                match accept_link_with(session, &me, Grant::generate(), async |paired| {
+                    inner.store_paired(paired).await
+                })
+                .await
+                {
+                    Ok(Ok(_)) => {}
+                    Ok(Err(error)) => tracing::warn!(%error, "pairing not stored"),
                     Err(error) => tracing::info!(%error, "link pairing ended"),
                 }
             }

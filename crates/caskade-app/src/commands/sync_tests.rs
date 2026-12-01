@@ -149,6 +149,9 @@ async fn devices_pair_by_link_and_by_an_opened_link() {
     );
     let link = devices_pairing_link(&devices).await.unwrap();
     assert!(link.url.starts_with("caskade://pair?t="));
+    let qr = devices_pairing_qr(&devices).await.unwrap();
+    assert!(qr.url.starts_with("caskade://pair?t="));
+    assert!(qr.qr_svg.contains("<svg") && qr.qr_svg.contains("<path"));
     tv.accept_pairing_link(&link.url).await.unwrap();
     let tv_id = tv.status().await.this_device.id.unwrap();
     until!(
@@ -235,6 +238,10 @@ async fn devices_pair_by_link_and_by_an_opened_link() {
         (
             "devices_pairing_link",
             devices_pairing_link(&devices).await.map(|_| ()),
+        ),
+        (
+            "devices_pairing_qr",
+            devices_pairing_qr(&devices).await.map(|_| ()),
         ),
         (
             "devices_accept_pairing_link",

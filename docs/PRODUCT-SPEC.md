@@ -129,7 +129,7 @@ Read-only achievement progress for Steam, GOG, Epic and RetroAchievements (emula
 
 A household's devices pair once and then keep in step directly, with no server and no internet needed on a local network.
 
-- **Pairing** by a short code or a single-use link, accepted by an admin. Only admins pair.
+- **Pairing** by a short code or a single-use link (copyable or shown as a QR code), accepted by an admin. Only admins pair.
 - **Library sync**: games, edits, collections, favourites, play sessions (with the device each was played on), accounts and settings, merged field by field. Paths, folders, emulators, store sign-ins and caches never leave a device. Each settings section can be kept to this device. New handhelds and TVs start in console mode.
 - **Saves** follow the player: after each session a game's saves are kept as versions (from the Ludusavi manifest or emulator rules, mapped into a Wine or Proton prefix where needed), sent to the other devices, restored before play, and browsable on the game page.
 - **Playing elsewhere**: a game running on another device shows as such, and Play warns before starting it twice.

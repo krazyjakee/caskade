@@ -109,6 +109,28 @@ pub async fn devices_pairing_link(devices: &Devices) -> Result<PairingLinkInfo, 
     devices.pairing_link().await.map_err(report)
 }
 
+/// A pairing link as a QR code (an SVG document), with its link and expiry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PairingQrInfo {
+    pub url: String,
+    pub expires_at_ms: i64,
+    pub qr_svg: String,
+}
+
+/// A pairing link as a QR code (an SVG document), for a phone or another
+/// device to scan. It works once, for ten minutes.
+pub async fn devices_pairing_qr(devices: &Devices) -> Result<PairingQrInfo, CommandError> {
+    crate::permissions::enforce("devices_pairing_qr", serde_json::Value::default)?;
+    let info = devices.pairing_link().await.map_err(report)?;
+    let qr_svg = super::shares::qr_svg(&info.url).map_err(report)?;
+    Ok(PairingQrInfo {
+        url: info.url,
+        expires_at_ms: info.expires_at_ms,
+        qr_svg,
+    })
+}
+
 /// Pairs with the device a pasted pairing link names.
 pub async fn devices_accept_pairing_link(
     devices: &Devices,

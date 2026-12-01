@@ -219,6 +219,10 @@ pub(super) fn NearbySection(devices: DeviceSync) -> Element {
     let link_failure = use_signal(|| None::<ErrorReport>);
     let mut link = use_signal(|| None::<PairingLinkInfo>);
     let mut copied = use_signal(|| None::<bool>);
+    let qr_loading = use_signal(|| false);
+    let qr_failure = use_signal(|| None::<ErrorReport>);
+    let mut qr = use_signal(|| None::<(PairingQrInfo, Vec<String>)>);
+    let mut qr_copied = use_signal(|| false);
     let accepting = use_signal(|| false);
     let accept_failure = use_signal(|| None::<ErrorReport>);
     let mut accepted = use_signal(|| None::<String>);
@@ -293,13 +297,37 @@ pub(super) fn NearbySection(devices: DeviceSync) -> Element {
             }
             div { class: "mt-6 flex flex-col gap-3 border-t border-border pt-4",
                 p { class: "text-sm text-fg-muted",
-                    {t!("Device not here? Guest Wi‑Fi and some routers keep devices apart, and devices elsewhere never show. Pair with a link instead: copy it here and paste it on the other device. It works once, for ten minutes.")}
+                    {t!("Device not here? Guest Wi‑Fi and some routers keep devices apart, and devices elsewhere never show. Pair with a QR code or link instead: scan the code on your phone, or copy the link and paste it on the other device. It works once, for ten minutes.")}
                 }
                 div { class: "flex flex-wrap gap-2",
                     Button {
+                        id: "pairing-qr-show",
+                        icon: QR_CODE,
+                        disabled: linking() || qr_loading(),
+                        on_press: {
+                            let devices = devices.clone();
+                            let known_ids: Vec<String> =
+                                status.devices.iter().map(|d| d.id.clone()).collect();
+                            move |_| {
+                                let known_ids = known_ids.clone();
+                                act(
+                                    &devices,
+                                    qr_loading,
+                                    qr_failure,
+                                    |devices| Box::pin(async move { devices.pairing_qr().await }),
+                                    move |info: PairingQrInfo| {
+                                        qr_copied.set(false);
+                                        qr.set(Some((info, known_ids)));
+                                    },
+                                );
+                            }
+                        },
+                        {t!("Show QR code…")}
+                    }
+                    Button {
                         id: "pairing-link-copy",
                         icon: LINK_2,
-                        disabled: linking(),
+                        disabled: linking() || qr_loading(),
                         on_press: {
                             let devices = devices.clone();
                             move |_| {
@@ -320,6 +348,68 @@ pub(super) fn NearbySection(devices: DeviceSync) -> Element {
                         if copied() == Some(true) { {t!("Pairing link copied")} } else { {t!("Copy a pairing link")} }
                     }
                 }
+                if let Some((info, known_ids)) = qr() {
+                    {
+                        let newly_paired = status
+                            .devices
+                            .iter()
+                            .find(|device| !known_ids.contains(&device.id))
+                            .map(|device| device.name.clone());
+                        let heading = match &newly_paired {
+                            Some(name) => t!("Paired with {name}", name = name.clone()),
+                            None => t!("Pair with a QR code"),
+                        };
+                        let until = crate::library::date_time(info.expires_at_ms);
+                        let copy_url = info.url.clone();
+                        rsx! {
+                            Dialog {
+                                title: heading,
+                                on_close: move |_| qr.set(None),
+                                if newly_paired.is_some() {
+                                    p { class: "text-sm text-fg-muted",
+                                        {t!("The first sync starts now. Your library, play history and collections show on both devices; each keeps its own games and settings.")}
+                                    }
+                                    div { class: "flex justify-end gap-2",
+                                        Button {
+                                            id: "pairing-qr-close",
+                                            variant: ButtonVariant::Primary,
+                                            "data-focus-default": "true",
+                                            on_press: move |_| qr.set(None),
+                                            {t!("Done")}
+                                        }
+                                    }
+                                } else {
+                                    p { class: "text-sm text-fg-muted",
+                                        {t!("Scan this code in Caskade on your phone or tablet. It works once, until {until}.", until = until)}
+                                    }
+                                    img {
+                                        "data-part": "pairing-qr",
+                                        src: "data:image/svg+xml;utf8,{percent_encoding::utf8_percent_encode(&info.qr_svg, percent_encoding::NON_ALPHANUMERIC)}",
+                                        alt: t!("A pairing link as a QR code"),
+                                        class: "mx-auto size-56 rounded-control bg-white p-2",
+                                    }
+                                    div { class: "flex justify-end gap-2",
+                                        Button {
+                                            id: "pairing-qr-copy",
+                                            icon: COPY,
+                                            on_press: move |_| {
+                                                qr_copied.set(crate::paste::copy_text(copy_url.clone()).is_ok());
+                                            },
+                                            if qr_copied() { {t!("Copied")} } else { {t!("Copy link")} }
+                                        }
+                                        Button {
+                                            id: "pairing-qr-close",
+                                            variant: ButtonVariant::Primary,
+                                            "data-focus-default": "true",
+                                            on_press: move |_| qr.set(None),
+                                            {t!("Done")}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 if let Some(info) = link() {
                     p { "data-part": "pairing-link", class: "break-all rounded-control border border-border p-2 font-mono text-xs text-fg-muted",
                         "{info.url}"
@@ -330,7 +420,7 @@ pub(super) fn NearbySection(devices: DeviceSync) -> Element {
                         }
                     }
                 }
-                if let Some(report) = link_failure() {
+                if let Some(report) = link_failure().or(qr_failure()) {
                     FailureNotice { error: report, variant: NoticeVariant::Inline }
                 }
                 TextField {

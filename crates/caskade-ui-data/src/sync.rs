@@ -14,6 +14,7 @@ use caskade_core::transfer::Transfers;
 
 /// The types the panel shows.
 pub use caskade_app::commands::copies::{TransferDirection, TransferState, TransferView};
+pub use caskade_app::commands::sync::PairingQrInfo;
 pub use caskade_core::devices::{
     DeviceKind, DeviceLink, DeviceOs, DevicesStatus, IdentityStatus, NearbyDevice, PairedDevice,
     Pairing as Pair, PairingLinkInfo,
@@ -108,6 +109,11 @@ impl DeviceSync {
     /// minutes.
     pub async fn pairing_link(&self) -> Result<PairingLinkInfo> {
         sync::devices_pairing_link(&self.devices).await
+    }
+
+    /// A pairing link as a QR code (an SVG document): once, for ten minutes.
+    pub async fn pairing_qr(&self) -> Result<PairingQrInfo> {
+        sync::devices_pairing_qr(&self.devices).await
     }
 
     /// Pairs with the device a pasted link names.

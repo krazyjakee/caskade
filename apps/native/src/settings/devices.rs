@@ -15,7 +15,7 @@ use std::time::Duration;
 use caskade_core::error::ErrorReport;
 use caskade_ui_data::sync::{
     DeviceKind, DeviceLink, DeviceSync, DevicesStatus, IdentityStatus, NearbyDevice, PairedDevice,
-    PairingLinkInfo, TransferDirection, TransferState, TransferView,
+    PairingLinkInfo, PairingQrInfo, TransferDirection, TransferState, TransferView,
 };
 use caskade_ui_i18n::{format, t, tp};
 use dioxus_native::prelude::*;
@@ -25,12 +25,12 @@ use super::state::{SectionState, SettingsStatus, use_settings_section};
 use crate::data::change;
 use crate::flows::devices::os_name;
 use crate::ui::icons::{
-    ARROW_DOWN_TO_LINE, ARROW_UP_FROM_LINE, CHEVRON_DOWN, CHEVRON_RIGHT, DOWNLOAD, GLOBE,
-    HARD_DRIVE, KEY_ROUND, LINK_2, MONITOR, MONITOR_SMARTPHONE, MOON, NETWORK, PLAY, POWER, RADAR,
-    RADIO_TOWER, REFRESH_CCW, REFRESH_CW, SAVE, SHARE_2, SHIELD_CHECK, TRASH,
+    ARROW_DOWN_TO_LINE, ARROW_UP_FROM_LINE, CHEVRON_DOWN, CHEVRON_RIGHT, COPY, DOWNLOAD, GLOBE,
+    HARD_DRIVE, KEY_ROUND, LINK_2, MONITOR, MONITOR_SMARTPHONE, MOON, NETWORK, PLAY, POWER,
+    QR_CODE, RADAR, RADIO_TOWER, REFRESH_CCW, REFRESH_CW, SAVE, SHARE_2, SHIELD_CHECK, TRASH,
 };
 use crate::ui::{
-    Button, ButtonSize, ButtonVariant, FailureNotice, NoticeVariant, Progress, Segment,
+    Button, ButtonSize, ButtonVariant, Dialog, FailureNotice, NoticeVariant, Progress, Segment,
     SegmentedControl, Select, SelectOption, SettingRow, SettingsSection, Svg, Switch, TextField,
 };
 

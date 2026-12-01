@@ -369,6 +369,7 @@ pub fn access(command: &str) -> Option<Access> {
         | "devices_confirm_pairing"
         | "devices_cancel_pairing"
         | "devices_pairing_link"
+        | "devices_pairing_qr"
         | "devices_accept_pairing_link"
         | "devices_accept_opened_link"
         | "devices_forget"

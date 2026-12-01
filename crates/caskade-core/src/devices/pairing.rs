@@ -142,16 +142,18 @@ impl Inner {
     ) {
         let peer = pairing.peer();
         let result = pairing
-            .finish(async { decision.await.unwrap_or(false) }, Grant::generate())
+            .finish_with(
+                async { decision.await.unwrap_or(false) },
+                Grant::generate(),
+                async |paired| self.store_paired(paired).await,
+            )
             .await;
         let outcome = match result {
-            Ok(paired) => match self.store_paired(&paired).await {
-                Ok(()) => PairingState::Paired,
-                Err(error) => {
-                    tracing::warn!(%error, "pairing not stored");
-                    PairingState::Failed
-                }
-            },
+            Ok(Ok(_)) => PairingState::Paired,
+            Ok(Err(error)) => {
+                tracing::warn!(%error, "pairing not stored");
+                PairingState::Failed
+            }
             Err(caskade_sync::Error::Cancelled) => PairingState::Cancelled,
             Err(error) => {
                 tracing::info!(%error, "pairing ended");
@@ -206,8 +208,13 @@ impl Inner {
             paired_at_ms: now_ms(),
             forgotten_at_ms: None,
         };
-        self.store.save_paired_device(&record).await?;
+        // Admit before the disk write completes so an immediate follow-up
+        // dial from the peer is never refused; roll back if persistence fails.
         self.gate.pair(paired.peer, paired.grant_in);
+        if let Err(error) = self.store.save_paired_device(&record).await {
+            self.gate.forget(&paired.peer, false);
+            return Err(error);
+        }
         self.changed();
         Ok(())
     }

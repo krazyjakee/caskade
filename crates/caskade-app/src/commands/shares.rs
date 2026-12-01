@@ -56,7 +56,7 @@ pub async fn share_qr(shares: &Shares, id: &str) -> Result<String, CommandError>
 
 /// `text` as a QR code's SVG, dark modules on a light ground with a quiet
 /// zone, as scanners expect whatever the theme.
-fn qr_svg(text: &str) -> caskade_core::Result<String> {
+pub(crate) fn qr_svg(text: &str) -> caskade_core::Result<String> {
     let code =
         qrcode::QrCode::with_error_correction_level(text, qrcode::EcLevel::M).map_err(|_| {
             caskade_core::Error::Invalid(caskade_core::tr!("the link is too long for a QR code"))

@@ -281,6 +281,7 @@ fn each_group_is_allowed_for_admins_refused_without_it_and_allowed_once_granted(
         "devices_confirm_pairing",
         "devices_cancel_pairing",
         "devices_pairing_link",
+        "devices_pairing_qr",
         "devices_accept_pairing_link",
         "devices_accept_opened_link",
         "devices_forget",

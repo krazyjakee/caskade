@@ -167,6 +167,21 @@ fn this_device_is_renamed_and_its_connections_switch() {
             .find("data-part", "pairing-link")
             .is_some_and(|node| window.text(node).starts_with("caskade://pair"))
     });
+    // A pairing QR code opens in a dialog and closes cleanly.
+    let show_qr = window.get("id", "pairing-qr-show");
+    press(&mut window, show_qr);
+    window.settle_until("the qr code", |window| {
+        window.find("data-part", "pairing-qr").is_some_and(|node| {
+            window
+                .attr(node, "src")
+                .is_some_and(|src| src.starts_with("data:image/svg+xml;utf8,"))
+        })
+    });
+    let close_qr = window.get("id", "pairing-qr-close");
+    press(&mut window, close_qr);
+    window.settle_until("qr closed", |window| {
+        window.find("data-part", "pairing-qr").is_none()
+    });
 }
 
 /// A pad alone (#153), in the frame opened from Home: into the panel from

@@ -204,6 +204,20 @@ impl CodePairing {
         decision: impl Future<Output = bool>,
         grant_in: Grant,
     ) -> Result<Paired> {
+        self.finish_with(decision, grant_in, async |_| Ok::<(), ()>(()))
+            .await
+            .map(|res| res.expect("infallible commit"))
+    }
+
+    /// Like [`Self::finish`], running `commit` once both sides confirmed and
+    /// before ending the pairing session so the peer's next dial (such as
+    /// `Purpose::Control`) cannot race ahead of local admission.
+    pub async fn finish_with<E>(
+        self,
+        decision: impl Future<Output = bool>,
+        grant_in: Grant,
+        commit: impl AsyncFnOnce(&Paired) -> std::result::Result<(), E>,
+    ) -> Result<std::result::Result<Paired, E>> {
         let Self {
             mut session,
             peer_info,
@@ -248,8 +262,9 @@ impl CodePairing {
                     grant_in,
                     grant_out,
                 };
+                let committed = commit(&paired).await;
                 session.end().await;
-                Ok(paired)
+                Ok(committed.map(|()| paired))
             }
             Err(error) => {
                 session.end().await;
@@ -307,22 +322,58 @@ pub async fn pair_with_link(
 
 /// The accepting side of a link pairing, on a session whose pairing grant
 /// the core's admission already spent.
-pub async fn accept_link(mut session: Session, me: &DeviceInfo, grant_in: Grant) -> Result<Paired> {
-    let result = within(STEP_TIMEOUT, async {
+pub async fn accept_link(session: Session, me: &DeviceInfo, grant_in: Grant) -> Result<Paired> {
+    accept_link_with(session, me, grant_in, async |_| Ok::<(), ()>(()))
+        .await
+        .map(|res| res.expect("infallible commit"))
+}
+
+/// Like [`accept_link`], running `commit` once `Hello` arrives and before
+/// sending `Welcome` so local admission is active before the peer learns its
+/// grant.
+pub async fn accept_link_with<E>(
+    mut session: Session,
+    me: &DeviceInfo,
+    grant_in: Grant,
+    commit: impl AsyncFnOnce(&Paired) -> std::result::Result<(), E>,
+) -> Result<std::result::Result<Paired, E>> {
+    let hello = within(STEP_TIMEOUT, async {
         let Message::Hello { device, grant } = read(&mut session).await? else {
             return Err(Error::Malformed);
         };
-        session
-            .writer()
-            .write(&Message::Welcome {
-                device: me.clone(),
-                grant: grant_in,
-            })
-            .await?;
         Ok((device, grant))
     })
     .await;
-    finish_link(session, result, grant_in).await
+    let (info, grant_out) = match hello {
+        Ok(pair) => pair,
+        Err(error) => {
+            session.end().await;
+            return Err(error);
+        }
+    };
+    let paired = Paired {
+        peer: session.peer(),
+        info: clean(info),
+        addr: session.addr(),
+        grant_in,
+        grant_out,
+    };
+    if let Err(error) = commit(&paired).await {
+        let _ = within(STEP_TIMEOUT, session.writer().write(&Message::Cancel)).await;
+        session.end().await;
+        return Ok(Err(error));
+    }
+    let welcomed = within(
+        STEP_TIMEOUT,
+        session.writer().write(&Message::Welcome {
+            device: me.clone(),
+            grant: grant_in,
+        }),
+    )
+    .await;
+    // The last message reaches the peer before the connection closes.
+    session.end().await;
+    welcomed.map(|()| Ok(paired))
 }
 
 async fn finish_link(

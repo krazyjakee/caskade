@@ -562,7 +562,7 @@ pub const INDEX: [Entry; 125] = [
         tab: "devices",
         section: None,
         label: || t!("Pair a device"),
-        words: Some(|| t!("pairing, link, add device")),
+        words: Some(|| t!("pairing, link, QR code, add device")),
     },
     Entry {
         tab: "devices",

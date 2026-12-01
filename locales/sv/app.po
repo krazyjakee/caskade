@@ -522,6 +522,10 @@ msgctxt "plugin slot"
 msgid "A page of its own"
 msgstr "En egen sida"
 
+#: apps/native/src/settings/devices/paired.rs
+msgid "A pairing link as a QR code"
+msgstr "En parkopplingslänk som QR-kod"
+
 #: apps/native/src/flows/pairing.rs
 msgid "A pairing link was opened. Pairing hands the device that made it (it starts with {device}) your library and accounts. The link works until {until}."
 msgstr "En parkopplingslänk öppnades. Parkoppling ger enheten som skapade den (den börjar med {device}) ditt bibliotek och dina konton. Länken fungerar till {until}."
@@ -2570,6 +2574,7 @@ msgstr "Kontroller"
 
 #: apps/native/src/flows/share_game.rs
 #: apps/native/src/settings/about.rs
+#: apps/native/src/settings/devices/paired.rs
 msgid "Copied"
 msgstr "Kopierat"
 
@@ -2604,6 +2609,7 @@ msgid "Copy here"
 msgstr "Kopiera hit"
 
 #: apps/native/src/flows/shares_list.rs
+#: apps/native/src/settings/devices/paired.rs
 msgid "Copy link"
 msgstr "Kopiera länk"
 
@@ -3047,8 +3053,8 @@ msgid "Device name"
 msgstr "Enhetsnamn"
 
 #: apps/native/src/settings/devices/paired.rs
-msgid "Device not here? Guest Wi‑Fi and some routers keep devices apart, and devices elsewhere never show. Pair with a link instead: copy it here and paste it on the other device. It works once, for ten minutes."
-msgstr "Hittar du inte enheten? Gäst-wifi och vissa routrar håller enheter åtskilda, och enheter på andra platser visas aldrig. Parkoppla med en länk i stället: kopiera den här och klistra in den på den andra enheten. Den fungerar en gång, i tio minuter."
+msgid "Device not here? Guest Wi‑Fi and some routers keep devices apart, and devices elsewhere never show. Pair with a QR code or link instead: scan the code on your phone, or copy the link and paste it on the other device. It works once, for ten minutes."
+msgstr "Hittar du inte enheten? Gäst-wifi och vissa routrar håller enheter åtskilda, och enheter på andra platser visas aldrig. Parkoppla med en QR-kod eller länk i stället: skanna koden på din telefon, eller kopiera länken och klistra in den på den andra enheten. Den fungerar en gång, i tio minuter."
 
 #: apps/native/src/settings/mod.rs
 msgctxt "settings tab"
@@ -3167,6 +3173,7 @@ msgstr "Försök inte igen automatiskt"
 #: apps/native/src/game_menu/collections.rs
 #: apps/native/src/library/bulk_edit.rs
 #: apps/native/src/library/selection_bar.rs
+#: apps/native/src/settings/devices/paired.rs
 #: apps/native/src/settings/streaming/stream_from.rs
 msgid "Done"
 msgstr "Klar"
@@ -7049,6 +7056,10 @@ msgstr "Parkoppla en enhet"
 msgid "Pair once with a device that lets others play, and its games show in your library as Stream from that device."
 msgstr "Parkoppla en gång med en enhet som låter andra spela, så visas dess spel i ditt bibliotek som Streama från den enheten."
 
+#: apps/native/src/settings/devices/paired.rs
+msgid "Pair with a QR code"
+msgstr "Parkoppla med en QR-kod"
+
 #: apps/native/src/flows/pairing.rs
 msgid "Pair with the device from this link?"
 msgstr "Parkoppla med enheten från den här länken?"
@@ -7074,6 +7085,7 @@ msgid "Paired with {0}."
 msgstr "Parkopplad med {0}."
 
 #: apps/native/src/flows/pairing.rs
+#: apps/native/src/settings/devices/paired.rs
 msgid "Paired with {name}"
 msgstr "Parkopplad med {name}"
 
@@ -8883,6 +8895,10 @@ msgstr "Skanna nu"
 msgid "Scan subfolders"
 msgstr "Skanna undermappar"
 
+#: apps/native/src/settings/devices/paired.rs
+msgid "Scan this code in Caskade on your phone or tablet. It works once, until {until}."
+msgstr "Skanna den här koden i Caskade på din telefon eller surfplatta. Den fungerar en gång, till {until}."
+
 #: apps/native/src/settings/emulation/scanners.rs
 msgid "Scan {name}"
 msgstr "Skanna {name}"
@@ -9329,6 +9345,10 @@ msgid "Show # hidden achievement"
 msgid_plural "Show # hidden achievements"
 msgstr[0] "Visa # dold prestation"
 msgstr[1] "Visa # dolda prestationer"
+
+#: apps/native/src/settings/devices/paired.rs
+msgid "Show QR code…"
+msgstr "Visa QR-kod…"
 
 #: apps/native/src/settings/search/search_index.rs
 #: apps/native/src/settings/stores.rs
@@ -10190,6 +10210,7 @@ msgid "The files Caskade installed for it are deleted, then it leaves your libra
 msgstr "Filerna som Caskade installerade för spelet raderas, sedan tas det bort från ditt bibliotek tillsammans med dess spelsessioner. Filer som Caskade inte installerade ligger kvar där de är. Avinstallationen visas i Aktivitet."
 
 #: apps/native/src/flows/pairing.rs
+#: apps/native/src/settings/devices/paired.rs
 msgid "The first sync starts now. Your library, play history and collections show on both devices; each keeps its own games and settings."
 msgstr "Den första synkningen startar nu. Ditt bibliotek, din spelhistorik och dina samlingar visas på båda enheterna; var och en behåller sina egna spel och inställningar."
 
@@ -12243,8 +12264,8 @@ msgid "paired devices"
 msgstr "parkopplade enheter"
 
 #: apps/native/src/settings/search/search_index.rs
-msgid "pairing, link, add device"
-msgstr "parkoppling, länk, lägg till enhet"
+msgid "pairing, link, QR code, add device"
+msgstr "parkoppling, länk, QR-kod, lägg till enhet"
 
 #: apps/native/src/settings/search/search_index.rs
 msgid "parental controls, PEGI, ESRB"
@@ -13199,6 +13220,12 @@ msgstr "· du har {installedVersion}"
 #: apps/native/src/collections/rules.rs
 msgid "“{text}”"
 msgstr "”{text}”"
+
+#~ msgid "Device not here? Guest Wi‑Fi and some routers keep devices apart, and devices elsewhere never show. Pair with a link instead: copy it here and paste it on the other device. It works once, for ten minutes."
+#~ msgstr "Hittar du inte enheten? Gäst-wifi och vissa routrar håller enheter åtskilda, och enheter på andra platser visas aldrig. Parkoppla med en länk i stället: kopiera den här och klistra in den på den andra enheten. Den fungerar en gång, i tio minuter."
+
+#~ msgid "pairing, link, add device"
+#~ msgstr "parkoppling, länk, lägg till enhet"
 
 #~ msgid "Credentials are kept in the system keychain."
 #~ msgstr "Inloggningsuppgifterna sparas i systemets nyckelring."

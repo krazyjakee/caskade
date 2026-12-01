@@ -144,6 +144,24 @@ async fn a_pairing_link_pairs_both_devices_once() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn link_pairing_admits_control_immediately_without_waiting() {
+    let desk = node("Desk").await;
+    let phone = node("Phone").await;
+    let desk_id = desk.id().await;
+    let link = desk.devices.pairing_link().await.unwrap();
+
+    phone.devices.accept_pairing_link(&link.url).await.unwrap();
+    // Dial immediately without waiting for any background task on the host:
+    // the host must have admitted the peer before sending Welcome.
+    let session = phone
+        .devices
+        .connect(&desk_id, Purpose::Control)
+        .await
+        .expect("immediate control dial after link pairing must be admitted");
+    session.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_forgotten_device_cannot_reconnect_until_it_pairs_again() {
     let desk = node("Desk").await;
     let laptop = node("Laptop").await;

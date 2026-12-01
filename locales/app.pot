@@ -516,6 +516,10 @@ msgctxt "plugin slot"
 msgid "A page of its own"
 msgstr ""
 
+#: apps/native/src/settings/devices/paired.rs
+msgid "A pairing link as a QR code"
+msgstr ""
+
 #: apps/native/src/flows/pairing.rs
 msgid "A pairing link was opened. Pairing hands the device that made it (it starts with {device}) your library and accounts. The link works until {until}."
 msgstr ""
@@ -2564,6 +2568,7 @@ msgstr ""
 
 #: apps/native/src/flows/share_game.rs
 #: apps/native/src/settings/about.rs
+#: apps/native/src/settings/devices/paired.rs
 msgid "Copied"
 msgstr ""
 
@@ -2598,6 +2603,7 @@ msgid "Copy here"
 msgstr ""
 
 #: apps/native/src/flows/shares_list.rs
+#: apps/native/src/settings/devices/paired.rs
 msgid "Copy link"
 msgstr ""
 
@@ -3041,7 +3047,7 @@ msgid "Device name"
 msgstr ""
 
 #: apps/native/src/settings/devices/paired.rs
-msgid "Device not here? Guest Wi‑Fi and some routers keep devices apart, and devices elsewhere never show. Pair with a link instead: copy it here and paste it on the other device. It works once, for ten minutes."
+msgid "Device not here? Guest Wi‑Fi and some routers keep devices apart, and devices elsewhere never show. Pair with a QR code or link instead: scan the code on your phone, or copy the link and paste it on the other device. It works once, for ten minutes."
 msgstr ""
 
 #: apps/native/src/settings/mod.rs
@@ -3161,6 +3167,7 @@ msgstr ""
 #: apps/native/src/game_menu/collections.rs
 #: apps/native/src/library/bulk_edit.rs
 #: apps/native/src/library/selection_bar.rs
+#: apps/native/src/settings/devices/paired.rs
 #: apps/native/src/settings/streaming/stream_from.rs
 msgid "Done"
 msgstr ""
@@ -7043,6 +7050,10 @@ msgstr ""
 msgid "Pair once with a device that lets others play, and its games show in your library as Stream from that device."
 msgstr ""
 
+#: apps/native/src/settings/devices/paired.rs
+msgid "Pair with a QR code"
+msgstr ""
+
 #: apps/native/src/flows/pairing.rs
 msgid "Pair with the device from this link?"
 msgstr ""
@@ -7068,6 +7079,7 @@ msgid "Paired with {0}."
 msgstr ""
 
 #: apps/native/src/flows/pairing.rs
+#: apps/native/src/settings/devices/paired.rs
 msgid "Paired with {name}"
 msgstr ""
 
@@ -8877,6 +8889,10 @@ msgstr ""
 msgid "Scan subfolders"
 msgstr ""
 
+#: apps/native/src/settings/devices/paired.rs
+msgid "Scan this code in Caskade on your phone or tablet. It works once, until {until}."
+msgstr ""
+
 #: apps/native/src/settings/emulation/scanners.rs
 msgid "Scan {name}"
 msgstr ""
@@ -9323,6 +9339,10 @@ msgid "Show # hidden achievement"
 msgid_plural "Show # hidden achievements"
 msgstr[0] ""
 msgstr[1] ""
+
+#: apps/native/src/settings/devices/paired.rs
+msgid "Show QR code…"
+msgstr ""
 
 #: apps/native/src/settings/search/search_index.rs
 #: apps/native/src/settings/stores.rs
@@ -10184,6 +10204,7 @@ msgid "The files Caskade installed for it are deleted, then it leaves your libra
 msgstr ""
 
 #: apps/native/src/flows/pairing.rs
+#: apps/native/src/settings/devices/paired.rs
 msgid "The first sync starts now. Your library, play history and collections show on both devices; each keeps its own games and settings."
 msgstr ""
 
@@ -12237,7 +12258,7 @@ msgid "paired devices"
 msgstr ""
 
 #: apps/native/src/settings/search/search_index.rs
-msgid "pairing, link, add device"
+msgid "pairing, link, QR code, add device"
 msgstr ""
 
 #: apps/native/src/settings/search/search_index.rs

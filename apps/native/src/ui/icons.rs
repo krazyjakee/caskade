@@ -922,6 +922,21 @@ pub const LIST_CHECKS: Icon = Icon(&[
     "m3 17 2 2 4-4",
     "m3 7 2 2 4-4",
 ]);
+/// lucide's `qr-code`.
+pub const QR_CODE: Icon = Icon(&[
+    "M4 3h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z",
+    "M17 3h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z",
+    "M4 16h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z",
+    "M21 16h-3a2 2 0 0 0-2 2v3",
+    "M21 21v.01",
+    "M12 7v3a2 2 0 0 1-2 2H7",
+    "M3 12h.01",
+    "M12 3h.01",
+    "M12 16v.01",
+    "M16 12h1",
+    "M21 12v.01",
+    "M12 21v-1",
+]);
 
 /// Draws `icon` with `class`, `stroke_width` (lucide's default is 2) and
 /// `data-part` when given.
