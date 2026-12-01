@@ -23,5 +23,6 @@ Backends are built with cargo for `wasm32-wasip2` (`rustup target add wasm32-was
 To try one, load the folder in place with `caskade dev plugins/examples/<name>` (a development build only: `dev` must be the first argument, and a dev plugin gets its permissions without review), or install it from Settings → Plugins → Install from folder.
 
 Tests:
+
 - `crates/caskade-plugin-host/tests/examples.rs`: each plugin installs from its folder with exactly its declared permissions. GameMode wraps a fixture launch in a fake `gamemoderun`; HowLongToBeat queries a mock server, caches the result and draws its tab; Playtime stats draws the most played games, the table and the last session; Caskade Pack's game action answers in Swedish; Crashy's UI fails alone.
 - `apps/native/src/plugins/tests.rs`: drawn views, tabs, game actions, Home sections and placeholders in the app.
