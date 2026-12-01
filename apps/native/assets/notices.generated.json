@@ -92,6 +92,16 @@
           "copyright": ["Copyright (c) 2018 Artyom Pavlov"]
         },
         {
+          "name": "aes",
+          "version": "0.9.4",
+          "ecosystem": "rust",
+          "repository": "https://github.com/RustCrypto/block-ciphers",
+          "copyright": [
+            "Copyright (c) 2018-2024 The RustCrypto Project Developers",
+            "Copyright (c) 2018 Artyom Pavlov"
+          ]
+        },
+        {
           "name": "aes-gcm",
           "version": "0.10.3",
           "ecosystem": "rust",
@@ -550,10 +560,10 @@
         },
         {
           "name": "block-padding",
-          "version": "0.3.3",
+          "version": "0.4.2",
           "ecosystem": "rust",
           "repository": "https://github.com/RustCrypto/utils",
-          "copyright": ["Copyright (c) 2018-2019 The RustCrypto Project Developers"]
+          "copyright": ["Copyright (c) 2018-2025 The RustCrypto Project Developers"]
         },
         {
           "name": "blocking",
@@ -606,7 +616,7 @@
         },
         {
           "name": "cbc",
-          "version": "0.1.2",
+          "version": "0.2.1",
           "ecosystem": "rust",
           "repository": "https://github.com/RustCrypto/block-modes",
           "copyright": [
@@ -842,6 +852,13 @@
           "ecosystem": "rust",
           "repository": "https://github.com/gimli-rs/cpp_demangle",
           "copyright": ["Copyright (c) 2015 The Rust Project Developers"]
+        },
+        {
+          "name": "cpubits",
+          "version": "0.1.1",
+          "ecosystem": "rust",
+          "repository": "https://github.com/RustCrypto/utils",
+          "copyright": ["Copyright (c) 2023-2026 The RustCrypto Project Developers"]
         },
         {
           "name": "cpufeatures",
@@ -2665,7 +2682,7 @@
         },
         {
           "name": "notify-types",
-          "version": "2.1.0",
+          "version": "2.3.1",
           "ecosystem": "rust",
           "repository": "https://github.com/notify-rs/notify.git",
           "copyright": [
@@ -6149,6 +6166,13 @@
           "copyright": ["Copyright (c) 2021-2026 shellrow"]
         },
         {
+          "name": "netdev",
+          "version": "0.48.0",
+          "ecosystem": "rust",
+          "repository": "https://github.com/shellrow/netdev",
+          "copyright": ["Copyright (c) 2021-2026 shellrow"]
+        },
+        {
           "name": "netlink-packet-core",
           "version": "0.8.2",
           "ecosystem": "rust",
@@ -6583,7 +6607,7 @@
         },
         {
           "name": "rfd",
-          "version": "0.16.1",
+          "version": "0.18.0",
           "ecosystem": "rust",
           "repository": "https://github.com/PolyMeilex/rfd",
           "copyright": ["Copyright (c) 2022 Bartłomiej Maryńczak"]
@@ -7533,13 +7557,6 @@
         },
         {
           "name": "lzma-rust2",
-          "version": "0.16.5",
-          "ecosystem": "rust",
-          "repository": "https://github.com/hasenbanck/lzma-rust2/",
-          "copyright": []
-        },
-        {
-          "name": "lzma-rust2",
           "version": "0.21.0",
           "ecosystem": "rust",
           "repository": "https://github.com/hasenbanck/lzma-rust2/",
@@ -7555,6 +7572,13 @@
         {
           "name": "lzma-rust2",
           "version": "0.24.0",
+          "ecosystem": "rust",
+          "repository": "https://github.com/hasenbanck/lzma-rust2/",
+          "copyright": []
+        },
+        {
+          "name": "lzma-rust2",
+          "version": "0.26.0",
           "ecosystem": "rust",
           "repository": "https://github.com/hasenbanck/lzma-rust2/",
           "copyright": []
@@ -7605,7 +7629,7 @@
         },
         {
           "name": "sevenz-rust2",
-          "version": "0.20.2",
+          "version": "0.27.0",
           "ecosystem": "rust",
           "repository": "https://github.com/hasenbanck/sevenz-rust",
           "copyright": []
@@ -7964,6 +7988,13 @@
           "copyright": []
         },
         {
+          "name": "objc2-uniform-type-identifiers",
+          "version": "0.3.2",
+          "ecosystem": "rust",
+          "repository": "https://github.com/madsmtm/objc2",
+          "copyright": []
+        },
+        {
           "name": "objc2-user-notifications",
           "version": "0.3.2",
           "ecosystem": "rust",
@@ -8057,77 +8088,77 @@
       "packages": [
         {
           "name": "cranelift-assembler-x64",
-          "version": "0.137.3",
+          "version": "0.138.0",
           "ecosystem": "rust",
           "repository": "",
           "copyright": []
         },
         {
           "name": "cranelift-bforest",
-          "version": "0.137.3",
+          "version": "0.138.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-bitset",
-          "version": "0.137.3",
+          "version": "0.138.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-codegen",
-          "version": "0.137.3",
+          "version": "0.138.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-codegen-shared",
-          "version": "0.137.3",
+          "version": "0.138.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-control",
-          "version": "0.137.3",
+          "version": "0.138.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-entity",
-          "version": "0.137.3",
+          "version": "0.138.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-frontend",
-          "version": "0.137.3",
+          "version": "0.138.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-native",
-          "version": "0.137.3",
+          "version": "0.138.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "pulley-interpreter",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime/tree/main/pulley",
           "copyright": ["Copyright: The Pulley Project Developers"]
         },
         {
           "name": "pulley-macros",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime/tree/main/pulley/macros",
           "copyright": []
@@ -8148,105 +8179,105 @@
         },
         {
           "name": "wasmtime",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-environ",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-component-macro",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-component-util",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-core",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-cranelift",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-fiber",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-jit-debug",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-jit-icache-coherence",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-unwinder",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-versioned-export-macros",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-wit-bindgen",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-wasi",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-wasi-http",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-wasi-io",
-          "version": "50.0.3",
+          "version": "51.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
@@ -8723,28 +8754,28 @@
         },
         {
           "name": "wasm-encoder",
-          "version": "0.261.0",
+          "version": "0.263.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasm-encoder",
           "copyright": ["Copyright: Nick Fitzgerald"]
         },
         {
           "name": "wasm-metadata",
-          "version": "0.261.0",
+          "version": "0.263.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasm-metadata",
           "copyright": []
         },
         {
           "name": "wasmparser",
-          "version": "0.261.0",
+          "version": "0.263.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmparser",
           "copyright": ["Copyright: Yury Delendik"]
         },
         {
           "name": "wasmprinter",
-          "version": "0.261.0",
+          "version": "0.263.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmprinter",
           "copyright": ["Copyright: Alex Crichton"]
@@ -8758,14 +8789,14 @@
         },
         {
           "name": "wit-component",
-          "version": "0.261.0",
+          "version": "0.263.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wit-component",
           "copyright": ["Copyright: Peter Huene"]
         },
         {
           "name": "wit-parser",
-          "version": "0.261.0",
+          "version": "0.263.0",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wit-parser",
           "copyright": ["Copyright: Alex Crichton"]
@@ -9470,7 +9501,7 @@
         },
         {
           "name": "notify",
-          "version": "8.2.1",
+          "version": "9.0.0",
           "ecosystem": "rust",
           "repository": "https://github.com/notify-rs/notify.git",
           "copyright": ["Copyright: Félix Saparelli, Daniel Faust, Aron Heinecke"]

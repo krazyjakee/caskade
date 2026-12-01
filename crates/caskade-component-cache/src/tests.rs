@@ -44,7 +44,9 @@ fn another_component_wasmtime_version_or_engine_config_uses_another_entry() {
         cache.entry_path(&speed, EMPTY)
     );
     assert_eq!(cache.load_or_compile(&none, EMPTY).unwrap().1, miss);
-    let next = cache.clone().with_wasmtime_version("51.0.0");
+    let next = cache
+        .clone()
+        .with_wasmtime_version(&format!("{}+next", wasmtime_version()));
     assert_ne!(
         next.entry_path(&speed, EMPTY),
         cache.entry_path(&speed, EMPTY)

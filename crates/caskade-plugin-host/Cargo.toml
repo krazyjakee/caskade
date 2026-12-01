@@ -21,10 +21,10 @@ caskade-plugin-ui = { path = "../caskade-plugin-ui" }
 caskade-installer = { path = "../caskade-installer", default-features = false, features = ["fetch"] }
 # Provider adapters return discovered games (#126).
 caskade-discovery = { path = "../caskade-discovery", default-features = false }
-wasmtime = { version = "=50.0.3", default-features = false, features = ["component-model", "async", "cranelift", "runtime", "std", "parallel-compilation"] }
-wasmtime-wasi = { version = "=50.0.3", default-features = false, features = ["p2"] }
+wasmtime = { version = "=51.0.0", default-features = false, features = ["component-model", "async", "cranelift", "runtime", "std", "parallel-compilation"] }
+wasmtime-wasi = { version = "=51.0.0", default-features = false, features = ["p2"] }
 # Outbound HTTP for plugins with a `network` grant (#124).
-wasmtime-wasi-http = { version = "=50.0.3", default-features = false, features = ["p2", "default-send-request"] }
+wasmtime-wasi-http = { version = "=51.0.0", default-features = false, features = ["p2", "default-send-request"] }
 http = "1"
 http-body = "1"
 http-body-util = "0.1"
@@ -44,7 +44,7 @@ thiserror = "2"
 tracing = "0.1"
 async-trait = "0.1"
 # Dev mode watches plugin folders (#131).
-notify = { version = "8", default-features = false, features = ["macos_kqueue"] }
+notify = { version = "9", default-features = false, features = ["macos_kqueue"] }
 tokio = { version = "1", features = ["sync", "time", "rt", "macros", "net", "fs"] }
 
 [dev-dependencies]
