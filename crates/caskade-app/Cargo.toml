@@ -45,7 +45,7 @@ url = "2"
 # (rustls on ring), and the release key's signatures.
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
 minisign-verify = "0.3"
-base64 = "0.22"
+base64 = "0.23"
 semver = "1"
 
 # Offers Caskade for magnet links and torrent files (`torrent_links.rs`).

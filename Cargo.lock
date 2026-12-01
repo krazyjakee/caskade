@@ -1640,7 +1640,7 @@ dependencies = [
 name = "caskade-addons"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "caskade-core",
  "caskade-jobs",
  "image",
@@ -1666,7 +1666,7 @@ version = "0.1.0"
 dependencies = [
  "arboard",
  "async-trait",
- "base64 0.22.1",
+ "base64 0.23.1",
  "caskade-achievements",
  "caskade-addons",
  "caskade-backup",
@@ -1755,7 +1755,7 @@ dependencies = [
  "aes-gcm",
  "argon2",
  "async-trait",
- "base64 0.22.1",
+ "base64 0.23.1",
  "cap-std",
  "caskade-core",
  "caskade-discovery",
