@@ -156,9 +156,10 @@ pub fn decode_name(bytes: &[u8], encoding: NameEncoding) -> Result<String> {
             if let Ok(name) = std::str::from_utf8(bytes) {
                 return Ok(name.into());
             }
-            let mut detector = chardetng::EncodingDetector::new();
+            let mut detector =
+                chardetng::EncodingDetector::new(chardetng::Iso2022JpDetection::Allow);
             detector.feed(bytes, true);
-            detector.guess(None, true)
+            detector.guess(None, chardetng::Utf8Detection::Allow)
         }
     };
     encoding

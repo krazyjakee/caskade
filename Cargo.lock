@@ -1640,7 +1640,7 @@ dependencies = [
 name = "caskade-addons"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "caskade-core",
  "caskade-jobs",
  "image",
@@ -1666,7 +1666,7 @@ version = "0.1.0"
 dependencies = [
  "arboard",
  "async-trait",
- "base64 0.22.1",
+ "base64 0.23.1",
  "caskade-achievements",
  "caskade-addons",
  "caskade-backup",
@@ -1755,7 +1755,7 @@ dependencies = [
  "aes-gcm",
  "argon2",
  "async-trait",
- "base64 0.22.1",
+ "base64 0.23.1",
  "cap-std",
  "caskade-core",
  "caskade-discovery",
@@ -1866,7 +1866,7 @@ name = "caskade-i18n"
 version = "0.1.0"
 dependencies = [
  "proc-macro2",
- "syn 2.0.119",
+ "syn 3.0.9",
  "sys-locale",
  "tracing",
 ]
@@ -1894,7 +1894,7 @@ dependencies = [
  "caskade-installer",
  "caskade-jobs",
  "cfb 0.14.0",
- "chardetng 0.1.17",
+ "chardetng",
  "clap",
  "codepage-437",
  "cpio",
@@ -2395,17 +2395,6 @@ dependencies = [
  "cipher 0.5.2",
  "cpufeatures 0.3.1",
  "rand_core 0.10.1",
-]
-
-[[package]]
-name = "chardetng"
-version = "0.1.17"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "14b8f0b65b7b08ae3c8187e8d77174de20cb6777864c6b832d8ad365999cf1ea"
-dependencies = [
- "cfg-if",
- "encoding_rs",
- "memchr",
 ]
 
 [[package]]
@@ -7485,7 +7474,7 @@ checksum = "f1c33158d5c47ac68771dcf7cca13eb2fa2ee2980efbb6bb5645273e2f08c69b"
 dependencies = [
  "anyhow",
  "bytes",
- "chardetng 1.0.0",
+ "chardetng",
  "data-encoding",
  "directories",
  "encoding_rs",
@@ -10394,9 +10383,9 @@ dependencies = [
 
 [[package]]
 name = "prost"
-version = "0.14.4"
+version = "0.14.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "528ac67416ff8646872a3c02cad9cc4ee5dc9f9540c9b10771855c95cb2e5ae1"
+checksum = "3ef0b569d1d907ab3a28596aee62cf1f61dacb0529a4bedcd8e7460e2d5228b4"
 dependencies = [
  "bytes",
  "prost-derive",
@@ -10404,12 +10393,12 @@ dependencies = [
 
 [[package]]
 name = "prost-derive"
-version = "0.14.4"
+version = "0.14.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b570b25f7617e43d59005d0990ccb79e950a423952cea19671b7a876da390adf"
+checksum = "1ad9c5423459fa2f729b8d9235fab810aa29628b171467744fc86d21460ad70d"
 dependencies = [
  "anyhow",
- "itertools 0.14.0",
+ "itertools 0.13.0",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
