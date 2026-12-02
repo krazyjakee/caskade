@@ -102,7 +102,7 @@ rustix = { version = "1", features = ["process", "fs"] }
 xattr = { version = "=1.6.1", default-features = false, optional = true }
 
 [target.'cfg(windows)'.dependencies]
-win32job = "=2.0.3"
+win32job = "=2.1.0"
 winreg = { version = "=0.56.0", default-features = false }
 junction = "=2.1.0"
 
