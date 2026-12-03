@@ -224,6 +224,11 @@ fn folders_are_classified_as_a_whole() {
         ),
         (FolderKind::InstallerSet, &["game.zip", "license.md"], 1),
         (
+            FolderKind::InstallerSet,
+            &["game.iso", "release.nfo", "README.txt", "site.url"],
+            1,
+        ),
+        (
             FolderKind::PortableGame,
             &["Game.exe", "Game_Data/data.dat", "README.txt"],
             0,

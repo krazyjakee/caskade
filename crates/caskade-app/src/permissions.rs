@@ -175,6 +175,8 @@ pub fn access(command: &str) -> Option<Access> {
         | "job_pause"
         // Takes a finished job out of Activity; its files stay.
         | "job_remove"
+        // Opens a downloading job's download folder in the file manager.
+        | "job_reveal_download"
         | "launch_game"
         | "launch_game_with"
         // Saves before a launch and a conflict's choice (#239): they write

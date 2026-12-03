@@ -114,6 +114,11 @@ pub fn can_remove(job: &JobSnapshot) -> bool {
     matches!(job.status, JobStatus::Failed | JobStatus::Cancelled)
 }
 
+/// A downloading job whose download folder can be opened in the file manager.
+pub fn can_open_download(job: &JobSnapshot) -> bool {
+    job.can_open_download()
+}
+
 /// A failed or cancelled install, update or copy from another device can
 /// run again; a copy goes on from what arrived (#233).
 pub fn can_retry(job: &JobSnapshot) -> bool {

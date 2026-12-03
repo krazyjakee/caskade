@@ -1966,10 +1966,6 @@ msgid "storage root identity changed"
 msgstr "lagringsrotens identitet har ändrats"
 
 #: crates/caskade-core/src/install/mod.rs
-msgid "the program the release names"
-msgstr "programmet som utgåvan anger"
-
-#: crates/caskade-core/src/install/mod.rs
 #: crates/caskade-core/src/install/operations.rs
 #: crates/caskade-core/src/install/pause.rs
 #: crates/caskade-core/src/install/peer.rs
@@ -1979,6 +1975,18 @@ msgstr "programmet som utgåvan anger"
 #: crates/caskade-ui-data/src/jobs.rs
 msgid "This job is no longer in Activity."
 msgstr "Det här jobbet finns inte längre i Aktivitet."
+
+#: crates/caskade-core/src/install/mod.rs
+msgid "This job doesn't download files."
+msgstr ""
+
+#: crates/caskade-core/src/install/mod.rs
+msgid "This job has no download folder on disk."
+msgstr ""
+
+#: crates/caskade-core/src/install/mod.rs
+msgid "the program the release names"
+msgstr "programmet som utgåvan anger"
 
 #: crates/caskade-core/src/install/mod.rs
 msgid "Cancel this job before removing it from Activity."

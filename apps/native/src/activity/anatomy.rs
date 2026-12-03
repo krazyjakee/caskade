@@ -72,7 +72,7 @@ pub const ACTIVITY_JOB: Entry = Entry {
         "activity-job",
         "JobCard (apps/native/src/activity/card.rs)",
         Source::App,
-        "A job in Activity (#101): its kind, title and status; Review choices, Pause and Resume a download (#131), Cancel job, Retry and Remove; its progress; why a failed install stopped and what can be done; verification results, warnings, dependencies and the install ways under Advanced strategies. A right click offers its buttons as a menu. `data-status` is `queued`, `running` (downloading or installing), `needs_user` (a question waits), `paused`, `completed`, `failed` or `cancelled`.",
+        "A job in Activity (#101): its kind, title and status; Review choices, Pause and Resume a download (#131), Open download folder (in desktop mode), Cancel job, Retry and Remove; its progress; why a failed install stopped and what can be done; verification results, warnings, dependencies and the install ways under Advanced strategies. A right click offers its buttons as a menu. `data-status` is `queued`, `running` (downloading or installing), `needs_user` (a question waits), `paused`, `completed`, `failed` or `cancelled`.",
     )
 };
 

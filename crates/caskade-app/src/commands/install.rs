@@ -54,6 +54,14 @@ pub fn job_remove(state: &InstallService, id: String) -> Result<(), CommandError
     state.remove(&id).map_err(report)
 }
 
+/// Opens the folder holding job `id`'s downloaded files in the file manager.
+/// The UI names a job, never a path.
+pub async fn job_reveal_download(state: &InstallService, id: String) -> Result<(), CommandError> {
+    crate::permissions::enforce("job_reveal_download", serde_json::Value::default)?;
+    let folder = state.download_folder(&id).await.map_err(report)?;
+    super::library::open_file_manager([&folder], &folder)
+}
+
 pub async fn choose_install_files(picker: &InstallPicker) -> Result<Vec<String>, CommandError> {
     (picker.files)().await.map_err(CommandError::from)
 }

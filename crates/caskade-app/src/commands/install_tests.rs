@@ -77,6 +77,11 @@ async fn dialogs_and_job_errors_round_trip() {
     assert!(jobs_list(&service).is_empty());
     assert!(job_get(&service, "unknown".into()).is_err());
     assert!(job_cancel(&service, "unknown".into()).is_err());
+    assert!(
+        job_reveal_download(&service, "unknown".into())
+            .await
+            .is_err()
+    );
     assert!(install_start(&service, String::new(), None).await.is_err());
     assert!(
         install_start(&service, "/fixture/game.zip".into(), Some("missing".into()))

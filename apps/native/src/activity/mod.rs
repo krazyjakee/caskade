@@ -54,6 +54,7 @@ pub fn JobsPanel() -> Element {
                     CardAction::Resume => handle.resume(&job).await.map(|_| ()),
                     CardAction::Cancel => handle.cancel(&job).map(|_| ()),
                     CardAction::Remove => handle.remove(&job),
+                    CardAction::OpenDownload => handle.open_download(&job).await,
                     CardAction::Retry(candidate) => handle.retry(&job, candidate).await.map(|_| ()),
                     CardAction::Review => Ok(()),
                 };

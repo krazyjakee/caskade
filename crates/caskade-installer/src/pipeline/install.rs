@@ -80,9 +80,22 @@ pub async fn install_prepared(
     if let Some(handoff) = crate::formats::rom::RomHandler.handoff(&prepared.artifact) {
         return Ok(handoff);
     }
+    let staged_download = prepared.downloaded && {
+        #[cfg(feature = "fetch")]
+        {
+            prepared
+                .path
+                .starts_with(root.join(crate::fetch::DOWNLOADS))
+                || prepared.path.starts_with(root.join(crate::fetch::TORRENTS))
+        }
+        #[cfg(not(feature = "fetch"))]
+        {
+            false
+        }
+    };
     if prepared.path.is_dir()
         && (root.starts_with(&prepared.path)
-            || prepared.path.starts_with(&root)
+            || (!staged_download && prepared.path.starts_with(&root))
             || prepared.path.join(".caskade").exists())
     {
         return Err("portable source must be disjoint from the storage root and contain no managed metadata".into());

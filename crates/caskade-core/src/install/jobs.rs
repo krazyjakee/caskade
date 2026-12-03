@@ -96,6 +96,16 @@ impl JobSnapshot {
             && caskade_installer::pipeline::input::downloads(&self.input)
     }
 
+    /// A download job that has left the queue and has not completed: its
+    /// download folder may still be on disk for the user to open.
+    pub fn can_open_download(&self) -> bool {
+        matches!(
+            self.kind,
+            JobKind::Install | JobKind::Update | JobKind::Fetch
+        ) && !matches!(self.status, JobStatus::Queued | JobStatus::Completed)
+            && caskade_installer::pipeline::input::downloads(&self.input)
+    }
+
     /// A new job, queued now.
     pub(super) fn queued(
         kind: JobKind,

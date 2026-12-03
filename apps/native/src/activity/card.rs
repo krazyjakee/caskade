@@ -16,7 +16,8 @@ use super::labels;
 use crate::data::change;
 use crate::flows::paths::{PathRequest, PickKind, use_path_picker};
 use crate::ui::icons::{
-    FOLDER_SEARCH, HARD_DRIVE, LIST_CHECKS, PAUSE, PLAY, ROTATE_CCW, TIMER_OFF, TRASH, X,
+    FOLDER_OPEN, FOLDER_SEARCH, HARD_DRIVE, LIST_CHECKS, PAUSE, PLAY, ROTATE_CCW, TIMER_OFF, TRASH,
+    X,
 };
 use crate::ui::{Button, ButtonSize, ButtonVariant, Dialog, Menu, MenuEntry, MenuItem};
 
@@ -29,6 +30,8 @@ pub enum CardAction {
     Resume,
     Cancel,
     Remove,
+    /// Open the folder holding a downloading job's files in the file manager.
+    OpenDownload,
     /// Again as before, or with the install way at this index.
     Retry(Option<u32>),
     /// Open the job's question.
@@ -148,6 +151,17 @@ pub fn JobCard(job: JobSnapshot, busy: bool, on_action: EventHandler<CardAction>
             items.push(MenuEntry::Item(item));
         }
     }
+    let open_download_label = t!(
+        note = "Opens the folder holding a downloading job's files in the file manager",
+        "Open download folder"
+    );
+    let can_open_download = !crate::console::is_console() && labels::can_open_download(&job);
+    if can_open_download {
+        let mut item = MenuItem::new("open_download", open_download_label.clone());
+        item.icon = Some(FOLDER_OPEN);
+        item.disabled = busy;
+        items.push(MenuEntry::Item(item));
+    }
     let remove_label = t!(
         note = "Takes a failed or cancelled job out of Activity; its files stay",
         "Remove"
@@ -219,6 +233,7 @@ pub fn JobCard(job: JobSnapshot, busy: bool, on_action: EventHandler<CardAction>
                             "pause" => CardAction::Pause,
                             "resume" => CardAction::Resume,
                             "cancel" => CardAction::Cancel,
+                            "open_download" => CardAction::OpenDownload,
                             "remove" => CardAction::Remove,
                             "retry" => CardAction::Retry(None),
                             other => CardAction::Retry(other.strip_prefix("retry:").and_then(|index| index.parse().ok())),
@@ -232,7 +247,7 @@ pub fn JobCard(job: JobSnapshot, busy: bool, on_action: EventHandler<CardAction>
                     h2 { id: "{heading}", class: "mt-1 break-words font-display text-lg font-semibold", "{job.title}" }
                     p { class: "mt-1 text-sm text-fg-muted", {labels::status(job.status)} }
                 }
-                div { class: "flex gap-2",
+                div { class: "flex flex-wrap gap-2",
                     if job.status == JobStatus::NeedsUser && job.question.is_some() {
                         Button {
                             "data-spatial": "focusable",
@@ -280,6 +295,17 @@ pub fn JobCard(job: JobSnapshot, busy: bool, on_action: EventHandler<CardAction>
                             disabled: busy,
                             on_press: move |_| on_action.call(CardAction::Retry(None)),
                             {tp!("job", "Retry")}
+                        }
+                    }
+                    if can_open_download {
+                        Button {
+                            id: "job-{job.id}-open-download",
+                            "data-spatial": "focusable",
+                            variant: ButtonVariant::Ghost,
+                            icon: Some(FOLDER_OPEN),
+                            disabled: busy,
+                            on_press: move |_| on_action.call(CardAction::OpenDownload),
+                            "{open_download_label}"
                         }
                     }
                     if labels::can_remove(&job) {

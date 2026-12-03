@@ -687,3 +687,83 @@ fn a_shared_collection_is_added_without_a_job() {
     });
     assert!(caskade_ui_data::jobs::JobQueue::list(fakes().0).is_empty());
 }
+
+#[test]
+fn a_download_job_opens_its_download_folder_in_desktop_mode_only() {
+    struct ResetDesktop;
+    impl Drop for ResetDesktop {
+        fn drop(&mut self) {
+            let _ = caskade_app::runtime::block_on(
+                crate::frame::tests::source()
+                    .settings
+                    .remember_console(false),
+            );
+        }
+    }
+
+    let _one = caskade_core::lock(&ONE);
+    let _runtime = caskade_app::runtime::handle().enter();
+    let _clean = Clean;
+    let _desktop = ResetDesktop;
+    let (queue, _) = fakes();
+    queue.put(job(
+        "dl-1",
+        json!({
+            "title": "Failed Download",
+            "status": "failed",
+            "phase": "install",
+            "progress": null
+        }),
+    ));
+    queue.put(job(
+        "local-1",
+        json!({
+            "title": "Local Install",
+            "input": "/games/local",
+            "status": "failed",
+            "phase": "install",
+            "progress": null
+        }),
+    ));
+    let mut window = activity();
+    window.settle_until("both jobs", |window| {
+        window.find_all("data-cs", "activity-job").len() == 2
+    });
+    // Desktop mode: the download job has Open download folder; the local one doesn't.
+    let download = card(&window, "Failed Download");
+    let open = button_in(&window, download, "Open download folder");
+    press(&mut window, open);
+    window.settle_until("opened", |_| fakes().0.calls() == ["open_download dl-1"]);
+    // Right-click menu also offers Open download folder.
+    window.right_click(card(&window, "Failed Download"));
+    window.settle_until("its menu", |window| {
+        menu_item(window, "Open download folder").is_some()
+    });
+    let item = menu_item(&window, "Open download folder").unwrap();
+    window.click(item);
+    window.settle_until("opened from menu", |_| {
+        fakes().0.calls() == ["open_download dl-1", "open_download dl-1"]
+    });
+    let local = card(&window, "Local Install");
+    assert!(
+        window
+            .find_all("data-cs", "button")
+            .into_iter()
+            .all(|button| {
+                !inside(&window, button, local)
+                    || window.text(button).trim() != "Open download folder"
+            })
+    );
+    // Console mode hides Open download folder.
+    crate::console::request_console();
+    window.settle_until("console hides open download folder", |window| {
+        window.find("data-mode", "console").is_some()
+            && window.find("id", "job-dl-1-open-download").is_none()
+    });
+    // Returning to desktop mode brings it back.
+    window.pad(Action::View);
+    window.settle_until("desktop restores open download folder", |window| {
+        window.find("data-mode", "desktop").is_some()
+            && window.find("id", "job-dl-1-open-download").is_some()
+    });
+}

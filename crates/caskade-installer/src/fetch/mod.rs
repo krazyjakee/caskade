@@ -27,6 +27,7 @@ pub use engine::FetchEngine;
 pub use local::{LocalSource, Near};
 pub use names::{disposition_name, safe_file_name};
 pub use resolver::{Direct, ResolverRegistry};
-pub(crate) use storage::DOWNLOADS;
+pub use storage::download_folder;
+pub(crate) use storage::{DOWNLOADS, TORRENTS};
 
 pub use resolvers::ResolverConfig;

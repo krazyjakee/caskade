@@ -235,6 +235,33 @@ impl InstallService {
         Ok(root)
     }
 
+    /// The folder holding job `id`'s downloaded files, when it is on disk.
+    pub async fn download_folder(&self, id: &str) -> Result<std::path::PathBuf> {
+        let job = self
+            .job(id)
+            .ok_or_else(|| Error::Invalid(crate::tr!("This job is no longer in Activity.")))?;
+        if !pipeline::input::downloads(&job.input) {
+            return Err(Error::Invalid(crate::tr!(
+                "This job doesn't download files."
+            )));
+        }
+        let root = self.root(job.root_id.as_deref()).await?;
+        let job_id = pipeline::input::job_id(&job.input, Some(job.id.clone()))
+            .map_err(|error| Error::Invalid(error.to_string()))?;
+        #[cfg(feature = "net")]
+        let folder = tokio::task::spawn_blocking(move || {
+            caskade_installer::fetch::download_folder(&root.path, &job_id)
+                .map_err(|error| Error::Invalid(error.to_string()))
+        })
+        .await??;
+        #[cfg(not(feature = "net"))]
+        let folder: Option<std::path::PathBuf> = {
+            let _ = (root, job_id);
+            None
+        };
+        folder.ok_or_else(|| Error::Invalid(crate::tr!("This job has no download folder on disk.")))
+    }
+
     /// Queues an install of a path or URL and returns its first snapshot.
     pub async fn install(&self, input: String, root_id: Option<String>) -> Result<JobSnapshot> {
         self.install_with(input, root_id, DiscoveryHints::default())

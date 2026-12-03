@@ -1964,10 +1964,6 @@ msgid "storage root identity changed"
 msgstr ""
 
 #: crates/caskade-core/src/install/mod.rs
-msgid "the program the release names"
-msgstr ""
-
-#: crates/caskade-core/src/install/mod.rs
 #: crates/caskade-core/src/install/operations.rs
 #: crates/caskade-core/src/install/pause.rs
 #: crates/caskade-core/src/install/peer.rs
@@ -1976,6 +1972,18 @@ msgstr ""
 #: crates/caskade-app/src/commands/install.rs
 #: crates/caskade-ui-data/src/jobs.rs
 msgid "This job is no longer in Activity."
+msgstr ""
+
+#: crates/caskade-core/src/install/mod.rs
+msgid "This job doesn't download files."
+msgstr ""
+
+#: crates/caskade-core/src/install/mod.rs
+msgid "This job has no download folder on disk."
+msgstr ""
+
+#: crates/caskade-core/src/install/mod.rs
+msgid "the program the release names"
 msgstr ""
 
 #: crates/caskade-core/src/install/mod.rs

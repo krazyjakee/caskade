@@ -621,3 +621,44 @@ async fn a_file_removed_after_downloading_is_reported_missing_not_fetched_again(
     );
     assert!(failure.actions.contains(&RecoveryAction::Redownload));
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_portable_game_torrent_installs_from_staged_torrent_folder() {
+    let seeder = Seeder::new(
+        |dir| {
+            let folder = dir.join("Portable Game");
+            fs::create_dir_all(folder.join("Data")).unwrap();
+            let bin = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/bin/fixture-game-linux-x86_64");
+            fs::copy(&bin, folder.join("game.x86_64")).unwrap();
+            fs::write(folder.join("Data/assets.pak"), b"portable data").unwrap();
+            folder
+        },
+        None,
+    )
+    .await;
+    let root = tempfile::tempdir().unwrap();
+    let mut ctx = context(&[seeder.peer]);
+    ctx.host = Some(caskade_installer::pipeline::input::host(Some("linux")).unwrap());
+    let outcome = pipeline::install(
+        seeder.magnet.clone(),
+        root.path().into(),
+        true,
+        false,
+        Some("portable-job".into()),
+        &ctx,
+    )
+    .await
+    .unwrap();
+    let InstallOutcome::Installed(installed) = outcome else {
+        panic!("{outcome:?}");
+    };
+    assert!(root.path().join(&installed.dir).is_dir());
+    let folder = caskade_installer::fetch::download_folder(root.path(), "portable-job")
+        .unwrap()
+        .expect("kept torrent download folder");
+    assert_eq!(
+        folder.file_name().and_then(|name| name.to_str()),
+        Some("Portable Game")
+    );
+}

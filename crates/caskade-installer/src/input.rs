@@ -477,7 +477,7 @@ fn installer(path: &Path) -> bool {
         .to_string_lossy()
         .to_lowercase();
     [
-        ".msi", ".deb", ".rpm", ".pkg", ".dmg", ".zip", ".7z", ".rar", ".tar", ".tar.bz2",
+        ".msi", ".deb", ".rpm", ".pkg", ".dmg", ".iso", ".zip", ".7z", ".rar", ".tar", ".tar.bz2",
         ".tar.gz", ".tar.xz", ".tar.zst",
     ]
     .iter()

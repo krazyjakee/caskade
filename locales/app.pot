@@ -6851,6 +6851,11 @@ msgstr ""
 msgid "Open Default apps"
 msgstr ""
 
+#. Opens the folder holding a downloading job's files in the file manager
+#: apps/native/src/activity/card.rs
+msgid "Open download folder"
+msgstr ""
+
 #: apps/native/src/activity/mod.rs
 #: apps/native/src/frame/notifications.rs
 msgid "Open game"

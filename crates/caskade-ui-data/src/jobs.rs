@@ -36,6 +36,8 @@ pub trait JobQueue: Send + Sync {
     async fn resume(&self, id: &str) -> Result<JobSnapshot>;
     /// Takes a finished job out of Activity; its files stay.
     fn remove(&self, id: &str) -> Result<()>;
+    /// Opens the folder holding a downloading job's files in the file manager.
+    async fn open_download(&self, id: &str) -> Result<()>;
     /// Runs a failed or cancelled job again: as before, or with the
     /// install way at `candidate`.
     async fn retry(&self, id: &str, candidate: Option<u32>) -> Result<JobSnapshot>;
@@ -68,6 +70,11 @@ impl JobQueue for InstallQueue {
     }
     fn remove(&self, id: &str) -> Result<()> {
         commands::job_remove(&self.0, id.to_owned()).map_err(|error| error.summary)
+    }
+    async fn open_download(&self, id: &str) -> Result<()> {
+        commands::job_reveal_download(&self.0, id.to_owned())
+            .await
+            .map_err(|error| error.summary)
     }
     async fn retry(&self, id: &str, candidate: Option<u32>) -> Result<JobSnapshot> {
         commands::job_retry(&self.0, id.to_owned(), candidate)
@@ -188,6 +195,10 @@ impl Jobs {
 
     pub fn remove(&self, id: &str) -> Result<()> {
         self.queue()?.remove(id)
+    }
+
+    pub async fn open_download(&self, id: &str) -> Result<()> {
+        self.queue()?.open_download(id).await
     }
 
     pub async fn retry(&self, id: &str, candidate: Option<u32>) -> Result<JobSnapshot> {
@@ -348,6 +359,10 @@ impl JobQueue for FakeQueue {
     fn remove(&self, id: &str) -> Result<()> {
         self.called(format!("remove {id}"));
         caskade_core::lock(&self.jobs).retain(|job| job.id != id);
+        Ok(())
+    }
+    async fn open_download(&self, id: &str) -> Result<()> {
+        self.called(format!("open_download {id}"));
         Ok(())
     }
     async fn retry(&self, id: &str, candidate: Option<u32>) -> Result<JobSnapshot> {
