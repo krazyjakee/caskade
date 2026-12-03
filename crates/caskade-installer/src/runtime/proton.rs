@@ -78,7 +78,7 @@ impl PrefixRuntime {
                 game_id,
             } => {
                 env.insert("PROTONPATH".into(), proton_path.clone());
-                env.insert("GAMEID".into(), game_id.clone());
+                env.insert("GAMEID".into(), umu_game_id(game_id));
                 // umu otherwise asks before updating its runtime.
                 env.insert("UMU_RUNTIME_UPDATE".into(), "1".into());
                 // Isolate the Steam Runtime container: a private home (umu's
@@ -162,6 +162,19 @@ impl PrefixRuntime {
         isolate(prefix, game_dir).map_err(io_error)?;
         prepared.push(prefix.into());
         Ok(())
+    }
+}
+
+/// `GAMEID` in umu's `<store>-<id>` form. protonfixes reads the part after
+/// the first `-` and, since UMU-Proton 11, fails before Proton starts when
+/// there is none (`IndexError` in `run_fix`): every program in the prefix,
+/// `wineboot` first, exits 1. An installer's prefix id is a bare word
+/// (`game`).
+fn umu_game_id(id: &str) -> String {
+    if id.contains('-') {
+        id.to_owned()
+    } else {
+        format!("umu-{id}")
     }
 }
 
@@ -249,7 +262,58 @@ fn isolate(prefix: &Path, game_dir: &Path) -> io::Result<()> {
     };
     replace_link(&prefix.join(GAME_LINK), &target)?;
     replace_link(&dosdevices.join("g:"), Path::new("../drive_g"))?;
+    // A drive an earlier installer ran from (see `start_on_source_drive`):
+    // its folder is gone, and the game's own programs never need it.
+    match fs::symlink_metadata(dosdevices.join(SOURCE_DRIVE)) {
+        Ok(metadata) if metadata.file_type().is_symlink() => {
+            fs::remove_file(dosdevices.join(SOURCE_DRIVE))?
+        }
+        _ => {}
+    }
     replace_link(&dosdevices.join("z:"), Path::new("../caskade-no-host"))
+}
+
+/// The drive a program from outside the game (an installer in a download or
+/// on a disc) runs from. Not `s:`: Proton takes that for its own game drive
+/// and replaces the link on every start.
+const SOURCE_DRIVE: &str = "d:";
+
+/// Starts a program from outside the game the way Windows would: from a
+/// drive holding its folder, in that folder. With `z:` gone it is on no
+/// drive, so Wine reaches it only by its `\\?\unix` path, where names are
+/// case-sensitive, and it starts in `G:\Game`: a disc installer that opens
+/// `HOODLUM.BIN` beside it (the disc has `hoodlum.bin`) finds nothing.
+/// `D:` maps the folder; the container already sees it read-only (`wrap`).
+fn start_on_source_drive(
+    wrapped: &mut ProcessCommand,
+    command: &ProcessCommand,
+    prefix: &Path,
+    game_dir: &Path,
+) -> io::Result<()> {
+    let program = &command.program;
+    let (Some(folder), Some(name)) = (program.parent(), program.file_name()) else {
+        return Ok(());
+    };
+    if !program.is_absolute() || program.starts_with(game_dir) || !folder.is_dir() {
+        return Ok(());
+    }
+    let host = program.to_string_lossy();
+    let Some(index) = wrapped
+        .args
+        .len()
+        .checked_sub(command.args.len() + 1)
+        .filter(|index| wrapped.args[*index] == host)
+    else {
+        return Ok(());
+    };
+    let drive = prefix.join("dosdevices").join(SOURCE_DRIVE);
+    replace_link(&drive, folder)?;
+    wrapped.args[index] = format!(r"D:\{}", name.to_string_lossy());
+    wrapped
+        .env
+        .insert("PWD".into(), drive.to_string_lossy().into_owned());
+    wrapped.cwd = drive;
+    Ok(())
 }
 
 impl Runtime for PrefixRuntime {
@@ -266,6 +330,7 @@ impl Runtime for PrefixRuntime {
         self.prepare(&prefix, &game_dir)?;
         let mut wrapped = self.wrap(command, &prefix, &game_dir);
         start_on_game_drive(&mut wrapped, &prefix, &game_dir);
+        start_on_source_drive(&mut wrapped, command, &prefix, &game_dir).map_err(io_error)?;
         self.native.spawn(&wrapped)
     }
     fn wait(&self, process: ProcessId, timeout: Duration) -> Result<ProcessExit, RuntimeError> {
@@ -279,6 +344,42 @@ impl Runtime for PrefixRuntime {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn outside_installers_start_on_their_own_drive_in_their_folder() {
+        let temp = tempfile::tempdir().unwrap();
+        let game = temp.path().join("game");
+        let disc = temp.path().join("disc");
+        let prefix = game.join(PREFIX);
+        fs::create_dir_all(prefix.join("dosdevices")).unwrap();
+        fs::create_dir_all(&disc).unwrap();
+        fs::write(disc.join("hoodlum.bin"), b"data").unwrap();
+        let runtime = PrefixRuntime::new(Launcher::Wine {
+            wine: "/usr/bin/wine".into(),
+        });
+        let installer = ProcessCommand {
+            program: disc.join("setup.exe"),
+            args: vec!["/S".into()],
+            env: BTreeMap::new(),
+            cwd: game.clone(),
+        };
+        let mut wrapped = runtime.wrap(&installer, &prefix, &game);
+        start_on_source_drive(&mut wrapped, &installer, &prefix, &game).unwrap();
+        assert_eq!(wrapped.args, [r"D:\setup.exe", "/S"]);
+        let drive = prefix.join("dosdevices/d:");
+        assert_eq!(wrapped.cwd, drive);
+        assert_eq!(wrapped.env["PWD"], drive.to_string_lossy());
+        assert!(wrapped.cwd.join("hoodlum.bin").is_file());
+        // The game's own programs keep G:, and the next isolate drops D:.
+        let mut uninstaller = installer.clone();
+        uninstaller.program = game.join("unins000.exe");
+        let mut wrapped = runtime.wrap(&uninstaller, &prefix, &game);
+        start_on_source_drive(&mut wrapped, &uninstaller, &prefix, &game).unwrap();
+        assert_eq!(wrapped.args[0], r"G:\Game\unins000.exe");
+        isolate(&prefix, &game).unwrap();
+        assert!(fs::symlink_metadata(&drive).is_err());
+    }
 
     #[cfg(unix)]
     #[test]
@@ -354,6 +455,9 @@ mod tests {
         assert_eq!(wrapped.env["WINEPREFIX"], "/game/.caskade/prefix");
         assert_eq!(wrapped.env["PROTONPATH"], "/opt/GE-Proton");
         assert_eq!(wrapped.env["GAMEID"], "umu-default");
+        // A bare prefix id gets umu's `umu-` form; protonfixes needs a `-`.
+        assert_eq!(umu_game_id("game"), "umu-game");
+        assert_eq!(umu_game_id("caskade-01a2"), "caskade-01a2");
         assert_eq!(wrapped.env["PRESSURE_VESSEL_FILESYSTEMS_RW"], "/game");
         assert_eq!(wrapped.env["PRESSURE_VESSEL_SHARE_HOME"], "0");
         // Game-owned programs use their G:\Game path; outside ones stay host paths.

@@ -23,6 +23,9 @@ pub fn clean_title(name: &str) -> String {
         ".run",
         ".deb",
         ".rpm",
+        ".iso",
+        ".cue",
+        ".chd",
     ] {
         if name.to_lowercase().ends_with(extension) {
             name.truncate(name.len() - extension.len());

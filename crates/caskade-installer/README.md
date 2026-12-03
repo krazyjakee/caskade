@@ -403,9 +403,15 @@ required.
 
 Disc inputs use a verified `--seven-zip` sidecar without mounting images. PC ISO/UDF
 images select their validated nested installer and keep temporary contents alive
-through the transaction. Console CUE/BIN sets return a ROM hand-off with all input
-members. Multiple validated installers return a user-choice question. Install
-manifest provenance keeps the original disc or download URL.
+through the transaction, in a scratch folder the session holds locked; a later
+disc session removes unlocked ones left by a session that never ended (the app
+quit or was killed). Under Wine or Proton an installer from outside the game
+folder runs as it would from a disc: from a `D:` drive mapped to its folder,
+starting in that folder (no other drive holds it once `z:` is gone). Console
+CUE/BIN sets return a ROM hand-off with all input members. Multiple validated
+installers return a user-choice question. A game installed from a torrent's file
+is named after the release folder holding it, not the image. Install manifest
+provenance keeps the original disc or download URL.
 
 Native install steps observe the host's standard user-data/desktop locations and
 record scoped external file effects in the manifest before commit. Uninstall binds

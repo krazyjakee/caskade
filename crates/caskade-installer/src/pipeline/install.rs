@@ -41,6 +41,9 @@ pub async fn install_prepared(
             program: bootstrap.umu_run(),
         });
     }
+    // Named before a disc swaps the path for its installer, which is only
+    // `setup.exe`.
+    let source_name = source_name(&prepared.path, &root);
     // Keep quarantined disc bytes alive until the nested job and its finalizer
     // finish. Provenance remains the original disc/URL in prepared.source.
     #[cfg(feature = "disc")]
@@ -152,12 +155,7 @@ pub async fn install_prepared(
     #[cfg(not(feature = "disc"))]
     let input_warnings = vec![];
     let mut hints = ctx.hints.clone();
-    hints.source_name = hints.source_name.or_else(|| {
-        prepared
-            .path
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-    });
+    hints.source_name = hints.source_name.or(source_name);
     if let Input::Urls(urls) = &prepared.source {
         hints.source_url = hints.source_url.or_else(|| urls.first().cloned());
     }
@@ -386,5 +384,53 @@ async fn download_cleanup(
     {
         let _ = (keep_downloads, root, job_id, ctx);
         None
+    }
+}
+
+/// What a game is named after when nothing names it: the input's file name,
+/// or for a torrent's file, the release folder the torrent put it in (a
+/// disc image is often just `hlm-c2hd.iso`).
+fn source_name(path: &Path, root: &Path) -> Option<String> {
+    #[cfg(feature = "fetch")]
+    if let Ok(inside) = path.strip_prefix(root.join(crate::fetch::TORRENTS)) {
+        let mut parts = inside.components().skip(1);
+        if parts.next().is_some_and(|data| data.as_os_str() == "data")
+            && let Some(release) = parts.next()
+            && parts.next().is_some()
+        {
+            return Some(release.as_os_str().to_string_lossy().into_owned());
+        }
+    }
+    #[cfg(not(feature = "fetch"))]
+    let _ = root;
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+}
+
+#[cfg(all(test, feature = "fetch"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn torrent_files_are_named_after_their_release_folder() {
+        let root = Path::new("/games");
+        let data = root.join(crate::fetch::TORRENTS).join("ab12/data");
+        assert_eq!(
+            source_name(&data.join("Commandos_2-HOODLUM/hlm-c2.iso"), root).as_deref(),
+            Some("Commandos_2-HOODLUM")
+        );
+        assert_eq!(
+            source_name(&data.join("Commandos_2-HOODLUM/sub/hlm-c2.iso"), root).as_deref(),
+            Some("Commandos_2-HOODLUM")
+        );
+        // A single-file torrent has no release folder.
+        assert_eq!(
+            source_name(&data.join("Game.zip"), root).as_deref(),
+            Some("Game.zip")
+        );
+        assert_eq!(
+            source_name(Path::new("/downloads/Game.iso"), root).as_deref(),
+            Some("Game.iso")
+        );
     }
 }

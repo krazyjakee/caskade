@@ -129,7 +129,7 @@ The bus carries events, interceptors and providers between the core, built-ins a
 2. Pick the release and action (a default, or ask), apply the action's target.
 3. Offer a game update (a live check only when the background one is overdue, at most 5 s), check saves on paired devices (at most 4 s; a device that reads offline after a failed sync isn't waited for), warn if playing elsewhere.
 4. Run before-launch lifecycle scripts and `launch.before` interceptors (which may rewrite or cancel).
-5. Spawn, or open the URI, web window or stream. Processes Caskade starts drop its own AppImage environment.
+5. Spawn, or open the URI, web window or stream. Processes Caskade starts drop its own AppImage environment and, off Windows, inherited Windows settings that Wine would pass to Windows programs (`NoDefaultCurrentDirectoryInExePath`).
 6. Identify the real game process by install folder and executable (and alias path), track it with the chosen tracking mode.
 7. `game.started`, after-start scripts in the background.
 8. Wait for exit, persist the `PlaySession`, `game.exited`, after-exit scripts, `launch.after` interceptors, save versioning, achievement refresh.

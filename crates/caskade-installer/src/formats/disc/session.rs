@@ -24,6 +24,9 @@ pub enum DiscKind {
 /// fallback with the original set retained. This module never mounts a disc.
 pub struct DiscSession {
     _scratch: tempfile::TempDir,
+    /// Held while the session lives: a scratch folder whose lock is free
+    /// belongs to a session that ended without cleaning up.
+    _lock: File,
     contents: PathBuf,
     pub files: Vec<PathBuf>,
     pub entries: Vec<Entry>,
@@ -73,9 +76,12 @@ impl DiscSession {
                 Ok(sanitize_path(text)?)
             })
             .collect::<Result<Vec<_>>>()?;
+        sweep_stale(scratch_parent);
         let scratch = tempfile::Builder::new()
-            .prefix("caskade-disc-")
+            .prefix(SCRATCH_PREFIX)
             .tempdir_in(scratch_parent)?;
+        let lock = File::create(scratch.path().join(SCRATCH_LOCK))?;
+        lock.lock()?;
         // Use a fresh isolated .iso name. SevenZip's general input resolver may
         // otherwise promote a .bin path back to its .cue sibling.
         let image = scratch.path().join("data.iso");
@@ -231,6 +237,7 @@ impl DiscSession {
         };
         Ok(Self {
             _scratch: scratch,
+            _lock: lock,
             contents,
             files,
             entries,
@@ -292,6 +299,51 @@ impl DiscSession {
         &self.contents
     }
 }
+const SCRATCH_PREFIX: &str = "caskade-disc-";
+const SCRATCH_LOCK: &str = ".lock";
+/// A scratch folder with no lock is either one being made right now or one
+/// left from before sessions locked theirs.
+const UNLOCKED_GRACE: std::time::Duration = std::time::Duration::from_secs(600);
+
+/// Removes the scratch folders (a full copy of a disc image and its
+/// contents, gigabytes each) of sessions that ended without dropping theirs:
+/// the app quit or was killed mid-install. Folders of live sessions, in this
+/// process or another, stay: their lock is held.
+fn sweep_stale(parent: &Path) {
+    let Ok(entries) = fs::read_dir(parent) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if !entry
+            .file_name()
+            .to_string_lossy()
+            .starts_with(SCRATCH_PREFIX)
+            || !entry.file_type().is_ok_and(|kind| kind.is_dir())
+        {
+            continue;
+        }
+        let dir = entry.path();
+        let stale = match File::open(dir.join(SCRATCH_LOCK)) {
+            Ok(lock) => lock.try_lock().is_ok(),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => entry
+                .metadata()
+                .and_then(|meta| meta.modified())
+                .is_ok_and(|modified| modified.elapsed().is_ok_and(|age| age > UNLOCKED_GRACE)),
+            Err(_) => false,
+        };
+        if stale {
+            match fs::remove_dir_all(&dir) {
+                Ok(()) => {
+                    tracing::info!(dir = %dir.display(), "removed a stale disc scratch folder")
+                }
+                Err(error) => {
+                    tracing::warn!(%error, dir = %dir.display(), "stale disc scratch folder not removed")
+                }
+            }
+        }
+    }
+}
+
 fn copy_image(
     source: &mut (impl Read + Seek),
     destination: &Path,
@@ -451,6 +503,36 @@ mod tests {
         assert_eq!(dll_and_unins[0].role, Role::Application);
         promote_disc_installer(&mut dll_and_unins, Some(Path::new("unins000.exe")));
         assert_eq!(dll_and_unins[1].role, Role::Uninstaller);
+    }
+
+    #[test]
+    fn sweep_removes_only_unlocked_scratch_folders() {
+        let parent = tempfile::tempdir().unwrap();
+        let live = parent.path().join("caskade-disc-live");
+        let ended = parent.path().join("caskade-disc-ended");
+        let fresh = parent.path().join("caskade-disc-fresh");
+        let other = parent.path().join("someone-else");
+        for dir in [&live, &ended, &fresh, &other] {
+            fs::create_dir(dir).unwrap();
+            fs::write(dir.join("data.iso"), b"iso").unwrap();
+        }
+        let held = File::create(live.join(SCRATCH_LOCK)).unwrap();
+        held.lock().unwrap();
+        File::create(ended.join(SCRATCH_LOCK)).unwrap();
+        sweep_stale(parent.path());
+        assert!(
+            live.join("data.iso").exists(),
+            "a live session's folder stays"
+        );
+        assert!(!ended.exists(), "an ended session's folder goes");
+        assert!(
+            fresh.exists(),
+            "an unlocked folder younger than the grace stays"
+        );
+        assert!(other.exists(), "folders that aren't disc scratch stay");
+        drop(held);
+        sweep_stale(parent.path());
+        assert!(!live.exists());
     }
 
     #[test]

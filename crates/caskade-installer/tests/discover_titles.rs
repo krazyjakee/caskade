@@ -531,6 +531,8 @@ fn unicode_platforms_archives_and_title_numbers_are_preserved() {
         ("DOOM_64_Linux.AppImage", "DOOM 64"),
         ("VA-11_HALL-A_v1.0.zip", "VA-11 HALL-A"),
         ("2077.exe", "2077"),
+        ("Commandos_2_HD_Remaster.iso", "Commandos 2 HD Remaster"),
+        ("Rayman.cue", "Rayman"),
         ("", ""),
     ] {
         assert_eq!(clean_title(name), expected, "{name}");

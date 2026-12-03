@@ -17,12 +17,35 @@
 //! A hook that replaced a variable outright (rather than prepending to it)
 //! leaves no trace of the user's value; such a variable is removed, and the
 //! child falls back to the system default.
+//!
+//! Off Windows, Windows' own settings go too (see [`WINDOWS_SETTINGS`]):
+//! nothing on Linux or macOS reads them, but Wine and Proton hand the whole
+//! environment to the Windows programs they run.
 
 use std::ffi::{OsStr, OsString};
 use std::process::Command;
 
 /// The AppImage runtime's own variables.
 const RUNTIME: [&str; 4] = ["APPDIR", "APPIMAGE", "ARGV0", "OWD"];
+
+/// Windows settings a Unix desktop or shell may carry, which change how a
+/// Windows program behaves when Wine or Proton passes them on.
+/// `NoDefaultCurrentDirectoryInExePath` (set by some agent and CI shells)
+/// stops a program from starting the helpers beside it by bare name: a
+/// disc installer that runs its unpacker from its own folder fails with
+/// "Unpacking-Error" and writes nothing.
+const WINDOWS_SETTINGS: [&str; 1] = ["NoDefaultCurrentDirectoryInExePath"];
+
+/// Removes inherited [`WINDOWS_SETTINGS`] from a Unix host's children.
+fn windows_setting_changes(vars: &[(OsString, OsString)]) -> Vec<EnvChange> {
+    if cfg!(windows) {
+        return Vec::new();
+    }
+    vars.iter()
+        .filter(|(key, _)| WINDOWS_SETTINGS.iter().any(|name| key == *name))
+        .map(|(key, _)| EnvChange::Remove(key.clone()))
+        .collect()
+}
 
 /// What to do to one inherited variable.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -87,9 +110,13 @@ fn apply_changes(command: &mut Command, changes: &[EnvChange]) {
     }
 }
 
-/// Starts `command` outside this process's AppImage, if it runs in one.
+/// Starts `command` outside this process's AppImage, if it runs in one, and
+/// without inherited Windows settings on a Unix host.
 pub fn outside_appimage(command: &mut Command) {
-    apply_changes(command, &appimage_changes(std::env::vars_os()));
+    let vars: Vec<(OsString, OsString)> = std::env::vars_os().collect();
+    let mut changes = appimage_changes(vars.iter().cloned());
+    changes.extend(windows_setting_changes(&vars));
+    apply_changes(command, &changes);
 }
 
 #[cfg(test)]
@@ -149,6 +176,31 @@ mod tests {
         ]);
         assert!(appimage_changes(host).is_empty());
         assert!(appimage_changes(vars(&[("APPDIR", "/")])).is_empty());
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn windows_settings_never_reach_wine_from_a_unix_host() {
+        let host = vars(&[
+            ("NoDefaultCurrentDirectoryInExePath", "1"),
+            ("LANG", "en_GB.UTF-8"),
+        ]);
+        let changes = windows_setting_changes(&host);
+        assert_eq!(
+            changes,
+            [EnvChange::Remove(
+                "NoDefaultCurrentDirectoryInExePath".into()
+            )]
+        );
+        // A command that sets it on purpose keeps it.
+        let mut command = Command::new("true");
+        command.env("NoDefaultCurrentDirectoryInExePath", "1");
+        apply_changes(&mut command, &changes);
+        assert_eq!(
+            command.get_envs().next().map(|(_, value)| value.is_some()),
+            Some(true)
+        );
+        assert!(windows_setting_changes(&vars(&[("LANG", "C")])).is_empty());
     }
 
     #[test]
