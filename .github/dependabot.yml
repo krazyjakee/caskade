@@ -1,11 +1,13 @@
 version: 2
+# Routine version-bump PRs are disabled (`open-pull-requests-limit: 0`); only
+# Dependabot security updates open PRs, respecting the groups and ignores below.
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     labels:
       - "dependencies"
 
@@ -14,11 +16,12 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     labels:
       - "dependencies"
     groups:
       tailwindcss:
+        applies-to: security-updates
         patterns:
           - "tailwindcss"
           - "@tailwindcss/*"
@@ -28,11 +31,12 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     labels:
       - "dependencies"
     groups:
       wasmtime:
+        applies-to: security-updates
         patterns:
           - "wasmtime"
           - "wasmtime-*"
