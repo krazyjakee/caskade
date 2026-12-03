@@ -165,16 +165,21 @@ impl DiscSession {
         } else {
             false
         };
-        let autorun = artifacts.iter().find(|n| {
-            n.path
-                .file_name()
-                .is_some_and(|name| name.eq_ignore_ascii_case("autorun.inf"))
-        });
-        let autorun_target = if let Some(autorun) = autorun {
-            autorun_program(&read_small(&writer, &autorun.path)?)?
+        let autorun_path = artifacts
+            .iter()
+            .find(|n| {
+                n.path
+                    .file_name()
+                    .is_some_and(|name| name.eq_ignore_ascii_case("autorun.inf"))
+            })
+            .map(|n| n.path.clone());
+        let has_autorun = autorun_path.is_some();
+        let autorun_target = if let Some(path) = autorun_path {
+            autorun_program(&read_small(&writer, &path)?)?
         } else {
             None
         };
+        promote_disc_installer(&mut artifacts, autorun_target.as_deref());
         let installers = artifacts
             .iter()
             .filter(|n| n.role == Role::Installer)
@@ -210,7 +215,7 @@ impl DiscSession {
             DiscKind::Console {
                 platform: platform.id.clone(),
             }
-        } else if autorun.is_some() || !installers.is_empty() {
+        } else if has_autorun || !installers.is_empty() {
             DiscKind::Pc
         } else {
             DiscKind::Unknown
@@ -361,4 +366,101 @@ fn autorun_program(text: &str) -> Result<Option<PathBuf>> {
         return Ok(Some(sanitize_path(program)?));
     }
     Ok(None)
+}
+
+/// Promotes a custom Windows PE setup executable on a PC disc to
+/// [`Role::Installer`] when `autorun.inf` names it, or when no known installer
+/// format was detected and there is a single top-level `setup*.exe` or
+/// `install*.exe`. Non-PE files, DLLs, uninstallers and redistributables are
+/// never promoted.
+fn promote_disc_installer(artifacts: &mut [ArtifactNode], autorun_target: Option<&Path>) {
+    let is_custom_pe_exe = |node: &ArtifactNode| {
+        node.format == crate::Format::Pe
+            && node.role == Role::Application
+            && node
+                .path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("exe"))
+    };
+    if let Some(target) = autorun_target
+        && let Some(node) = artifacts.iter_mut().find(|n| {
+            n.path
+                .to_string_lossy()
+                .eq_ignore_ascii_case(&target.to_string_lossy())
+        })
+        && is_custom_pe_exe(node)
+    {
+        node.role = Role::Installer;
+        return;
+    }
+    if artifacts.iter().any(|n| n.role == Role::Installer) {
+        return;
+    }
+    let named: Vec<usize> = artifacts
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| {
+            is_custom_pe_exe(n)
+                && n.path.parent().is_none_or(|p| p.as_os_str().is_empty())
+                && n.path.file_name().is_some_and(|name| {
+                    let lower = name.to_string_lossy().to_ascii_lowercase();
+                    lower.starts_with("setup") || lower.starts_with("install")
+                })
+        })
+        .map(|(i, _)| i)
+        .collect();
+    if named.len() == 1 {
+        artifacts[named[0]].role = Role::Installer;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Format, PayloadPlatform};
+    use std::collections::BTreeMap;
+
+    fn node(id: &str, path: &str, format: Format, role: Role) -> ArtifactNode {
+        ArtifactNode {
+            id: ArtifactId(id.into()),
+            path: path.into(),
+            format,
+            platform: PayloadPlatform::Windows,
+            role,
+            size: Some(1024),
+            facts: BTreeMap::new(),
+            children: vec![],
+            children_complete: true,
+        }
+    }
+
+    #[test]
+    fn autorun_promotes_custom_pe_setup_but_not_dll_or_uninstaller() {
+        let mut artifacts = vec![
+            node("0", "setup.exe", Format::Pe, Role::Application),
+            node("1", "hoodlum.bin", Format::Unknown, Role::Data),
+        ];
+        promote_disc_installer(&mut artifacts, Some(Path::new("setup.exe")));
+        assert_eq!(artifacts[0].role, Role::Installer);
+
+        let mut dll_and_unins = vec![
+            node("0", "helper.dll", Format::Pe, Role::Application),
+            node("1", "unins000.exe", Format::Pe, Role::Uninstaller),
+        ];
+        promote_disc_installer(&mut dll_and_unins, Some(Path::new("helper.dll")));
+        assert_eq!(dll_and_unins[0].role, Role::Application);
+        promote_disc_installer(&mut dll_and_unins, Some(Path::new("unins000.exe")));
+        assert_eq!(dll_and_unins[1].role, Role::Uninstaller);
+    }
+
+    #[test]
+    fn unique_top_level_setup_exe_promotes_without_autorun() {
+        let mut artifacts = vec![
+            node("0", "Setup.exe", Format::Pe, Role::Application),
+            node("1", "data/game.exe", Format::Pe, Role::Application),
+        ];
+        promote_disc_installer(&mut artifacts, None);
+        assert_eq!(artifacts[0].role, Role::Installer);
+        assert_eq!(artifacts[1].role, Role::Application);
+    }
 }

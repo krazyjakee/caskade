@@ -25,9 +25,12 @@ pub(super) fn parse(
                 fields.clear();
             }
         } else {
-            let (key, value) = line.split_once(" = ").ok_or_else(|| {
-                SevenZipError::Listing(format!("unexpected listing line: {line}"))
-            })?;
+            let (key, value) = line
+                .split_once(" = ")
+                .or_else(|| line.strip_suffix(" =").map(|key| (key, "")))
+                .ok_or_else(|| {
+                    SevenZipError::Listing(format!("unexpected listing line: {line}"))
+                })?;
             if fields.insert(key, value).is_some() {
                 return Err(SevenZipError::Listing(format!(
                     "duplicate listing key: {key}"
@@ -113,10 +116,6 @@ fn record(fields: &BTreeMap<&str, &str>) -> Result<Entry> {
     if fields.get("Alternate Stream") == Some(&"+") {
         return Err(safety::SafetyError::SpecialFile.into());
     }
-    let size = fields
-        .get("Size")
-        .and_then(|v| v.parse::<u64>().ok())
-        .ok_or_else(|| SevenZipError::Listing("entry has no valid size".into()))?;
     let attrs = fields.get("Attributes").copied().unwrap_or_default();
     let mode_text = attrs.split_whitespace().find(|value| {
         value.len() == 10
@@ -153,6 +152,15 @@ fn record(fields: &BTreeMap<&str, &str>) -> Result<Entry> {
         EntryKind::Directory
     } else {
         EntryKind::File
+    };
+    // UDF ISOs and some other 7-Zip formats leave Size empty on directories
+    // and links; files still require an explicit numeric byte count.
+    let size = match fields.get("Size").copied().map(str::trim) {
+        Some(value) if !value.is_empty() => value
+            .parse::<u64>()
+            .map_err(|_| SevenZipError::Listing("entry has no valid size".into()))?,
+        _ if kind != EntryKind::File => 0,
+        _ => return Err(SevenZipError::Listing("entry has no valid size".into())),
     };
     let mode = mode_text
         .map(|v| {
@@ -257,4 +265,50 @@ fn validate_link_graph(entries: &[Entry], case_sensitive: bool) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn udf_directories_with_empty_size_parse_while_files_still_require_size() {
+        let listing = b"\
+Path = EXTRAS
+Folder = +
+Size = 
+Packed Size = 
+
+Path = EXTRAS/readme.txt
+Folder = -
+Size = 12
+Packed Size = 2048
+";
+        let entries = parse(listing, Limits::default(), 4096, true).unwrap();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].kind, EntryKind::Directory);
+        assert_eq!(entries[0].size, 0);
+        assert_eq!(entries[1].kind, EntryKind::File);
+        assert_eq!(entries[1].size, 12);
+
+        let file_without_size = b"\
+Path = setup.exe
+Folder = -
+Size = 
+";
+        assert!(matches!(
+            parse(file_without_size, Limits::default(), 4096, true),
+            Err(SevenZipError::Listing(_))
+        ));
+
+        let bad_dir_size = b"\
+Path = EXTRAS
+Folder = +
+Size = nope
+";
+        assert!(matches!(
+            parse(bad_dir_size, Limits::default(), 4096, true),
+            Err(SevenZipError::Listing(_))
+        ));
+    }
 }

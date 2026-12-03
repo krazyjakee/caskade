@@ -348,3 +348,27 @@ async fn inventory_limits_reject_before_launching_an_installer() {
     assert!(runtime.processes().is_empty());
     root.assert_clean();
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn interactive_watch_does_not_follow_symlinks_in_storage_root() {
+    let root = TestRoot::new().unwrap();
+    let external = tempfile::tempdir().unwrap();
+    let existing = root.path().join("OtherGame/.caskade/prefix/dosdevices");
+    std::fs::create_dir_all(&existing).unwrap();
+    // Mirrors umu's `dosdevices/x: -> $HOME` and `pfx -> .` links inside an
+    // existing game's prefix.
+    std::os::unix::fs::symlink(external.path(), existing.join("x:")).unwrap();
+    std::os::unix::fs::symlink(".", root.path().join("OtherGame/.caskade/prefix/pfx")).unwrap();
+    let runtime = Arc::new(FakeRuntime::new([script("game.exe")]));
+    let report = executor(runtime, config())
+        .execute(
+            request(&root, vec![candidate(RuntimeSpec::Native, vec![])]),
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    std::fs::remove_dir_all(report.dir).unwrap();
+    std::fs::remove_dir_all(root.path().join("OtherGame")).unwrap();
+    root.assert_clean();
+}

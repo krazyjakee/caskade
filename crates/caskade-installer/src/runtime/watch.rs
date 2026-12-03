@@ -30,6 +30,41 @@ const SETTLE: Duration = if cfg!(target_os = "macos") {
 const MAX_SETTLE: Duration = Duration::from_secs(5);
 /// Bound on entries discovered by walking newly created directories.
 const MAX_WALK: usize = 100_000;
+/// On Linux, `inotify` adds one kernel watch per subdirectory; watching a tree
+/// with tens of thousands of folders (e.g. `~/.local/share` with Steam or
+/// `~/.config` with `node_modules`) burns minutes of CPU and exhausts the
+/// user's watch limit. Skip any external location above this folder count.
+pub(crate) const MAX_WATCH_DIRS: usize = 4_096;
+
+/// Whether `root` has at most `limit` real (non-symlink) subdirectories, so a
+/// recursive `inotify` watch is fast and bounded. Always `true` on OSes whose
+/// recursive watcher uses a single kernel handle (Windows, macOS).
+pub(crate) fn within_watch_budget(root: &Path, limit: usize) -> bool {
+    if !cfg!(target_os = "linux") {
+        return true;
+    }
+    count_dirs_within(root, limit)
+}
+
+fn count_dirs_within(root: &Path, limit: usize) -> bool {
+    let mut stack = vec![root.to_path_buf()];
+    let mut dirs = 0usize;
+    while let Some(dir) = stack.pop() {
+        dirs += 1;
+        if dirs > limit {
+            return false;
+        }
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                stack.push(entry.path());
+            }
+        }
+    }
+    true
+}
 
 /// Whether a path was made during the run, so rollback and uninstall may
 /// remove it. A birth time decides: before the watch began, the path was
@@ -176,6 +211,9 @@ impl ProcessObserver for OutOfRootWatcher {
         _: &JournalHandle,
         context: &StepContext,
     ) -> Result<Box<dyn ProcessObservation>> {
+        if self.roots.is_empty() {
+            return Ok(Box::new(NoopObservation));
+        }
         // The final game directory's parent is the storage root; staging and
         // the game itself live below it and are never external effects.
         let game = context.final_destination_path(Path::new("."))?;
@@ -183,7 +221,11 @@ impl ProcessObserver for OutOfRootWatcher {
         let storage = dunce::canonicalize(&storage).unwrap_or(storage);
         let started = SystemTime::now();
         let (send, events) = channel();
-        let mut watcher = notify::recommended_watcher(send).map_err(watch_error)?;
+        let mut watcher = notify::RecommendedWatcher::new(
+            send,
+            notify::Config::default().with_follow_symlinks(false),
+        )
+        .map_err(watch_error)?;
         let mut watched = vec![];
         for root in self.roots.values() {
             let Ok(root) = dunce::canonicalize(root) else {
@@ -192,6 +234,14 @@ impl ProcessObserver for OutOfRootWatcher {
             // A storage root inside a watched location is excluded by path;
             // a watched location inside the storage root is not watched.
             if root.starts_with(&storage) {
+                continue;
+            }
+            if !within_watch_budget(&root, MAX_WATCH_DIRS) {
+                tracing::warn!(
+                    root = %root.display(),
+                    limit = MAX_WATCH_DIRS,
+                    "location has too many folders to watch recursively; skipping"
+                );
                 continue;
             }
             // A location too big to watch (inotify's limit on folders) is
@@ -211,6 +261,13 @@ impl ProcessObserver for OutOfRootWatcher {
             watched,
             started,
         }))
+    }
+}
+
+struct NoopObservation;
+impl ProcessObservation for NoopObservation {
+    fn finish(self: Box<Self>, _: &JournalHandle) -> Result<()> {
+        Ok(())
     }
 }
 
@@ -360,5 +417,16 @@ mod tests {
         // folder walk doesn't.
         assert!(admitted(None, true, started));
         assert!(!admitted(None, false, started));
+    }
+
+    #[test]
+    fn dir_budget_rejects_trees_above_the_limit() {
+        let temp = tempfile::tempdir().unwrap();
+        for i in 0..5 {
+            std::fs::create_dir(temp.path().join(format!("d{i}"))).unwrap();
+        }
+        // root + 5 children = 6 directories
+        assert!(super::count_dirs_within(temp.path(), 6));
+        assert!(!super::count_dirs_within(temp.path(), 5));
     }
 }

@@ -215,7 +215,15 @@ pub async fn install_prepared(
         return Ok(report.outcome);
     }
     let extractor = extractor(ctx, sources.clone());
-    let watcher = Arc::new(crate::runtime::OutOfRootWatcher::for_host());
+    // Windows installers running under Proton/Wine on Linux/macOS write inside
+    // their prefix and the storage root, not into host XDG/macOS folders.
+    let watcher = if host.os != crate::OperatingSystem::Windows
+        && prepared.artifact.platform == crate::PayloadPlatform::Windows
+    {
+        Arc::new(crate::runtime::OutOfRootWatcher::new(Default::default()))
+    } else {
+        Arc::new(crate::runtime::OutOfRootWatcher::for_host())
+    };
     let finalizer = Arc::new(RecordInstall {
         extractor: extractor.clone(),
         host,

@@ -14,7 +14,7 @@ pub mod proton;
 pub mod registry;
 mod registry_watch;
 pub mod umu;
-mod watch;
+pub(crate) mod watch;
 pub use appimage::outside_appimage;
 pub use native::NativeRuntime;
 pub use registry_watch::RegistryWatcher;

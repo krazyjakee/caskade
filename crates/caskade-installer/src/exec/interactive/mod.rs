@@ -155,7 +155,14 @@ impl Observation {
         {
             inventoried.push(prefix.clone());
         }
-        let mut outside = config.outside_roots.clone();
+        // Outside roots (AppData, ~/.config, ~/.local/share, …) are host
+        // locations for native installers; Wine/Proton installers run inside
+        // their prefix (drive_c is already in `inventoried`) and storage root.
+        let mut outside = if *runtime == RuntimeSpec::Native {
+            config.outside_roots.clone()
+        } else {
+            Vec::new()
+        };
         for scope in inventoried.iter_mut().chain(outside.iter_mut()) {
             if !scope.is_absolute() {
                 return Err(invalid("interactive observation scopes must be absolute"));
@@ -169,9 +176,8 @@ impl Observation {
         }
         inventoried.sort();
         inventoried.dedup();
-        let mut scopes: Vec<PathBuf> = inventoried.iter().chain(&outside).cloned().collect();
-        scopes.sort();
-        scopes.dedup();
+        outside.sort();
+        outside.dedup();
         let mut before = BTreeSet::new();
         for scope in &inventoried {
             scan(scope, &mut before, config.max_entries, 0)?;
@@ -179,8 +185,8 @@ impl Observation {
         let events = Arc::new(Mutex::new(Events::default()));
         let shared = events.clone();
         let limit = config.max_entries;
-        let mut watcher =
-            notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
+        let mut watcher = RecommendedWatcher::new(
+            move |event: notify::Result<notify::Event>| {
                 let mut events = shared.lock().expect("interactive watcher poisoned");
                 match event {
                     Ok(event) => {
@@ -198,10 +204,14 @@ impl Observation {
                     }
                     Err(_) => events.failed = true,
                 }
-            })
-            .map_err(|e| invalid(&format!("interactive watcher: {e}")))?;
+            },
+            // Never follow symlinks inside watched trees: installed Proton
+            // prefixes carry links like `dosdevices/x: -> $HOME` and `pfx -> .`.
+            notify::Config::default().with_follow_symlinks(false),
+        )
+        .map_err(|e| invalid(&format!("interactive watcher: {e}")))?;
         let mut watched = BTreeSet::new();
-        for scope in &scopes {
+        for scope in &inventoried {
             let mut watch = scope.as_path();
             while !watch.exists() {
                 watch = watch
@@ -214,6 +224,47 @@ impl Observation {
                     .map_err(|e| invalid(&format!("interactive watch scope: {e}")))?;
             }
         }
+        // Outside roots can hold more subdirectories than Linux's inotify watch
+        // limit (e.g. ~/.config with node_modules); skip any that can't be
+        // watched, matching OutOfRootWatcher, rather than failing the install.
+        let mut active_outside = Vec::new();
+        for scope in &outside {
+            let mut watch = scope.as_path();
+            while !watch.exists() {
+                let Some(parent) = watch.parent() else {
+                    break;
+                };
+                watch = parent;
+            }
+            if !watch.exists() {
+                continue;
+            }
+            if !crate::runtime::watch::within_watch_budget(
+                watch,
+                crate::runtime::watch::MAX_WATCH_DIRS,
+            ) {
+                tracing::warn!(
+                    scope = %watch.display(),
+                    limit = crate::runtime::watch::MAX_WATCH_DIRS,
+                    "interactive outside scope has too many folders to watch recursively; skipping"
+                );
+                continue;
+            }
+            if !watched.insert(watch.to_owned()) {
+                active_outside.push(scope.clone());
+                continue;
+            }
+            if let Err(error) = watcher.watch(watch, RecursiveMode::Recursive) {
+                tracing::warn!(%error, scope = %watch.display(), "interactive outside scope not watched");
+                let _ = watcher.unwatch(watch);
+                watched.remove(watch);
+                continue;
+            }
+            active_outside.push(scope.clone());
+        }
+        let mut scopes: Vec<PathBuf> = inventoried.iter().chain(&active_outside).cloned().collect();
+        scopes.sort();
+        scopes.dedup();
         Ok(Self {
             _watcher: watcher,
             events,
