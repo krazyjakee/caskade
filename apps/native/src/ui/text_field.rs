@@ -2,9 +2,9 @@
 //! optional icon around a Blitz-native `<input>` (caret, selection, IME and
 //! clipboard are Blitz's, #84), an optional control beside it, help text
 //! and the validation message. Its edit menu (Cut, Copy, Paste, Select all)
-//! opens from the context-menu key, Shift+F10 or a pad's Start, so a pad
-//! user has the clipboard too. [`SearchField`] is one with a magnifier and
-//! a clear button.
+//! opens from a right click, the context-menu key, Shift+F10 or a pad's
+//! Start, so mouse and pad users both have the clipboard. [`SearchField`] is
+//! one with a magnifier and a clear button.
 
 use blitz_dom::TextFieldCommand;
 use caskade_ui_i18n::t;
@@ -53,6 +53,60 @@ pub const ANATOMY: Entry = Entry {
     )
 };
 
+/// Edit context menu (Cut, Copy, Paste, Select all) for any Blitz `<input>`
+/// or `<textarea>`.
+#[component]
+pub fn TextEditMenu(
+    field: Signal<Option<NodeHandle>>,
+    mut menu: Signal<Option<Anchor>>,
+    #[props(default)] readonly: bool,
+    #[props(default)] password: bool,
+) -> Element {
+    let input = use_input();
+    let Some(anchor) = menu() else {
+        return rsx! {};
+    };
+    let mut items = Vec::new();
+    if !readonly && !password {
+        items.push(MenuEntry::Item(MenuItem::new("cut", t!("Cut"))));
+    }
+    if !password {
+        items.push(MenuEntry::Item(MenuItem::new("copy", t!("Copy"))));
+    }
+    if !readonly {
+        items.push(MenuEntry::Item(MenuItem::new("paste", t!("Paste"))));
+    }
+    if !items.is_empty() {
+        items.push(MenuEntry::Separator);
+    }
+    items.push(MenuEntry::Item(MenuItem::new(
+        "select-all",
+        t!("Select all"),
+    )));
+    let node = field.read().as_ref().map(NodeHandle::node_id);
+    let run = move |id: String| {
+        let command = match id.as_str() {
+            "cut" => TextFieldCommand::Cut,
+            "copy" => TextFieldCommand::Copy,
+            "paste" => TextFieldCommand::Paste,
+            _ => TextFieldCommand::SelectAll,
+        };
+        if let Some(node) = field.peek().as_ref().map(NodeHandle::node_id) {
+            input.field_command(node, command);
+        }
+    };
+    rsx! {
+        Menu {
+            anchor,
+            items,
+            label: t!("Edit"),
+            return_to: node,
+            on_action: run,
+            on_close: move |_| menu.set(None),
+        }
+    }
+}
+
 #[component]
 pub fn TextField(
     value: String,
@@ -91,7 +145,6 @@ pub fn TextField(
     #[props(default)] class: String,
     #[props(extends = GlobalAttributes)] attributes: Vec<Attribute>,
 ) -> Element {
-    let input = use_input();
     let label_id = use_id("field-label");
     let help_id = use_id("field-help");
     let mut field = use_signal(|| None::<NodeHandle>);
@@ -103,6 +156,9 @@ pub fn TextField(
     // Without a label of its own, a setting row's names and describes it.
     let row = use_row_label().filter(|_| label.is_none());
     let mut open_menu = move || {
+        if disabled {
+            return;
+        }
         if let Some(anchor) = field.peek().as_ref().and_then(Anchor::of) {
             menu.set(Some(anchor));
         }
@@ -120,30 +176,6 @@ pub fn TextField(
             true
         },
     );
-    let mut items = Vec::new();
-    if !readonly {
-        items.push(MenuEntry::Item(MenuItem::new("cut", t!("Cut"))));
-    }
-    items.push(MenuEntry::Item(MenuItem::new("copy", t!("Copy"))));
-    if !readonly {
-        items.push(MenuEntry::Item(MenuItem::new("paste", t!("Paste"))));
-    }
-    items.push(MenuEntry::Separator);
-    items.push(MenuEntry::Item(MenuItem::new(
-        "select-all",
-        t!("Select all"),
-    )));
-    let run = move |id: String| {
-        let command = match id.as_str() {
-            "cut" => TextFieldCommand::Cut,
-            "copy" => TextFieldCommand::Copy,
-            "paste" => TextFieldCommand::Paste,
-            _ => TextFieldCommand::SelectAll,
-        };
-        if let Some(node) = field.peek().as_ref().map(NodeHandle::node_id) {
-            input.field_command(node, command);
-        }
-    };
     let described = description.is_some() || error.is_some();
     rsx! {
         div {
@@ -164,6 +196,14 @@ pub fn TextField(
                     // gallery's forced focus.
                     "data-focused": flag(focused()),
                     class: "flex h-9 flex-1 items-center gap-2 rounded-control border border-border-strong bg-surface-base/60 px-3 transition-[border-color,box-shadow] duration-(--cs-motion-duration-fast) focus-within:border-accent-alt/60 focus-within:shadow-[0_0_16px_-6px] focus-within:shadow-accent-alt console:focus-within:focus-ring data-focused:border-accent-alt/60 data-focused:shadow-[0_0_16px_-6px] data-focused:shadow-accent-alt console:data-focused:focus-ring group-data-invalid:border-danger/70",
+                    oncontextmenu: move |event: MouseEvent| {
+                        if disabled {
+                            return;
+                        }
+                        event.prevent_default();
+                        event.stop_propagation();
+                        menu.set(Some(crate::frame::pointer_anchor(field.peek().as_ref(), &event)));
+                    },
                     if let Some(icon) = icon {
                         Svg { icon, part: "icon", class: "size-4 shrink-0 text-fg-subtle" }
                     }
@@ -235,15 +275,11 @@ pub fn TextField(
                     }
                 }
             }
-            if let Some(anchor) = menu() {
-                Menu {
-                    anchor,
-                    items: items.clone(),
-                    label: t!("Edit"),
-                    return_to: node,
-                    on_action: run,
-                    on_close: move |_| menu.set(None),
-                }
+            TextEditMenu {
+                field,
+                menu,
+                readonly,
+                password: kind == "password",
             }
         }
     }

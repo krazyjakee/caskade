@@ -632,6 +632,8 @@ fn ScriptText(
     disabled: bool,
     on_change: EventHandler<String>,
 ) -> Element {
+    let mut field = use_signal(|| None::<dioxus_native::NodeHandle>);
+    let mut menu = use_signal(|| None::<crate::ui::Anchor>);
     rsx! {
         label { class: "flex flex-col gap-1.5",
             span { class: "text-sm font-medium", "{label}" }
@@ -639,6 +641,14 @@ fn ScriptText(
                 "data-cs": "text-field",
                 "data-part": "control",
                 class: "flex rounded-control border border-border-strong bg-surface-base/60 focus-within:border-accent-alt/60",
+                oncontextmenu: move |event: MouseEvent| {
+                    if disabled {
+                        return;
+                    }
+                    event.prevent_default();
+                    event.stop_propagation();
+                    menu.set(Some(crate::frame::pointer_anchor(field.peek().as_ref(), &event)));
+                },
                 textarea {
                     id: "script-text",
                     "aria-label": "{label}",
@@ -648,9 +658,13 @@ fn ScriptText(
                     disabled,
                     value: "{value}",
                     class: "block w-full resize-y bg-transparent px-3 py-2 font-mono text-sm text-fg outline-none",
+                    onmounted: move |event: Event<MountedData>| {
+                        field.set(event.data().downcast::<dioxus_native::NodeHandle>().cloned());
+                    },
                     oninput: move |event| on_change.call(event.value()),
                 }
             }
+            crate::ui::TextEditMenu { field, menu }
         }
     }
 }

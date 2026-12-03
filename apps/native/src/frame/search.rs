@@ -179,6 +179,7 @@ pub fn SearchBox() -> Element {
         });
     });
 
+    let mut edit_menu = use_signal(|| None::<crate::ui::Anchor>);
     rsx! {
         div {
             "data-cs": "search",
@@ -190,6 +191,11 @@ pub fn SearchBox() -> Element {
             div {
                 "data-part": "control",
                 class: "flex h-11 items-center gap-3 rounded-control border border-border bg-surface-raised px-4 text-sm transition-[border-color,box-shadow] duration-(--cs-motion-duration-base) focus-within:border-accent-alt/50 focus-within:shadow-[0_0_20px_-8px] focus-within:shadow-accent-alt",
+                oncontextmenu: move |event: MouseEvent| {
+                    event.prevent_default();
+                    event.stop_propagation();
+                    edit_menu.set(Some(super::pointer_anchor(field.peek().as_ref(), &event)));
+                },
                 Svg { icon: icons::SEARCH, part: "icon", class: "size-4 shrink-0 text-fg-subtle" }
                 input {
                     "data-part": "input",
@@ -260,6 +266,7 @@ pub fn SearchBox() -> Element {
                     }
                 }
             }
+            crate::ui::TextEditMenu { field, menu: edit_menu }
             if let Some(anchor) = open().filter(|_| has_query) {
                 Popover {
                     anchor,

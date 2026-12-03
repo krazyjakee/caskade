@@ -73,7 +73,7 @@ pub use slider::Slider;
 pub use status_badge::{GameStatus, StatusBadge};
 pub use switch::{Switch, SwitchSize};
 pub use tabs::{Tab, Tabs};
-pub use text_field::{SearchField, TextField};
+pub use text_field::{SearchField, TextEditMenu, TextField};
 pub use toast::{ToastRegion, Toasts, use_toasts};
 pub use tooltip::Tooltip;
 // Only the gallery and tests use these.

@@ -201,6 +201,25 @@ impl Window {
         self.settle();
     }
 
+    /// A right click on the middle of `node`.
+    pub(crate) fn right_click_node(&mut self, node: NodeId) {
+        use blitz_traits::events::{MouseEventButton, MouseEventButtons};
+        let (x, y) = self.middle_of(node);
+        let mut down = pointer(x, y, true);
+        down.button = MouseEventButton::Secondary;
+        down.buttons = MouseEventButtons::from(MouseEventButton::Secondary);
+        let mut up = pointer(x, y, false);
+        up.button = MouseEventButton::Secondary;
+        for event in [
+            UiEvent::PointerMove(pointer(x, y, false)),
+            UiEvent::PointerDown(down),
+            UiEvent::PointerUp(up),
+        ] {
+            blitz_dom::Document::handle_ui_event(&mut self.doc, event);
+            self.settle();
+        }
+    }
+
     /// The mouse button held down on `id` (not released).
     pub(crate) fn mouse_down(&mut self, id: &str) {
         let (x, y) = self.middle(id);

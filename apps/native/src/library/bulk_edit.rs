@@ -665,11 +665,18 @@ pub fn ListInput(
 /// A multi-line text field (a description, notes).
 #[component]
 pub fn TextAreaField(label: String, value: String, on_change: EventHandler<String>) -> Element {
+    let mut field = use_signal(|| None::<dioxus_native::NodeHandle>);
+    let mut menu = use_signal(|| None::<crate::ui::Anchor>);
     rsx! {
         div { "data-cs": "text-field", class: "group flex flex-col",
             div {
                 "data-part": "control",
                 class: "flex rounded-control border border-border-strong bg-surface-base/60 transition-[border-color,box-shadow] duration-(--cs-motion-duration-fast) focus-within:border-accent-alt/60 focus-within:shadow-[0_0_16px_-6px] focus-within:shadow-accent-alt",
+                oncontextmenu: move |event: MouseEvent| {
+                    event.prevent_default();
+                    event.stop_propagation();
+                    menu.set(Some(crate::frame::pointer_anchor(field.peek().as_ref(), &event)));
+                },
                 textarea {
                     "aria-label": "{label}",
                     "data-part": "input",
@@ -677,9 +684,13 @@ pub fn TextAreaField(label: String, value: String, on_change: EventHandler<Strin
                     rows: "4",
                     value: "{value}",
                     class: "block w-full resize-y bg-transparent px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-subtle",
+                    onmounted: move |event: Event<MountedData>| {
+                        field.set(event.data().downcast::<dioxus_native::NodeHandle>().cloned());
+                    },
                     oninput: move |event| on_change.call(event.value()),
                 }
             }
+            crate::ui::TextEditMenu { field, menu }
         }
     }
 }

@@ -61,6 +61,12 @@ fn a_text_field_types_submits_and_opens_its_edit_menu() {
     window.pad(Action::Menu);
     assert!(window.exists("menu"));
     window.pad(Action::Back);
+    assert!(!window.exists("menu"));
+    window.right_click_node(field);
+    assert!(window.exists("menu"));
+    assert_eq!(window.focus_text(), "Cut");
+    window.key(Key::Named(NamedKey::Escape));
+    assert!(!window.exists("menu"));
     let heard = window.heard("name");
     assert!(heard.starts_with("TextInput \"Name\""), "{heard}");
 }

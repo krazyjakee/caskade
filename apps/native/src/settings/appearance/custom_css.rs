@@ -33,6 +33,8 @@ pub(super) fn CustomCssEditor(
     on_enabled_change: EventHandler<bool>,
 ) -> Element {
     let mut draft = use_signal(|| None::<String>);
+    let mut css_field = use_signal(|| None::<dioxus_native::NodeHandle>);
+    let mut css_menu = use_signal(|| None::<crate::ui::Anchor>);
     let mut problems = use_signal(Vec::<CssProblem>::new);
     let safe_mode = caskade_app::commands::themes::safe_mode(None);
     let saved = css.clone();
@@ -120,9 +122,18 @@ pub(super) fn CustomCssEditor(
                     placeholder: CSS_EXAMPLE,
                     value: "{text}",
                     class: "block h-72 w-full flex-1 resize-y bg-transparent py-2 pr-3 pl-2 text-fg outline-none placeholder:text-fg-subtle",
+                    onmounted: move |event: Event<MountedData>| {
+                        css_field.set(event.data().downcast::<dioxus_native::NodeHandle>().cloned());
+                    },
+                    oncontextmenu: move |event: MouseEvent| {
+                        event.prevent_default();
+                        event.stop_propagation();
+                        css_menu.set(Some(crate::frame::pointer_anchor(css_field.peek().as_ref(), &event)));
+                    },
                     oninput: move |event| draft.set(Some(event.value())),
                 }
             }
+            crate::ui::TextEditMenu { field: css_field, menu: css_menu }
             div { class: "flex flex-wrap items-center gap-2",
                 span {
                     class: if too_long { "mr-auto font-mono text-xs text-danger" } else { "mr-auto font-mono text-xs text-fg-subtle" },
