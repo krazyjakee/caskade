@@ -6,6 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-08
+
+### Added
+
+- Right-clicking text inputs now opens a Cut/Copy/Paste context menu.
+- Activity jobs can now open their download folder directly.
+- Pairing now shows a QR code dialog for easier companion setup.
+
+### Changed
+
+- Replaced OS keychain storage with an encrypted local secret store.
+- Updated `sevenz-rust2` for RustSec advisory RUSTSEC-2026-0624 and refreshed dependencies.
+
+### Fixed
+
+- Fixed Windows release builds silently failing to start on GPUs due to CRLF line endings breaking the backdrop WGSL shader placeholder substitution.
+- Admitted paired peers before closing the pairing session.
+- Fixed ISO/torrent folder installs, UDF directory handling, custom disc setup executables, symlink-safe watchers, and disc installers running under Proton 11.
+
 ## [0.2.4] - 2026-11-29
 
 ### Added
