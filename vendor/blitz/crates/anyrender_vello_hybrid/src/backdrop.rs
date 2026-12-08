@@ -236,6 +236,10 @@ pub(crate) struct BackdropGpu {
 
 /// `backdrop.wgsl` with `shaders` and the function that calls them.
 fn source(shaders: &[&BackdropShader]) -> String {
+    source_from(include_str!("backdrop.wgsl"), shaders)
+}
+
+fn source_from(template: &str, shaders: &[&BackdropShader]) -> String {
     let mut calls = String::new();
     let mut functions = String::new();
     for (slot, shader) in shaders.iter().enumerate() {
@@ -249,7 +253,12 @@ fn source(shaders: &[&BackdropShader]) -> String {
     let theme = format!(
         "{BACKDROP_SHADER_INPUT}\nfn cs_theme_shader(index: u32, input: CsInput) -> vec4<f32> {{\n    switch index {{\n{calls}        default: {{ return vec4<f32>(0.0); }}\n    }}\n}}\n\n{functions}"
     );
-    include_str!("backdrop.wgsl").replace("// CS_THEME_SHADERS\n", &theme)
+    // Match without a trailing `\n`: a Windows git checkout with autocrlf
+    // embeds CRLF line endings in `backdrop.wgsl`.
+    let (before, after) = template
+        .split_once("// CS_THEME_SHADERS")
+        .expect("backdrop.wgsl is missing the // CS_THEME_SHADERS placeholder");
+    format!("{before}{theme}{after}")
 }
 
 fn pipelines(
@@ -1057,6 +1066,23 @@ fn mask(out: &mut Vec<u8>, layer: &anyrender::BackdropLayer, opacity: f32) {
         None => {
             put_f32(out, &[0.0; 4]);
             put_f32(out, &[0.0, 0.0, 0.0, opacity]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn source_injects_theme_shaders_with_lf_and_crlf_line_endings() {
+        let lf = include_str!("backdrop.wgsl");
+        let crlf = lf.replace('\n', "\r\n");
+        for template in [lf, crlf.as_str()] {
+            let wgsl = source_from(template, &[]);
+            assert!(wgsl.contains("struct CsInput {"));
+            assert!(wgsl.contains("fn cs_theme_shader("));
+            assert!(!wgsl.contains("// CS_THEME_SHADERS"));
         }
     }
 }
