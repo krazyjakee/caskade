@@ -23,7 +23,7 @@ use std::{
     hash::{Hash, Hasher},
     path::{Path, PathBuf},
 };
-use wasmtime::{Engine, component::Component};
+use wasmtime::{component::Component, Engine};
 
 type HmacSha256 = hmac::Hmac<Sha256>;
 
@@ -253,7 +253,7 @@ fn load(engine: &Engine, artifact: Trusted<'_>) -> wasmtime::Result<Component> {
 /// The wasmtime version these artifacts are for.
 pub fn wasmtime_version() -> &'static str {
     // Cargo.toml pins wasmtime exactly; a test checks the two agree.
-    "51.0.0"
+    "51.0.1"
 }
 
 #[cfg(test)]
