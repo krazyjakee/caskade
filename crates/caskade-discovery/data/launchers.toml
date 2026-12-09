@@ -99,6 +99,14 @@ exes = ["Rare.exe", "rare"]
 flatpak_ids = ["io.github.dummerle.rare"]
 uri_schemes = []
 
+[[launcher]]
+id = "caskade"
+bundle_ids = ["dev.caskade.app"]
+name = "Caskade"
+exes = ["caskade.exe", "caskade", "caskade-native.exe", "caskade-native"]
+flatpak_ids = ["dev.caskade.app"]
+uri_schemes = ["caskade"]
+
 # Battle.net games by product.db product code. `launch` is the code for
 # battlenet://<launch>; `agent` and `bna` (the Agent and Battle.net itself)
 # are launchers, not games.

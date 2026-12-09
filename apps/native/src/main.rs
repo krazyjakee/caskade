@@ -60,6 +60,9 @@ const ASYNC_WORKERS: usize = 4;
 static KEEPER: OnceLock<shell::Keeper> = OnceLock::new();
 
 fn main() {
+    // LaunchServices starts macOS GUI apps with a 256 soft FD limit; raise it
+    // before SQLite pools, fonts, sockets and file watchers open files.
+    raise_nofile_limit();
     // Before any thread exists, so none keeps a malloc arena of its own: by
     // default glibc gives every thread one (up to eight per core), and the
     // freed memory they hold made the tray-idle app on a real library
@@ -457,6 +460,36 @@ fn restart() -> ! {
     }
 }
 
+/// macOS LaunchServices gives GUI apps a soft `RLIMIT_NOFILE` of 256, which
+/// SQLite pools, system fonts, sockets and watchers can exhaust. Raise the
+/// soft limit up to `OPEN_MAX` (10 240) without lowering a higher inherited
+/// limit or exceeding the hard limit.
+#[cfg(target_os = "macos")]
+fn raise_nofile_limit() {
+    use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
+    const TARGET: u64 = 10_240;
+    let current = getrlimit(Resource::Nofile);
+    let Some(soft) = current.current else {
+        return;
+    };
+    if soft >= TARGET {
+        return;
+    }
+    let next = current.maximum.map_or(TARGET, |hard| hard.min(TARGET));
+    if next > soft {
+        let _ = setrlimit(
+            Resource::Nofile,
+            Rlimit {
+                current: Some(next),
+                maximum: current.maximum,
+            },
+        );
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn raise_nofile_limit() {}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -469,5 +502,20 @@ mod tests {
         }
         assert!(!super::no_renderer("smoke: a panic in the UI"));
         assert!(!super::no_renderer("index out of bounds"));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn raise_nofile_limit_keeps_or_raises_soft_limit() {
+        let before = rustix::process::getrlimit(rustix::process::Resource::Nofile);
+        super::raise_nofile_limit();
+        let after = rustix::process::getrlimit(rustix::process::Resource::Nofile);
+        let expected_min = before.maximum.map_or(10_240, |hard| hard.min(10_240));
+        if let Some(soft) = after.current {
+            assert!(soft >= expected_min, "before={before:?} after={after:?}");
+        }
+        if let (Some(b), Some(a)) = (before.current, after.current) {
+            assert!(a >= b, "must not lower inherited soft limit");
+        }
     }
 }

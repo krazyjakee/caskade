@@ -55,6 +55,15 @@ fn string<'a>(dict: &'a plist::Dictionary, key: &str) -> Option<&'a str> {
         .as_string()
         .filter(|s| !s.trim().is_empty() && s.len() <= 4096 && !s.chars().any(char::is_control))
 }
+fn flag(dict: &plist::Dictionary, key: &str) -> bool {
+    match dict.get(key) {
+        Some(plist::Value::Boolean(value)) => *value,
+        Some(plist::Value::String(value)) => {
+            value == "1" || value.eq_ignore_ascii_case("true") || value.eq_ignore_ascii_case("yes")
+        }
+        _ => false,
+    }
+}
 fn category_game(category: &str) -> bool {
     category == "public.app-category.games"
         || category
@@ -86,6 +95,9 @@ fn bundle(env: &HostEnv, dir: &Path, ctx: &ScanCtx) -> Result<Option<DetectedGam
                 .any(|known| known.eq_ignore_ascii_case(id))
         })
     }) {
+        return Ok(None);
+    }
+    if flag(dict, "LSBackgroundOnly") || flag(dict, "LSUIElement") {
         return Ok(None);
     }
     let Some(exe) = string(dict, "CFBundleExecutable").filter(|s| plain_name(s)) else {
@@ -298,11 +310,15 @@ impl Source for MacosApps {
         Ok(games)
     }
     fn watch_paths(&self, env: &HostEnv) -> Vec<WatchPath> {
+        // Only direct `*.app` children of each root are scanned. A recursive
+        // watch under macOS's kqueue backend opens a file descriptor for every
+        // file inside every installed bundle, exhausting the default 256-FD
+        // limit for GUI apps.
         roots(env)
             .into_iter()
             .map(|path| WatchPath {
                 path,
-                recursive: true,
+                recursive: false,
             })
             .collect()
     }

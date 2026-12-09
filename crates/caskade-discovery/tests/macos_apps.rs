@@ -113,7 +113,12 @@ fn xml_binary_game_categories_store_receipt_and_exact_executable_icon() {
     .unwrap();
     assert_eq!(report.groups.len(), 2);
     assert!(report.sources.iter().all(|s| s.error.is_none()));
-    assert_eq!(MacosApps.watch_paths(&env).len(), 4);
+    let watch = MacosApps.watch_paths(&env);
+    assert_eq!(watch.len(), 4);
+    assert!(
+        watch.iter().all(|w| !w.recursive),
+        "watching /Applications recursively exhausts macOS kqueue FDs: {watch:?}"
+    );
 }
 #[test]
 fn other_categories_are_classified_and_launcher_bundle_ids_are_always_excluded() {
@@ -145,6 +150,15 @@ fn other_categories_are_classified_and_launcher_bundle_ids_are_always_excluded()
         "Applications/Heroic.app",
         "Heroic",
         "com.heroicgameslauncher.hgl",
+        Some("public.app-category.games"),
+        false,
+    );
+    // Caskade itself is also categorized as a game and must never discover itself.
+    app(
+        t.path(),
+        "Applications/Caskade.app",
+        "Caskade",
+        "dev.caskade.app",
         Some("public.app-category.games"),
         false,
     );
@@ -407,4 +421,63 @@ fn padded_shortcuts_missing_plists_and_classifier_limits_keep_healthy_games() {
             .any(|w| w.contains("Large.app") && w.contains("budget")),
         "{warnings:?}"
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn background_and_agent_bundles_are_silently_skipped() {
+    let t = scenario();
+    app(
+        t.path(),
+        "Users/fixture/Applications/URL Handler.app",
+        "URL Handler",
+        "com.example.url-handler",
+        None,
+        false,
+    );
+    let handler_plist = t
+        .path()
+        .join("root/Users/fixture/Applications/URL Handler.app/Contents/Info.plist");
+    let mut value = plist::Value::from_file(&handler_plist).unwrap();
+    value
+        .as_dictionary_mut()
+        .unwrap()
+        .insert("LSBackgroundOnly".into(), plist::Value::Boolean(true));
+    value.to_file_xml(&handler_plist).unwrap();
+    // Point its executable outside the bundle, like CLI URL handler wrappers do.
+    let handler_exe = t
+        .path()
+        .join("root/Users/fixture/Applications/URL Handler.app/Contents/MacOS/Game");
+    fs::remove_file(&handler_exe).unwrap();
+    write(t.path(), "root/Users/fixture/.local/bin/tool", b"cli");
+    std::os::unix::fs::symlink(
+        t.path().join("root/Users/fixture/.local/bin/tool"),
+        &handler_exe,
+    )
+    .unwrap();
+
+    app(
+        t.path(),
+        "Applications/MenuBarAgent.app",
+        "Menu Bar Agent",
+        "com.example.agent",
+        Some("public.app-category.games"),
+        false,
+    );
+    let agent_plist = t
+        .path()
+        .join("root/Applications/MenuBarAgent.app/Contents/Info.plist");
+    let mut value = plist::Value::from_file(&agent_plist).unwrap();
+    value
+        .as_dictionary_mut()
+        .unwrap()
+        .insert("LSUIElement".into(), plist::Value::String("1".into()));
+    value.to_file_xml(&agent_plist).unwrap();
+
+    let ctx = ScanCtx::default();
+    let games = MacosApps
+        .scan(&HostEnv::fixture(t.path()).unwrap(), &ctx)
+        .unwrap();
+    assert!(games.is_empty(), "{games:?}");
+    assert!(ctx.take_warnings().is_empty());
 }

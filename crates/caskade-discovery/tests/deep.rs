@@ -469,6 +469,28 @@ fn watch_roots_include_opted_custom_locations_outside_home() {
 }
 
 #[test]
+fn macos_deep_watch_roots_are_non_recursive() {
+    let temp = crate::fixtures::tempdir();
+    fs::create_dir_all(temp.path().join("root/Users/fixture/Games")).unwrap();
+    crate::fixtures::write(
+        temp.path(),
+        "machine.toml",
+        "schema_version=1\nos='macos'\n",
+    );
+    let env = HostEnv::fixture(temp.path()).unwrap();
+    let config = Config {
+        deep: DeepScans {
+            folders: vec![PathBuf::from("/Users/fixture/Games")],
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let paths = deep::watch_paths(&env, &config);
+    assert_eq!(paths.len(), 1);
+    assert!(!paths[0].recursive, "{paths:?}");
+}
+
+#[test]
 fn public_scan_runs_only_the_enabled_deep_source_and_keeps_its_evidence() {
     let m = Machine::new();
     m.unity("/custom/Example", "Example");

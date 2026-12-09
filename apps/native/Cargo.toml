@@ -124,6 +124,10 @@ libappindicator-sys = "0.9"
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 rfd = { version = "0.18", default-features = false, features = ["common-controls-v6"] }
 
+# macOS: raise LaunchServices' default 256 soft RLIMIT_NOFILE at startup.
+[target.'cfg(target_os = "macos")'.dependencies]
+rustix = { version = "1", features = ["process"] }
+
 # Windows: whether the OS asks for less motion (`theme.rs`), as caskade-app
 # reads the registry.
 [target.'cfg(windows)'.dependencies]

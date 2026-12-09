@@ -232,12 +232,12 @@ pub fn watch_paths(env: &HostEnv, config: &crate::Config) -> Vec<WatchPath> {
         .flat_map(|(_, roots)| roots)
         .filter_map(|p| env.resolve_path(&p).ok())
         .collect();
+    // On macOS, notify's kqueue backend opens one file descriptor per file in a
+    // recursive watch, which exhausts the process FD limit on game folders.
+    let recursive = env.os() != crate::OperatingSystem::Macos;
     roots
         .into_iter()
-        .map(|path| WatchPath {
-            path,
-            recursive: true,
-        })
+        .map(|path| WatchPath { path, recursive })
         .collect()
 }
 #[derive(Debug, Default)]
