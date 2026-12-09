@@ -299,3 +299,13 @@ impl Registrations {
             .collect()
     }
 }
+
+#[cfg(all(test, target_os = "macos"))]
+mod macos_tests {
+    use notify::{RecommendedWatcher, Watcher, WatcherKind};
+
+    #[test]
+    fn discovery_watcher_uses_fsevents_on_macos() {
+        assert_eq!(RecommendedWatcher::kind(), WatcherKind::Fsevent);
+    }
+}

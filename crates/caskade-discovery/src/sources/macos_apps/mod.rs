@@ -310,10 +310,8 @@ impl Source for MacosApps {
         Ok(games)
     }
     fn watch_paths(&self, env: &HostEnv) -> Vec<WatchPath> {
-        // Only direct `*.app` children of each root are scanned. A recursive
-        // watch under macOS's kqueue backend opens a file descriptor for every
-        // file inside every installed bundle, exhausting the default 256-FD
-        // limit for GUI apps.
+        // Only direct `*.app` children of each root are scanned; watching the
+        // roots non-recursively avoids spurious rescans from bundle internals.
         roots(env)
             .into_iter()
             .map(|path| WatchPath {

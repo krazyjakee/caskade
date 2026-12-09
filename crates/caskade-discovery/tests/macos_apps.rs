@@ -117,7 +117,7 @@ fn xml_binary_game_categories_store_receipt_and_exact_executable_icon() {
     assert_eq!(watch.len(), 4);
     assert!(
         watch.iter().all(|w| !w.recursive),
-        "watching /Applications recursively exhausts macOS kqueue FDs: {watch:?}"
+        "watching /Applications should stay non-recursive: {watch:?}"
     );
 }
 #[test]

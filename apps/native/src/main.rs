@@ -476,14 +476,22 @@ fn raise_nofile_limit() {
         return;
     }
     let next = current.maximum.map_or(TARGET, |hard| hard.min(TARGET));
-    if next > soft {
-        let _ = setrlimit(
+    for candidate in [next, 4_096, 1_024] {
+        let candidate = candidate.min(next);
+        if candidate <= soft {
+            break;
+        }
+        if setrlimit(
             Resource::Nofile,
             Rlimit {
-                current: Some(next),
+                current: Some(candidate),
                 maximum: current.maximum,
             },
-        );
+        )
+        .is_ok()
+        {
+            break;
+        }
     }
 }
 

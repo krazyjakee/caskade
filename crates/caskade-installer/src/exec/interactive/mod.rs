@@ -11,7 +11,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
-    time::Duration,
+    time::{Duration, SystemTime},
 };
 
 #[derive(Debug, Clone)]
@@ -51,6 +51,8 @@ pub(super) struct Observation {
     /// The storage root and the prefix, inventoried before and after. The
     /// outside roots (AppData, Documents, …) hold far more than any bound.
     inventoried: Vec<PathBuf>,
+    outside: Vec<PathBuf>,
+    started: SystemTime,
     expect: Vec<PathBuf>,
     config: InteractiveConfig,
     prefix: Option<PathBuf>,
@@ -79,6 +81,50 @@ fn scan(path: &Path, seen: &mut BTreeSet<PathBuf>, limit: usize, depth: usize) -
         }
     }
     Ok(())
+}
+fn changed_outside(
+    directory: &Path,
+    since: SystemTime,
+    inventoried: &[PathBuf],
+    paths: &mut BTreeSet<PathBuf>,
+    budget: &mut usize,
+) {
+    changed_outside_depth(directory, since, inventoried, paths, budget, 0);
+}
+fn changed_outside_depth(
+    directory: &Path,
+    since: SystemTime,
+    inventoried: &[PathBuf],
+    paths: &mut BTreeSet<PathBuf>,
+    budget: &mut usize,
+    depth: usize,
+) {
+    if depth > 64 || *budget == 0 {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if *budget == 0 {
+            return;
+        }
+        *budget -= 1;
+        let path = entry.path();
+        if inventoried.iter().any(|scope| path.starts_with(scope)) {
+            continue;
+        }
+        let Ok(metadata) = std::fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if metadata.is_symlink() {
+            continue;
+        }
+        if metadata.is_dir() && metadata.modified().is_ok_and(|modified| modified >= since) {
+            changed_outside_depth(&path, since, inventoried, paths, budget, depth + 1);
+        }
+        paths.insert(path);
+    }
 }
 fn confined(scope: &Path, path: &Path) -> Result<cap_std::fs::Dir> {
     let root = safety::open_staging(scope)?;
@@ -182,6 +228,7 @@ impl Observation {
         for scope in &inventoried {
             scan(scope, &mut before, config.max_entries, 0)?;
         }
+        let started = SystemTime::now();
         let events = Arc::new(Mutex::new(Events::default()));
         let shared = events.clone();
         let limit = config.max_entries;
@@ -191,6 +238,21 @@ impl Observation {
                 match event {
                     Ok(event) => {
                         let created = matches!(event.kind, notify::EventKind::Create(_));
+                        let renamed = matches!(
+                            event.kind,
+                            notify::EventKind::Modify(notify::event::ModifyKind::Name(_))
+                        );
+                        if renamed {
+                            if let Some(path) = event.paths.last() {
+                                if events.paths.len() >= limit {
+                                    events.overflow = true;
+                                } else {
+                                    events.created.insert(path.clone());
+                                    events.paths.insert(path.clone());
+                                }
+                            }
+                            return;
+                        }
                         for path in event.paths {
                             if events.paths.len() >= limit {
                                 events.overflow = true;
@@ -271,6 +333,8 @@ impl Observation {
             before,
             scopes,
             inventoried,
+            outside: active_outside,
+            started,
             expect,
             config: config.clone(),
             prefix,
@@ -288,7 +352,12 @@ impl Observation {
         // Outside roots count only what the watcher saw created, and its
         // events arrive from another thread: wait until an interval brings
         // none (bounded), so a loaded machine doesn't drop a new folder.
-        let quiet = self.config.settle.max(std::time::Duration::from_millis(50));
+        let min_quiet = if cfg!(target_os = "macos") {
+            Duration::from_millis(250)
+        } else {
+            Duration::from_millis(50)
+        };
+        let quiet = self.config.settle.max(min_quiet);
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
         let seen = || {
             self.events
@@ -315,18 +384,41 @@ impl Observation {
         for scope in &self.inventoried {
             scan(scope, &mut after, self.config.max_entries, 0)?;
         }
-        let paths: BTreeSet<_> = after
+        let mut paths: BTreeSet<_> = after
             .difference(&self.before)
             .cloned()
             .chain(events.paths.iter().cloned())
             .collect();
         let created = events.created.clone();
         drop(events);
+        // FSEvents on macOS can coalesce a new directory's creation with its
+        // contents or miss events in the stream's first moments: descend only
+        // into outside folders modified during the run and admit paths by APFS
+        // birth time (matching `runtime::watch`), never claiming preexisting
+        // folders.
+        if cfg!(target_os = "macos") {
+            let mut budget = self.config.max_entries;
+            for scope in &self.outside {
+                changed_outside(
+                    scope,
+                    self.started,
+                    &self.inventoried,
+                    &mut paths,
+                    &mut budget,
+                );
+            }
+        }
         // Inventoried scopes prove a path new by its absence before; outside
-        // roots only by the watcher seeing it created.
+        // roots by the watcher seeing it created (and on macOS FSEvents, by
+        // birth time >= started so preexisting folders are never claimed).
         let fresh = |path: &Path| {
             if self.inventoried.iter().any(|scope| path.starts_with(scope)) {
                 !self.before.contains(path)
+            } else if cfg!(target_os = "macos") {
+                match std::fs::symlink_metadata(path).and_then(|meta| meta.created()) {
+                    Ok(born) => born >= self.started,
+                    Err(_) => created.contains(path),
+                }
             } else {
                 created.contains(path)
             }

@@ -429,4 +429,28 @@ mod tests {
         assert!(super::count_dirs_within(temp.path(), 6));
         assert!(!super::count_dirs_within(temp.path(), 5));
     }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_watcher_uses_fsevents_without_per_file_fds() {
+        use notify::{RecommendedWatcher, RecursiveMode, Watcher, WatcherKind};
+
+        assert_eq!(RecommendedWatcher::kind(), WatcherKind::Fsevent);
+        let temp = tempfile::tempdir().unwrap();
+        for i in 0..300 {
+            std::fs::write(temp.path().join(format!("f{i}")), b"x").unwrap();
+        }
+        let open_fds = || std::fs::read_dir("/dev/fd").unwrap().count();
+        let before = open_fds();
+        let mut watcher = notify::recommended_watcher(|_| {}).unwrap();
+        watcher
+            .watch(temp.path(), RecursiveMode::Recursive)
+            .unwrap();
+        let after = open_fds();
+        drop(watcher);
+        assert!(
+            after.saturating_sub(before) < 32,
+            "watching 300 files recursively opened too many FDs: before={before} after={after}"
+        );
+    }
 }

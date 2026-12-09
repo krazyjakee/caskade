@@ -7904,6 +7904,13 @@
           "copyright": []
         },
         {
+          "name": "objc2-core-services",
+          "version": "0.3.2",
+          "ecosystem": "rust",
+          "repository": "https://github.com/madsmtm/objc2",
+          "copyright": []
+        },
+        {
           "name": "objc2-core-text",
           "version": "0.3.2",
           "ecosystem": "rust",
