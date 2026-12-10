@@ -266,13 +266,46 @@ async fn an_unreachable_image_host_stops_the_run() {
 
 #[tokio::test]
 async fn a_page_image_download_does_not_hold_up_a_match_by_hand() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
     let fixture = Fixture::new().await;
+    // Hold the page image response on a Notify gate instead of a fixed timer
+    // so parallel CI load cannot let the download finish before `set` runs.
+    let arrived = Arc::new(tokio::sync::Notify::new());
+    let release = Arc::new(tokio::sync::Notify::new());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let image_addr = listener.local_addr().unwrap();
+    let image_server = tokio::spawn({
+        let arrived = Arc::clone(&arrived);
+        let release = Arc::clone(&release);
+        async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut request = Vec::new();
+            let mut chunk = [0u8; 512];
+            while !request.windows(4).any(|w| w == b"\r\n\r\n") {
+                let read = stream.read(&mut chunk).await.unwrap();
+                if read == 0 {
+                    break;
+                }
+                request.extend_from_slice(&chunk[..read]);
+            }
+            arrived.notify_one();
+            release.notified().await;
+            let body = png();
+            let header = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            stream.write_all(header.as_bytes()).await.unwrap();
+            stream.write_all(&body).await.unwrap();
+            stream.flush().await.unwrap();
+        }
+    });
     Mock::given(method("GET"))
         .and(path("/img/ar72.png"))
         .respond_with(
-            ResponseTemplate::new(200)
-                .set_body_bytes(png())
-                .set_delay(std::time::Duration::from_secs(3)),
+            ResponseTemplate::new(302)
+                .insert_header("location", format!("http://{image_addr}/ar72.png")),
         )
         .with_priority(1)
         .mount(&fixture.server)
@@ -282,33 +315,32 @@ async fn a_page_image_download_does_not_hold_up_a_match_by_hand() {
         .await;
     fixture.metadata.run().await.unwrap();
 
-    let page = tokio::spawn({
+    let mut page = tokio::spawn({
         let metadata = fixture.metadata.clone();
         let id = portal.id.clone();
         async move { metadata.page_images(&id).await.unwrap() }
     });
     // Bounded: an unbounded wait hung CI's rust job for an hour (29 Nov 2026)
     // instead of failing.
-    let waiting = std::time::Instant::now();
-    while fixture.requests("/img/ar72.png").await == 0 {
-        assert!(
-            !page.is_finished(),
-            "page_images finished without fetching the page's image"
-        );
-        assert!(
-            waiting.elapsed() < std::time::Duration::from_secs(30),
-            "page_images never fetched the page's image"
-        );
-        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    tokio::select! {
+        () = arrived.notified() => {}
+        result = &mut page => {
+            panic!("page_images finished without fetching the page's image: {result:?}");
+        }
+        () = tokio::time::sleep(std::time::Duration::from_secs(30)) => {
+            panic!("page_images never fetched the page's image");
+        }
     }
     let started = std::time::Instant::now();
     let set = fixture.metadata.set(&portal.id, None).await.unwrap();
     assert!(
-        started.elapsed() < std::time::Duration::from_secs(2),
+        started.elapsed() < std::time::Duration::from_secs(5),
         "the match waited for the page's images"
     );
     assert_eq!((set.igdb_id, set.source), (None, MatchSource::Manual));
+    release.notify_one();
     // The page's images are for a match that is gone.
     assert!(!page.await.unwrap());
+    image_server.await.unwrap();
     assert!(fixture.artwork(&portal.id).await.is_empty());
 }
