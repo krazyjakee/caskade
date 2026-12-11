@@ -6,7 +6,8 @@
 
 use caskade_core::accounts::{AccountService, Permission};
 use caskade_core::companion_control::{
-    CompanionControl, CompanionStreaming, ControlAction, InstallRefusal, StreamPairRefusal,
+    CompanionControl, CompanionSecondScreen, CompanionStreaming, ControlAction, InstallRefusal,
+    SecondScreenAchievement, SecondScreenAchievements, SecondScreenExtras, StreamPairRefusal,
 };
 use caskade_core::sync::SyncService;
 use caskade_input::{Action, GlyphFamily, InputAction, Source};
@@ -88,6 +89,70 @@ pub fn setup_install_requests(
 pub fn setup_streaming(control: &CompanionControl, host: Option<caskade_streaming::StreamingHost>) {
     if let Some(host) = host {
         control.set_streaming(std::sync::Arc::new(Streaming(host)));
+    }
+}
+
+/// Supplies live second-screen enrichment (achievements, and later controls,
+/// cheats, and attached manuals) for the game currently running on this host (#226).
+pub fn setup_second_screen(
+    control: &CompanionControl,
+    achievements: caskade_achievements::achievements::Achievements,
+    accounts: AccountService,
+) {
+    control.set_second_screen(std::sync::Arc::new(SecondScreenProvider {
+        achievements,
+        accounts,
+    }));
+}
+
+struct SecondScreenProvider {
+    achievements: caskade_achievements::achievements::Achievements,
+    accounts: AccountService,
+}
+
+#[async_trait::async_trait]
+impl CompanionSecondScreen for SecondScreenProvider {
+    async fn extras(&self, game_id: &str, _entry_id: Option<&str>) -> SecondScreenExtras {
+        let mut extras = SecondScreenExtras::default();
+        let active = self.accounts.active_id();
+        if let Ok(sets) = self.achievements.sets(game_id, active.as_deref()).await
+            && !sets.is_empty()
+        {
+            let mut unlocked = 0u32;
+            let mut total = 0u32;
+            let mut hardcore_any = false;
+            let mut hardcore_unlocked = 0u32;
+            let mut recent: Vec<SecondScreenAchievement> = Vec::new();
+            for set in sets {
+                unlocked = unlocked.saturating_add(set.unlocked);
+                total = total.saturating_add(set.total);
+                if let Some(hc) = set.hardcore_unlocked {
+                    hardcore_any = true;
+                    hardcore_unlocked = hardcore_unlocked.saturating_add(hc);
+                }
+                for item in set.achievements {
+                    if item.state.unlocked {
+                        recent.push(SecondScreenAchievement {
+                            id: item.definition.id,
+                            title: item.definition.name,
+                            description: item.definition.description.unwrap_or_default(),
+                            unlocked: item.state.unlocked,
+                            hardcore: item.state.hardcore.is_some_and(|h| h.unlocked),
+                            unlocked_at_ms: item.state.unlocked_at_ms,
+                        });
+                    }
+                }
+            }
+            recent.sort_by_key(|a| std::cmp::Reverse(a.unlocked_at_ms));
+            recent.truncate(10);
+            extras.achievements = Some(SecondScreenAchievements {
+                unlocked,
+                total,
+                hardcore_unlocked: hardcore_any.then_some(hardcore_unlocked),
+                recent,
+            });
+        }
+        extras
     }
 }
 

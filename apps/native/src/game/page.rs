@@ -544,6 +544,14 @@ fn Page(game: GameDetails, from: Option<String>) -> Element {
                 running: running.is_some(),
             }
             super::ports::PortsPanel { game_id: game.game.id.clone() }
+            super::notes::NotesPanel { game_id: game.game.id.clone() }
+            super::controls::ControlsPanel {
+                game_id: game.game.id.clone(),
+                platform: game.game.platforms.first().cloned().unwrap_or_else(|| "PC".into()),
+            }
+            if releases.iter().any(|r| r.emulated) {
+                super::cheats::CheatsPanel { game_id: game.game.id.clone() }
+            }
             super::achievements::GameAchievements { game_id: game.game.id.clone() }
             // Plugins' actions, tabs and panels (#109).
             crate::plugins::GameDetails { game_id: game.game.id.clone() }
@@ -558,6 +566,7 @@ fn Page(game: GameDetails, from: Option<String>) -> Element {
                     }
                 },
             }
+            super::related::RelatedGamesShelf { game_id: game.game.id.clone() }
         }
     }
 }

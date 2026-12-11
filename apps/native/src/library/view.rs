@@ -6,6 +6,7 @@
 
 use super::collection_dialog::{CollectionDialog, smart_preset};
 use super::platform_grid::{self, PlatformGrid, breakdown};
+use super::random_picker::RandomGameDialog;
 use super::selection::use_selection_provider;
 use super::selection_bar::{AllIdsProp, SelectionBar};
 use super::web::{AddWebGame, WebMosaic, use_web_games};
@@ -283,6 +284,23 @@ pub fn LibraryView(library: LibraryRoute) -> Element {
     // Save as collection: the view's filter, sort, search and platform as
     // a smart collection's rules.
     let mut saving = use_signal(|| false);
+    // Library-wide random game picker (#223).
+    let mut picking_random = use_signal(|| false);
+    // Lightweight phrase interpretation for the active search query (#221).
+    let phrase_query = use_query(DataKey::Summary, move |data| {
+        let q = query_sig().query;
+        async move {
+            match q {
+                Some(text) if !text.trim().is_empty() => data.parse_phrase(&text).await,
+                _ => Ok(None),
+            }
+        }
+    });
+    let understood_phrase = phrase_query
+        .read()
+        .as_ref()
+        .and_then(|res| res.as_ref().ok().cloned())
+        .flatten();
     // Choosing several games for one edit (#173). Changing the filter, sort
     // or search keeps the games chosen.
     let mut selection = use_selection_provider();
@@ -325,6 +343,16 @@ pub fn LibraryView(library: LibraryRoute) -> Element {
                     preset: caskade_core::model::CollectionKind::Smart { query: smart_preset(&query) },
                     on_close: move |_| saving.set(false),
                     on_saved: move |id: String| router.navigate(&Route::Collection { id }.href()),
+                }
+            }
+            if picking_random() {
+                RandomGameDialog {
+                    initial_scope: caskade_core::db::RandomGameScope::CurrentFilter,
+                    filter: library.filter,
+                    local_only: !library.show_remote,
+                    platform: library.platform.clone(),
+                    query: library.q.clone(),
+                    on_close: move |_| picking_random.set(false),
                 }
             }
             h1 { class: "sr-only", "{heading}" }
@@ -400,8 +428,58 @@ pub fn LibraryView(library: LibraryRoute) -> Element {
                         }
                     }
                 }
+                if library.platform.is_some() || library.q.is_some() || understood_phrase.is_some() {
+                    div {
+                        "data-cs": "active-filters",
+                        class: "flex w-full flex-wrap items-center gap-2 pt-1 text-xs",
+                        if let Some(parsed) = understood_phrase.clone() {
+                            crate::ui::Button {
+                                "data-part": "understood",
+                                "data-spatial": "focusable",
+                                class: "flex items-center gap-1.5 rounded-full border border-accent-alt bg-surface-raised px-3 py-1 text-xs text-accent-alt outline-none data-focus-visible:focus-ring",
+                                on_press: {
+                                    let library = library.clone();
+                                    let parsed = parsed.clone();
+                                    move |_| {
+                                        let href = library_href(&library, |next| {
+                                            if let Some(f) = parsed.filter {
+                                                next.filter = f;
+                                            }
+                                            if let Some(ref p) = parsed.platform {
+                                                next.platform = Some(p.clone());
+                                            }
+                                            next.q = parsed.text.clone().or_else(|| parsed.genre.clone());
+                                        });
+                                        router.navigate(&href);
+                                    }
+                                },
+                                {t!("Understood as: {summary}", summary = parsed.summary)}
+                            }
+                        }
+                        if library.platform.is_some() && library.q.is_some() {
+                            RouteLink {
+                                to: library_href(&library, |next| {
+                                    next.platform = None;
+                                    next.q = None;
+                                }),
+                                current: false,
+                                "data-part": "clear-all",
+                                class: "rounded-full border border-border px-2.5 py-1 text-xs text-fg-muted hover:text-fg",
+                                {t!("Clear all")}
+                            }
+                        }
+                    }
+                }
                 div { class: "ml-auto flex flex-wrap items-center gap-2",
                     if !web {
+                        crate::ui::Button {
+                            "data-part": "pick-random",
+                            "data-spatial": "focusable",
+                            class: "flex items-center gap-1.5 rounded-control border border-border px-3 py-2 text-sm text-fg-muted outline-none data-focus-visible:focus-ring data-hovered:text-fg",
+                            on_press: move |_| picking_random.set(true),
+                            Svg { icon: icons::REFRESH_CW, class: "size-4" }
+                            {t!("Pick a game")}
+                        }
                         Tooltip { text: device_filter.clone(),
                             crate::ui::Button {
                                 "aria-label": device_filter,

@@ -100,6 +100,9 @@ pub enum CompanionCommand {
     /// shows while it pairs with this host's streaming host. The host enters
     /// it for the one device waiting to pair.
     PairStream { code: String },
+    /// Update the active account's personal notes for `game_id` from the
+    /// companion second screen (#226).
+    UpdateGameNotes { game_id: String, notes: String },
 }
 
 /// Why a [`CompanionEvent::CommandResult`] refused a command, for companions
@@ -123,6 +126,96 @@ pub mod result_code {
     pub const SEVERAL_PAIR_REQUESTS: &str = "severalPairRequests";
     /// `PairStream`: the code isn't four digits.
     pub const INVALID_CODE: &str = "invalidCode";
+    /// `UpdateGameNotes`: the note body exceeds the allowed length or the game doesn't exist.
+    pub const INVALID_NOTES: &str = "invalidNotes";
+}
+
+/// One labelled button on a game's original controller diagram (#215, #226).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SecondScreenButton {
+    pub button: String,
+    pub label: String,
+}
+
+/// One multi-button move or combo shown on the second screen (#215, #226).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SecondScreenCombo {
+    pub sequence: String,
+    pub description: String,
+}
+
+/// Per-game controls summary sent to the companion second screen (#215, #226).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SecondScreenControls {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layout: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub buttons: Vec<SecondScreenButton>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub combos: Vec<SecondScreenCombo>,
+}
+
+/// Recent or featured achievement entry on the companion second screen (#226).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SecondScreenAchievement {
+    pub id: String,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    pub unlocked: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub hardcore: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unlocked_at_ms: Option<i64>,
+}
+
+/// Achievement summary for the running game on the companion second screen (#226).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SecondScreenAchievements {
+    pub unlocked: u32,
+    pub total: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hardcore_unlocked: Option<u32>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recent: Vec<SecondScreenAchievement>,
+}
+
+/// Reference to a game manual attached to the running game (#226, #230).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SecondScreenManual {
+    pub id: String,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page_count: Option<u32>,
+}
+
+/// Live context for the currently running game pushed to paired companions as
+/// a second screen (#226).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SecondScreenState {
+    pub game_id: String,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platform: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub started_at_ms: Option<i64>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub notes: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub controls: Option<SecondScreenControls>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub active_cheats: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub achievements: Option<SecondScreenAchievements>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub manuals: Vec<SecondScreenManual>,
 }
 
 /// Live state snapshot of a connected Caskade instance.
@@ -157,6 +250,9 @@ pub struct InstanceState {
     /// device hosts streams, remote control is on and an admin is signed in.
     #[serde(default, skip_serializing_if = "is_false")]
     pub can_pair_stream: bool,
+    /// Live second-screen payload while a game is running on the host (#226).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second_screen: Option<Box<SecondScreenState>>,
 }
 
 const fn is_false(value: &bool) -> bool {
@@ -342,6 +438,10 @@ mod tests {
             CompanionCommand::PairStream {
                 code: "1234".into(),
             },
+            CompanionCommand::UpdateGameNotes {
+                game_id: "g-1".into(),
+                notes: "Password: LARA".into(),
+            },
         ];
 
         for command in commands {
@@ -371,6 +471,43 @@ mod tests {
             can_request_install: true,
             stream_host_id: Some("0123-host".into()),
             can_pair_stream: true,
+            second_screen: Some(Box::new(SecondScreenState {
+                game_id: "hades-ii".into(),
+                title: "Hades II".into(),
+                platform: Some("PC".into()),
+                started_at_ms: Some(1_700_000_000_000),
+                notes: "Check Erebus fountain".into(),
+                controls: Some(SecondScreenControls {
+                    layout: Some("generic".into()),
+                    buttons: vec![SecondScreenButton {
+                        button: "A".into(),
+                        label: "Dash".into(),
+                    }],
+                    combos: vec![SecondScreenCombo {
+                        sequence: "Hold X".into(),
+                        description: "Omega Attack".into(),
+                    }],
+                }),
+                active_cheats: vec!["Infinite Gold".into()],
+                achievements: Some(SecondScreenAchievements {
+                    unlocked: 3,
+                    total: 40,
+                    hardcore_unlocked: None,
+                    recent: vec![SecondScreenAchievement {
+                        id: "ach-1".into(),
+                        title: "First Escape".into(),
+                        description: "Escape once".into(),
+                        unlocked: true,
+                        hardcore: false,
+                        unlocked_at_ms: Some(1_700_000_050_000),
+                    }],
+                }),
+                manuals: vec![SecondScreenManual {
+                    id: "man-1".into(),
+                    title: "Reference Guide".into(),
+                    page_count: Some(24),
+                }],
+            })),
         });
         let encoded = serde_json::to_string(&state).unwrap();
         assert!(encoded.contains(r#""type":"state""#), "{encoded}");
@@ -413,6 +550,7 @@ mod tests {
                 can_request_install: false,
                 stream_host_id: None,
                 can_pair_stream: false,
+                second_screen: None,
             })
         );
     }

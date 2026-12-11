@@ -216,7 +216,7 @@ pub const HOOK_POINTS: [&str; 26] = [
 ];
 
 /// UI contribution points; the shell renders them (#127).
-pub const SLOTS: [&str; 12] = [
+pub const SLOTS: [&str; 13] = [
     "views",
     "home.sections",
     "game.details.tabs",
@@ -224,6 +224,7 @@ pub const SLOTS: [&str; 12] = [
     "game.card.badges",
     "game.card.overlay",
     "game.actions",
+    "library.selection.actions",
     "topbar.items",
     "sidebar.items",
     "settings.pages",

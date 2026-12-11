@@ -17,6 +17,7 @@ pub const PANELS: &[Entry] = &[
     STREAM_HOST,
     PAIR_DIALOG,
     STREAMING_PROGRAM,
+    YEAR_IN_PLAY,
 ];
 
 pub const SCHEMA_SETTINGS: Entry = Entry {
@@ -35,6 +36,25 @@ pub const SCHEMA_SETTINGS: Entry = Entry {
         "SchemaSettings (apps/native/src/settings/schema.rs)",
         Source::App,
         "A settings section drawn from its JSON Schema (#59, #128): Settings → General's Game updates, Settings → Installer and a plugin's settings in Settings → Plugins. Its reset button in the heading, then a row per field with a select, switch, slider or text field, as the field's type has it.",
+    )
+};
+
+pub const YEAR_IN_PLAY: Entry = Entry {
+    parts: &[
+        (
+            "export",
+            "Saves the summary card as a local PNG (a `button`).",
+        ),
+        ("empty", "Shown before any play sessions are recorded."),
+        ("stats", "Summary stat tiles for the selected year."),
+        ("top-games", "Most played games of the selected year."),
+    ],
+    contains: &["button", "select"],
+    ..Entry::new(
+        "year-in-play",
+        "YearInPlaySection (apps/native/src/settings/year_in_play.rs)",
+        Source::App,
+        "Local annual play recap in Settings → Statistics (#224).",
     )
 };
 

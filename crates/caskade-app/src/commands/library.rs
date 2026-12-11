@@ -2,12 +2,18 @@
 use caskade_core::{
     accounts::AccountService,
     bus::{Bus, Event},
-    db::LibraryStore,
+    db::{
+        LibraryStore, OnThisDayGame, RandomGameRequest, RelatedGame, YearInPlay,
+        render_year_in_play_png,
+    },
     launch::LaunchService,
+    library_phrase::{
+        ParsedSearchPhrase, parse_search_phrase as parse_phrase, sample_search_phrases,
+    },
     metadata::Metadata,
     model::{
-        GameDetails, GameFilter, GamePage, LibraryStats, ListGames, PlatformSummary, PlaySession,
-        TitleLetter,
+        GameDetails, GameFilter, GamePage, GameSummary, LibraryStats, ListGames, PlatformSummary,
+        PlaySession, TitleLetter,
     },
     romm::RommService,
     settings::SettingsService,
@@ -228,4 +234,101 @@ pub async fn hidden_games(
     limit: u32,
 ) -> Result<GamePage, CommandError> {
     store.hidden_games(offset, limit).await.map_err(report)
+}
+
+/// Games in the library most closely related to `game_id`, computed offline (#222).
+pub async fn related_games(
+    store: &LibraryStore,
+    accounts: &AccountService,
+    game_id: &str,
+    local_only: bool,
+    limit: u32,
+) -> Result<Vec<RelatedGame>, CommandError> {
+    store
+        .related_games(game_id, accounts.active_id().as_deref(), local_only, limit)
+        .await
+        .map_err(report)
+}
+
+/// Picks a random visible game matching `request` for the active account (#223).
+pub async fn pick_random_game(
+    store: &LibraryStore,
+    accounts: &AccountService,
+    request: &RandomGameRequest,
+) -> Result<Option<GameSummary>, CommandError> {
+    store
+        .pick_random_game(request, accounts.active_id().as_deref())
+        .await
+        .map_err(report)
+}
+
+/// Games released on `(month, day)` in past years (#224).
+pub async fn on_this_day(
+    store: &LibraryStore,
+    accounts: &AccountService,
+    month: u32,
+    day: u32,
+    current_year: i32,
+    local_only: bool,
+    limit: u32,
+) -> Result<Vec<OnThisDayGame>, CommandError> {
+    store
+        .on_this_day(
+            month,
+            day,
+            current_year,
+            accounts.active_id().as_deref(),
+            local_only,
+            limit,
+        )
+        .await
+        .map_err(report)
+}
+
+/// Calendar years with recorded play sessions, newest first (#224).
+pub async fn year_in_play_years(store: &LibraryStore) -> Result<Vec<i32>, CommandError> {
+    store.year_in_play_years().await.map_err(report)
+}
+
+/// Local annual play recap for `year` (#224).
+pub async fn year_in_play(
+    store: &LibraryStore,
+    accounts: &AccountService,
+    year: i32,
+) -> Result<YearInPlay, CommandError> {
+    store
+        .year_in_play(year, accounts.active_id().as_deref())
+        .await
+        .map_err(report)
+}
+
+/// Renders and saves a local PNG summary card for `year` to `path` (#224).
+pub async fn year_in_play_export_png(
+    store: &LibraryStore,
+    accounts: &AccountService,
+    year: i32,
+    path: std::path::PathBuf,
+) -> Result<(), CommandError> {
+    crate::permissions::enforce("year_in_play_export_png", serde_json::Value::default)?;
+    let recap = store
+        .year_in_play(year, accounts.active_id().as_deref())
+        .await
+        .map_err(report)?;
+    let bytes = render_year_in_play_png(&recap).map_err(report)?;
+    std::fs::write(&path, bytes).map_err(|error| CommandError::from_error(&error))
+}
+
+/// Parses a search phrase against platforms and genres in the library (#221).
+pub async fn parse_search_phrase(
+    store: &LibraryStore,
+    query: &str,
+) -> Result<Option<ParsedSearchPhrase>, CommandError> {
+    let (platforms, genres) = store.library_facets().await.map_err(report)?;
+    Ok(parse_phrase(query, &platforms, &genres))
+}
+
+/// Generates sample search phrases tailored to this library (#221).
+pub async fn library_search_samples(store: &LibraryStore) -> Result<Vec<String>, CommandError> {
+    let (platforms, genres) = store.library_facets().await.map_err(report)?;
+    Ok(sample_search_phrases(&platforms, &genres))
 }

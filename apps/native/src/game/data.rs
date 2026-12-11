@@ -125,6 +125,41 @@ pub struct PageData {
     pub ports: Rc<dyn Fn(String) -> Answer<Option<caskade_core::ports::GamePorts>>>,
     /// Installs project `1` as a port of game `0`: the job's id.
     pub install_port: Rc<dyn Fn(String, String) -> Answer<String>>,
+    /// The active account's personal notes for game `0` (#225).
+    pub notes: Rc<dyn Fn(String) -> Answer<Option<caskade_core::db::GameNote>>>,
+    /// Saves or clears personal notes for game `0` (#225).
+    pub set_notes: Rc<dyn Fn(String, String) -> Answer<Option<caskade_core::db::GameNote>>>,
+    /// Per-game Controls at a glance (#215).
+    pub controls: Rc<dyn Fn(String) -> Answer<Option<caskade_core::emulation::GameControls>>>,
+    /// Saves or clears per-game Controls at a glance (#215).
+    pub set_controls: Rc<
+        dyn Fn(
+            String,
+            caskade_core::emulation::GameControls,
+        ) -> Answer<Option<caskade_core::emulation::GameControls>>,
+    >,
+    /// Per-game Libretro cheats (#216).
+    pub cheats: Rc<dyn Fn(String) -> Answer<Option<caskade_core::emulation::GameCheats>>>,
+    /// Imports a `.cht` file for game `0` (#216).
+    pub import_cheats:
+        Rc<dyn Fn(String, std::path::PathBuf) -> Answer<caskade_core::emulation::GameCheats>>,
+    /// Saves toggled cheats or clears them (#216).
+    pub set_cheats: Rc<
+        dyn Fn(
+            String,
+            caskade_core::emulation::GameCheats,
+        ) -> Answer<Option<caskade_core::emulation::GameCheats>>,
+    >,
+    /// Reads a per-system or per-game controller remap (#214).
+    pub remap: Rc<dyn Fn(String) -> Answer<Option<caskade_core::emulation::ControllerRemap>>>,
+    /// Saves a controller remap (#214).
+    pub set_remap: Rc<
+        dyn Fn(
+            caskade_core::emulation::ControllerRemap,
+        ) -> Answer<Option<caskade_core::emulation::ControllerRemap>>,
+    >,
+    /// Resets a controller remap (#214).
+    pub reset_remap: Rc<dyn Fn(String) -> Answer<()>>,
 }
 
 impl PartialEq for PageData {
@@ -618,6 +653,151 @@ impl PageData {
                         )
                         .await
                         .map(|job| job.id)
+                    })
+                    .await
+                })
+            }),
+            notes: Rc::new(|game_id| {
+                Box::pin(async move {
+                    let Some(services) = crate::shell::services() else {
+                        return Ok(None);
+                    };
+                    change(async move {
+                        caskade_app::commands::game_edit::game_notes_get(
+                            &services.store,
+                            &services.accounts,
+                            game_id,
+                        )
+                        .await
+                    })
+                    .await
+                })
+            }),
+            set_notes: Rc::new(|game_id, body| {
+                Box::pin(async move {
+                    let services = require_services()?;
+                    change(async move {
+                        caskade_app::commands::game_edit::game_notes_set(
+                            &services.store,
+                            &services.accounts,
+                            &services.bus,
+                            game_id,
+                            body,
+                        )
+                        .await
+                    })
+                    .await
+                })
+            }),
+            controls: Rc::new(|game_id| {
+                Box::pin(async move {
+                    let Some(services) = crate::shell::services() else {
+                        return Ok(None);
+                    };
+                    change(async move {
+                        caskade_app::commands::emulation::game_controls_get(
+                            &services.store,
+                            &game_id,
+                        )
+                        .await
+                    })
+                    .await
+                })
+            }),
+            set_controls: Rc::new(|game_id, controls| {
+                Box::pin(async move {
+                    let services = require_services()?;
+                    change(async move {
+                        caskade_app::commands::emulation::game_controls_set(
+                            &services.store,
+                            &services.bus,
+                            game_id,
+                            controls,
+                        )
+                        .await
+                    })
+                    .await
+                })
+            }),
+            cheats: Rc::new(|game_id| {
+                Box::pin(async move {
+                    let Some(services) = crate::shell::services() else {
+                        return Ok(None);
+                    };
+                    change(async move {
+                        caskade_app::commands::emulation::game_cheats_get(&services.store, &game_id)
+                            .await
+                    })
+                    .await
+                })
+            }),
+            import_cheats: Rc::new(|game_id, path| {
+                Box::pin(async move {
+                    let services = require_services()?;
+                    change(async move {
+                        caskade_app::commands::emulation::game_cheats_import(
+                            &services.store,
+                            &services.bus,
+                            game_id,
+                            path,
+                        )
+                        .await
+                    })
+                    .await
+                })
+            }),
+            set_cheats: Rc::new(|game_id, cheats| {
+                Box::pin(async move {
+                    let services = require_services()?;
+                    change(async move {
+                        caskade_app::commands::emulation::game_cheats_set(
+                            &services.store,
+                            &services.bus,
+                            game_id,
+                            cheats,
+                        )
+                        .await
+                    })
+                    .await
+                })
+            }),
+            remap: Rc::new(|scope_key| {
+                Box::pin(async move {
+                    let Some(services) = crate::shell::services() else {
+                        return Ok(None);
+                    };
+                    change(async move {
+                        caskade_app::commands::emulation::controller_remap_get(
+                            &services.store,
+                            &scope_key,
+                        )
+                        .await
+                    })
+                    .await
+                })
+            }),
+            set_remap: Rc::new(|remap| {
+                Box::pin(async move {
+                    let services = require_services()?;
+                    change(async move {
+                        caskade_app::commands::emulation::controller_remap_set(
+                            &services.store,
+                            remap,
+                        )
+                        .await
+                    })
+                    .await
+                })
+            }),
+            reset_remap: Rc::new(|scope_key| {
+                Box::pin(async move {
+                    let services = require_services()?;
+                    change(async move {
+                        caskade_app::commands::emulation::controller_remap_reset(
+                            &services.store,
+                            &scope_key,
+                        )
+                        .await
                     })
                     .await
                 })

@@ -31,7 +31,8 @@ use async_trait::async_trait;
 use caskade_sync::control::{
     CompanionCommand, CompanionEvent, CompanionGame, CompanionGameStatus, InstanceState,
     MAX_COMMAND_BYTES, MAX_GAMES_PAGE, PowerAction as WirePowerAction,
-    PowerCapabilities as WirePowerCapabilities, is_valid_pad_action, normalize_route, result_code,
+    PowerCapabilities as WirePowerCapabilities, SecondScreenControls, SecondScreenManual,
+    SecondScreenState, is_valid_pad_action, normalize_route, result_code,
 };
 use caskade_sync::{Session, Sessions};
 
@@ -107,6 +108,25 @@ pub trait CompanionStreaming: Send + Sync {
     async fn pair(&self, code: &str) -> Result<(), StreamPairRefusal>;
 }
 
+pub use caskade_sync::control::{SecondScreenAchievement, SecondScreenAchievements};
+
+/// Optional enrichment supplied by the application layer (controls, active
+/// cheats, achievements, attached manuals) for the companion second screen (#226).
+#[derive(Debug, Clone, Default)]
+pub struct SecondScreenExtras {
+    pub controls: Option<SecondScreenControls>,
+    pub active_cheats: Vec<String>,
+    pub achievements: Option<SecondScreenAchievements>,
+    pub manuals: Vec<SecondScreenManual>,
+}
+
+/// Supplies live second-screen enrichment for a running game from subsystems
+/// above `caskade-core` (e.g. achievements, plugin manuals).
+#[async_trait]
+pub trait CompanionSecondScreen: Send + Sync {
+    async fn extras(&self, game_id: &str, entry_id: Option<&str>) -> SecondScreenExtras;
+}
+
 type ActionHandler = Arc<dyn Fn(ControlAction) + Send + Sync>;
 type ConsoleReader = Arc<dyn Fn() -> bool + Send + Sync>;
 type InstallHandler = Arc<dyn Fn(String) -> InstallFuture + Send + Sync>;
@@ -130,6 +150,7 @@ struct Inner {
     console_state: OnceLock<ConsoleReader>,
     install: OnceLock<InstallHandler>,
     streaming: OnceLock<Arc<dyn CompanionStreaming>>,
+    second_screen: OnceLock<Arc<dyn CompanionSecondScreen>>,
 }
 
 impl CompanionControl {
@@ -156,6 +177,7 @@ impl CompanionControl {
                 console_state: OnceLock::new(),
                 install: OnceLock::new(),
                 streaming: OnceLock::new(),
+                second_screen: OnceLock::new(),
             }),
         };
         devices.set_control_handler(Arc::new(Serve(Arc::downgrade(&service.inner))));
@@ -197,6 +219,12 @@ impl CompanionControl {
     /// this device's streaming host; without it, games carry no stream app.
     pub fn set_streaming(&self, streaming: Arc<dyn CompanionStreaming>) {
         let _ = self.inner.streaming.set(streaming);
+    }
+
+    /// Supplies live second-screen extras (controls, cheats, achievements,
+    /// manuals) while a game runs on this host (#226).
+    pub fn set_second_screen(&self, provider: Arc<dyn CompanionSecondScreen>) {
+        let _ = self.inner.second_screen.set(provider);
     }
 
     /// The streaming host's id while it hosts and answers.
@@ -353,19 +381,108 @@ impl CompanionControl {
                     Some(sessions.remove(0))
                 }
             });
-        let (running_game_id, running_game_title, running_session_id) = match running {
+        let (running_game_id, running_game_title, running_session_id, second_screen) = match running
+        {
             Some(ticket) => {
-                let title = self
+                let details = self
                     .inner
                     .store
                     .get_game(&ticket.game_id)
                     .await
                     .ok()
+                    .flatten();
+                let title = details.as_ref().map(|d| d.game.title.clone());
+                let platform = details
+                    .as_ref()
+                    .and_then(|d| d.game.platforms.first().cloned());
+                let started_at_ms = self
+                    .inner
+                    .store
+                    .get_session(&ticket.session_id)
+                    .await
+                    .ok()
                     .flatten()
-                    .map(|details| details.game.title);
-                (Some(ticket.game_id), title, Some(ticket.session_id))
+                    .map(|session| session.started_at_ms);
+                let notes = match self.inner.accounts.active_id() {
+                    Some(account_id) => self
+                        .inner
+                        .store
+                        .get_game_note(&account_id, &ticket.game_id)
+                        .await
+                        .ok()
+                        .flatten()
+                        .map(|note| note.body)
+                        .unwrap_or_default(),
+                    None => String::new(),
+                };
+                let extras = match self.inner.second_screen.get() {
+                    Some(provider) => {
+                        provider
+                            .extras(&ticket.game_id, Some(&ticket.entry_id))
+                            .await
+                    }
+                    None => SecondScreenExtras::default(),
+                };
+                let controls = match extras.controls {
+                    Some(c) => Some(c),
+                    None => self
+                        .inner
+                        .store
+                        .get_game_controls(&ticket.game_id)
+                        .await
+                        .ok()
+                        .flatten()
+                        .map(|c| caskade_sync::control::SecondScreenControls {
+                            layout: Some(c.layout.as_str().to_owned()),
+                            buttons: c
+                                .buttons
+                                .into_iter()
+                                .map(|b| caskade_sync::control::SecondScreenButton {
+                                    button: b.button,
+                                    label: b.label,
+                                })
+                                .collect(),
+                            combos: c
+                                .combos
+                                .into_iter()
+                                .map(|combo| caskade_sync::control::SecondScreenCombo {
+                                    sequence: combo.sequence,
+                                    description: combo.description,
+                                })
+                                .collect(),
+                        }),
+                };
+                let active_cheats = if !extras.active_cheats.is_empty() {
+                    extras.active_cheats
+                } else {
+                    self.inner
+                        .store
+                        .get_game_cheats(&ticket.game_id)
+                        .await
+                        .ok()
+                        .flatten()
+                        .map(|c| c.enabled_names())
+                        .unwrap_or_default()
+                };
+                let ss = SecondScreenState {
+                    game_id: ticket.game_id.clone(),
+                    title: title.clone().unwrap_or_else(|| ticket.game_id.clone()),
+                    platform,
+                    started_at_ms,
+                    notes,
+                    controls,
+                    active_cheats,
+                    achievements: extras.achievements,
+                    manuals: extras.manuals,
+                };
+                (
+                    Some(ticket.game_id),
+                    title,
+                    Some(ticket.session_id),
+                    Some(Box::new(ss)),
+                )
             }
-            None => (None, None, None),
+            None => (None, None, None, None),
         };
         let wol_macs = tokio::task::spawn_blocking(crate::remote_play::local_macs)
             .await
@@ -387,6 +504,7 @@ impl CompanionControl {
             can_request_install,
             stream_host_id,
             can_pair_stream,
+            second_screen,
         }
     }
 
@@ -622,6 +740,53 @@ impl CompanionControl {
             }
             CompanionCommand::RequestInstall { url } => self.request_install(url).await,
             CompanionCommand::PairStream { code } => self.pair_stream(code).await,
+            CompanionCommand::UpdateGameNotes { game_id, notes } => {
+                if !self.remote_allowed().await {
+                    return CompanionEvent::refused(
+                        result_code::DISABLED,
+                        crate::tr!("this device doesn't take remote control requests"),
+                    );
+                }
+                let Some(account_id) = self.inner.accounts.active_id() else {
+                    return CompanionEvent::refused(
+                        result_code::FORBIDDEN,
+                        crate::tr!("no account is signed in on this device"),
+                    );
+                };
+                let local_id = match self.inner.store.get_game(&game_id).await {
+                    Ok(Some(_)) => Some(game_id),
+                    _ => self
+                        .inner
+                        .store
+                        .sync_mapped_game(peer, &game_id)
+                        .await
+                        .ok()
+                        .flatten(),
+                };
+                let Some(local_id) = local_id else {
+                    return CompanionEvent::refused(
+                        result_code::INVALID_NOTES,
+                        crate::tr!("that game isn't in this device's library"),
+                    );
+                };
+                match self
+                    .inner
+                    .store
+                    .set_game_note(&account_id, &local_id, &notes)
+                    .await
+                {
+                    Ok(_) => {
+                        self.inner
+                            .bus
+                            .emit(BusEvent::LibraryGameUpdated { game_id: local_id });
+                        CompanionEvent::done()
+                    }
+                    Err(crate::Error::Invalid(reason)) => {
+                        CompanionEvent::refused(result_code::INVALID_NOTES, reason)
+                    }
+                    Err(_) => CompanionEvent::failed(crate::tr!("couldn't save notes")),
+                }
+            }
         }
     }
 
@@ -659,7 +824,24 @@ impl CompanionControl {
                         BusEvent::GameStarted(_)
                         | BusEvent::GameExited(_)
                         | BusEvent::AccountChanged { .. }
+                        | BusEvent::AchievementsChanged { .. }
                     ) => CompanionEvent::State(self.snapshot_state().await),
+                    Ok(BusEvent::LibraryGameUpdated { game_id }) => {
+                        let running_match = self
+                            .inner
+                            .launch
+                            .running_sessions()
+                            .await
+                            .ok()
+                            .is_some_and(|sessions| {
+                                sessions.iter().any(|s| s.game_id == game_id)
+                            });
+                        if running_match {
+                            CompanionEvent::State(self.snapshot_state().await)
+                        } else {
+                            continue;
+                        }
+                    }
                     Ok(BusEvent::SettingsChanged { namespace, .. })
                         if matches!(
                             namespace.as_str(),
@@ -1402,6 +1584,88 @@ mod tests {
             vec!["1234".to_owned(), "0000".to_owned(), "12a4".to_owned()],
             "refused requests never reach the host"
         );
+
+        session.end().await;
+        host.devices.shutdown().await;
+        phone.devices.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn update_game_notes_persists_per_account_and_honours_gating() {
+        let host = start_node("Host").await;
+        let phone = start_node("Phone").await;
+        let host_id = pair(&host, &phone).await;
+
+        let mut game = Game::new("Chrono Trigger");
+        game.id = "g-notes".into();
+        host.store.upsert_game(&game).await.unwrap();
+
+        let mut session = phone
+            .devices
+            .connect(&host_id, Purpose::Control)
+            .await
+            .unwrap();
+        // Consume initial state snapshot.
+        let _: CompanionEvent = session.reader().read(MAX_EVENT_BYTES).await.unwrap();
+
+        // Update notes succeeds for active account.
+        session
+            .writer()
+            .write(&CompanionCommand::UpdateGameNotes {
+                game_id: "g-notes".into(),
+                notes: "Password: LARA".into(),
+            })
+            .await
+            .unwrap();
+        let reply: CompanionEvent = session.reader().read(MAX_EVENT_BYTES).await.unwrap();
+        assert_eq!(reply, CompanionEvent::done());
+
+        let admin = host.accounts.active_id().unwrap();
+        let saved = host
+            .store
+            .get_game_note(&admin, "g-notes")
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(saved.body, "Password: LARA");
+
+        // Unknown game returns invalidNotes refusal.
+        session
+            .writer()
+            .write(&CompanionCommand::UpdateGameNotes {
+                game_id: "does-not-exist".into(),
+                notes: "hello".into(),
+            })
+            .await
+            .unwrap();
+        let reply: CompanionEvent = session.reader().read(MAX_EVENT_BYTES).await.unwrap();
+        match reply {
+            CompanionEvent::CommandResult {
+                ok: false,
+                code: Some(code),
+                ..
+            } => assert_eq!(code, result_code::INVALID_NOTES),
+            other => panic!("expected invalidNotes refusal, got {other:?}"),
+        }
+
+        // Signed-out host refuses with forbidden.
+        host.accounts.sign_out();
+        let reply = result_of(
+            &mut session,
+            CompanionCommand::UpdateGameNotes {
+                game_id: "g-notes".into(),
+                notes: "blocked".into(),
+            },
+        )
+        .await;
+        match reply {
+            CompanionEvent::CommandResult {
+                ok: false,
+                code: Some(code),
+                ..
+            } => assert_eq!(code, result_code::FORBIDDEN),
+            other => panic!("expected forbidden refusal, got {other:?}"),
+        }
 
         session.end().await;
         host.devices.shutdown().await;

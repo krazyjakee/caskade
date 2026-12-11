@@ -582,11 +582,9 @@ fn the_search_suggests_games_and_opens_the_library_on_the_text() {
     let _one = caskade_core::lock(&ONE);
     let _runtime = caskade_app::runtime::handle().enter();
     let mut window = Window::open();
-    // Ctrl K focuses it from anywhere.
-    let root = window.get("data-cs", "app-shell");
-    window.focus(root);
-    window.key_with(Key::Character("k".into()), Modifiers::CONTROL);
+    // Focus the topbar search combobox directly (Ctrl+K now opens the command palette, #220).
     let input = window.get("role", "combobox");
+    window.focus(input);
     assert_eq!(window.focused(), Some(input));
     window.type_text("fixture");
     window.settle_until("suggestions", |window| {
@@ -872,4 +870,21 @@ fn console_mode_button_lives_in_topbar_actions_not_window_controls() {
         assert!(window.find_in(controls, "data-part", "maximize").is_some());
         assert!(window.find_in(controls, "data-part", "close").is_some());
     }
+}
+
+#[test]
+fn command_palette_opens_on_ctrl_k_and_closes_on_escape() {
+    let _one = caskade_core::lock(&ONE);
+    let _runtime = caskade_app::runtime::handle().enter();
+    let mut window = Window::open();
+    let root = window.get("data-cs", "app-shell");
+    window.focus(root);
+    window.key_with(Key::Character("k".into()), Modifiers::CONTROL);
+    window.settle_until("command palette opens", |w| {
+        w.find("data-cs", "command-palette").is_some()
+    });
+    window.key(Key::Named(NamedKey::Escape));
+    window.settle_until("command palette closes", |w| {
+        w.find("data-cs", "command-palette").is_none()
+    });
 }

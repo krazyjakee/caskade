@@ -26,7 +26,8 @@ use dioxus_native::prelude::dioxus_core::spawn_forever;
 use dioxus_native::prelude::*;
 use serde_json::Value;
 
-use crate::data::{change, use_plugin_contributions, use_plugin_ui};
+pub(crate) use crate::data::use_plugin_ui;
+use crate::data::{change, use_plugin_contributions};
 use crate::router::{Route, RouteLink};
 use crate::ui::{Button, Svg, Tab, Tabs, icons, use_toasts};
 use tree::{Act, PluginTree};
@@ -132,6 +133,7 @@ pub fn run_action(
             mode: mode(),
             game_id,
             game_title: None,
+            game_ids: Vec::new(),
             state: Value::Null,
         };
         let done: Result<_, ErrorReport> = change(async move {
@@ -176,6 +178,58 @@ fn notice_text(contribution: &Contribution, notice: &str) -> String {
         plugin = contribution.plugin_name.clone(),
         message = notice.to_owned()
     )
+}
+
+/// Runs a `library.selection.actions` entry (#232) with the currently selected
+/// `game_ids`, showing any notice as a toast.
+pub fn run_selection_action(
+    handle: PluginUi,
+    contribution: Contribution,
+    game_ids: Vec<String>,
+    toasts: crate::ui::Toasts,
+) {
+    let name = title(&contribution);
+    spawn_forever(async move {
+        let context = Context {
+            mode: mode(),
+            game_id: game_ids.first().cloned(),
+            game_title: None,
+            game_ids,
+            state: Value::Null,
+        };
+        let done: Result<_, ErrorReport> = change(async move {
+            handle
+                .act(
+                    &contribution.plugin,
+                    &contribution.slot,
+                    &contribution.id,
+                    "run",
+                    Value::Null,
+                    context,
+                )
+                .await
+                .map(|outcome| (contribution, outcome))
+        })
+        .await;
+        match done {
+            Ok((contribution, outcome)) => {
+                if let Some(notice) = outcome.notice {
+                    toasts.show(notice_text(&contribution, &notice), false, None);
+                }
+            }
+            Err(error) => {
+                toasts.show(
+                    t!(
+                        "{action} failed: {error}",
+                        action = name,
+                        error = error.summary
+                    ),
+                    true,
+                    None,
+                );
+            }
+        }
+    });
 }
 
 /// A game's plugin actions, for its menu: `plugin:<plugin>/<id>` items.
@@ -226,6 +280,7 @@ fn DrawnOne(contribution: Contribution, game_id: Option<String>) -> Element {
                 mode: mode(),
                 game_id: game_id.clone(),
                 game_title: None,
+                game_ids: Vec::new(),
                 state: state(),
             };
             change(async move {
@@ -251,6 +306,7 @@ fn DrawnOne(contribution: Contribution, game_id: Option<String>) -> Element {
                 mode: mode(),
                 game_id: game_id.clone(),
                 game_title: None,
+                game_ids: Vec::new(),
                 state: state.peek().clone(),
             };
             busy.set(true);

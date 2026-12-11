@@ -1,0 +1,38 @@
+{
+  "$schema": "https://caskade.dev/schemas/plugin.json",
+  "id": "dev.caskade.retro-deploy",
+  "name": "Retro hardware deploy",
+  "version": "0.1.0",
+  "api": "^0.2",
+  "description": "Deploy compatible ROMs and metadata to MiSTer FPGA, Batocera, ES-DE, RetroPie, and SD cards.",
+  "author": "Caskade",
+  "backend": "dist/backend.wasm",
+  "permissions": {
+    "library": "read"
+  },
+  "activation": ["onView:deploy", "onRequest"],
+  "contributes": {
+    "views": [
+      { "id": "deploy", "title": "Retro deploy", "modes": ["desktop", "console"] }
+    ],
+    "slots": [
+      { "slot": "game.actions", "id": "deploy-game", "title": "Stage for retro device" }
+    ],
+    "settings": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string",
+          "title": "Target device",
+          "enum": ["mister", "batocera", "esde", "retropie", "sdcard"],
+          "default": "batocera"
+        },
+        "targetPath": {
+          "type": "string",
+          "title": "Target folder or mount path",
+          "default": ""
+        }
+      }
+    }
+  }
+}

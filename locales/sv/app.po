@@ -691,6 +691,14 @@ msgstr "Prestationer för"
 msgid "Achievements unlocked"
 msgstr "Upplåsta prestationer"
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Action"
+msgstr ""
+
+#: apps/native/src/game/controls.rs
+msgid "Action for {button}…"
+msgstr ""
+
 #: apps/native/src/game/editor/mod.rs
 msgid "Actions"
 msgstr "Åtgärder"
@@ -704,6 +712,7 @@ msgstr "Åtgärder"
 msgid "Actions for {title}"
 msgstr "Åtgärder för {title}"
 
+#: apps/native/src/frame/command_palette.rs
 #: apps/native/src/frame/notifications.rs
 #: apps/native/src/game/back.rs
 msgid "Activity"
@@ -786,6 +795,10 @@ msgstr "Lägg till argument"
 msgid "Add built-in profile"
 msgstr "Lägg till inbyggd profil"
 
+#: apps/native/src/game/controls.rs
+msgid "Add combo"
+msgstr ""
+
 #: apps/native/src/settings/emulation/emulators/profiles.rs
 msgid "Add custom profile"
 msgstr "Lägg till anpassad profil"
@@ -841,6 +854,10 @@ msgstr "Lägg till installation"
 #: apps/native/src/settings/storage.rs
 msgid "Add location"
 msgstr "Lägg till plats"
+
+#: apps/native/src/game/notes.rs
+msgid "Add notes"
+msgstr ""
 
 #: apps/native/src/game/editor/actions.rs
 msgid "Add play action"
@@ -1012,6 +1029,10 @@ msgstr "Alla spel"
 #: apps/native/src/accounts/picker.rs
 msgid "All accounts"
 msgstr "Alla konton"
+
+#: apps/native/src/library/random_picker.rs
+msgid "All games"
+msgstr ""
 
 #: apps/native/src/library/collection_dialog.rs
 msgctxt "library filter"
@@ -1308,6 +1329,10 @@ msgstr "Frågar efter en emulator vid start"
 msgctxt "streaming device"
 msgid "Asleep: it wakes when you stream"
 msgstr "Sover: den vaknar när du streamar"
+
+#: apps/native/src/game/controls.rs
+msgid "Assign your physical RetroPad buttons for this game. Written as a per-game RetroArch remap."
+msgstr ""
 
 #. A game release's region
 #: apps/native/src/store/releases.rs
@@ -2030,6 +2055,14 @@ msgstr "Ändringar här når dina andra enheter."
 msgid "Changes made on any device reach the others when they next connect. Where two devices changed the same thing, the later change wins. This device only keeps a kind out of sync here: this device neither sends its changes nor takes the others'."
 msgstr "Ändringar som görs på en enhet når de andra nästa gång de ansluter. Där två enheter har ändrat samma sak vinner den senare ändringen. Bara den här enheten håller en kategori utanför synkningen här: enheten varken skickar sina ändringar eller tar emot de andras."
 
+#: apps/native/src/game/cheats.rs
+msgid "Cheats"
+msgstr ""
+
+#: apps/native/src/game/cheats.rs
+msgid "Cheats are enabled for RetroArch. RetroAchievements hardcore mode will automatically switch to softcore for this session."
+msgstr ""
+
 #. Tests the RomM server
 #: apps/native/src/onboarding/questions.rs
 msgctxt "action"
@@ -2039,6 +2072,10 @@ msgstr "Kontrollera"
 #: apps/native/src/settings/backup.rs
 msgid "Check again"
 msgstr "Kontrollera igen"
+
+#: apps/native/src/settings/storage.rs
+msgid "Check artwork cache"
+msgstr ""
 
 #: apps/native/src/settings/general.rs
 msgid "Check automatically"
@@ -2069,6 +2106,7 @@ msgstr "Sök efter uppdateringar"
 
 #: apps/native/src/game/entry_update.rs
 #: apps/native/src/settings/general.rs
+#: apps/native/src/settings/storage.rs
 msgid "Check now"
 msgstr "Kontrollera nu"
 
@@ -2132,6 +2170,7 @@ msgstr "Kontrollerar vad som skulle ändras…"
 #: apps/native/src/settings/addons.rs
 #: apps/native/src/settings/emulation/setup.rs
 #: apps/native/src/settings/general.rs
+#: apps/native/src/settings/storage.rs
 #: apps/native/src/settings/streaming/hosting.rs
 msgid "Checking…"
 msgstr "Kontrollerar…"
@@ -2153,6 +2192,10 @@ msgstr "Välj Caskade för magnetlänkar och .torrent-filer under Standardappar 
 #: apps/native/src/settings/backup/restore.rs
 msgid "Choose a Caskade backup"
 msgstr "Välj en säkerhetskopia från Caskade"
+
+#: apps/native/src/game/cheats.rs
+msgid "Choose a Libretro cheat file"
+msgstr ""
 
 #: apps/native/src/settings/backup.rs
 msgid "Choose a backup folder"
@@ -2233,6 +2276,10 @@ msgstr "Välj en annan plats…"
 #: apps/native/src/onboarding/questions.rs
 msgid "Choose folder"
 msgstr "Välj mapp"
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Choose folder for Year in play image"
+msgstr ""
 
 #: apps/native/src/library/selection_bar.rs
 msgid "Choose games: click them, Shift+click for a range."
@@ -2315,6 +2362,10 @@ msgstr "Rensa"
 msgid "Clear Cache"
 msgstr "Rensa cache"
 
+#: apps/native/src/library/view.rs
+msgid "Clear all"
+msgstr ""
+
 #: apps/native/src/flows/pairing.rs
 #: apps/native/src/game/editor/mod.rs
 #: apps/native/src/game/launch.rs
@@ -2360,6 +2411,7 @@ msgid "Code shown on {device}"
 msgstr "Koden som visas på {device}"
 
 #: apps/native/src/collections/list.rs
+#: apps/native/src/frame/command_palette.rs
 #: apps/native/src/frame/sidebar.rs
 #: apps/native/src/game/back.rs
 #: apps/native/src/settings/general.rs
@@ -2375,6 +2427,10 @@ msgstr "Samlingar"
 msgid "Collections for {title}"
 msgstr "Samlingar för {title}"
 
+#: apps/native/src/game/controls.rs
+msgid "Combo sequence"
+msgstr ""
+
 #: apps/native/src/settings/appearance/mod.rs
 msgctxt "density"
 msgid "Comfortable"
@@ -2388,6 +2444,10 @@ msgstr "Kommaseparerade, utan punkter. <none> matchar en fil utan filändelse."
 #: apps/native/src/settings/emulation/fields.rs
 msgid "Command line"
 msgstr "Kommandorad"
+
+#: apps/native/src/frame/command_palette.rs
+msgid "Command palette"
+msgstr ""
 
 #: apps/native/src/settings/scripts.rs
 msgid "Commands that run around every game's launch. Emulator profiles and games can add their own; see the order at launch below."
@@ -2426,6 +2486,10 @@ msgstr "Klar"
 #: apps/native/src/activity/labels.rs
 msgid "Completed"
 msgstr "Slutfört"
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Computed locally from your recorded play sessions across paired devices."
+msgstr ""
 
 #: apps/native/src/settings/search/search_index.rs
 msgctxt "settings"
@@ -2571,6 +2635,14 @@ msgstr "Handkontrollsmappningar, kärninställningar och shaderförval, var och 
 #: apps/native/src/console/hint_bar.rs
 msgid "Controls"
 msgstr "Kontroller"
+
+#: apps/native/src/game/controls.rs
+msgid "Controls & mapping"
+msgstr ""
+
+#: apps/native/src/game/controls.rs
+msgid "Controls at a glance"
+msgstr ""
 
 #: apps/native/src/flows/share_game.rs
 #: apps/native/src/settings/about.rs
@@ -2768,6 +2840,10 @@ msgstr "Medverkande"
 msgid "Curated plugins and themes. Each says whether it fits this device."
 msgstr "Utvalda tillägg och teman. Vart och ett anger om det passar den här enheten."
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Current game"
+msgstr ""
+
 #: apps/native/src/game/igdb.rs
 msgid "Current match"
 msgstr "Aktuell matchning"
@@ -2894,6 +2970,7 @@ msgstr "Standardvalen gäller för kompatibla spel som använder Plattformens st
 
 #: apps/native/src/collections/delete.rs
 #: apps/native/src/settings/accounts/mod.rs
+#: apps/native/src/settings/storage.rs
 msgid "Delete"
 msgstr "Radera"
 
@@ -2907,6 +2984,10 @@ msgstr "Radera"
 msgctxt "on-screen keyboard"
 msgid "Delete"
 msgstr "Radera"
+
+#: apps/native/src/settings/storage.rs
+msgid "Delete unused cached media"
+msgstr ""
 
 #: apps/native/src/settings/accounts/mod.rs
 msgid "Delete {name}"
@@ -2925,10 +3006,15 @@ msgstr "Radera ”{0}”?"
 msgid "Delete “{name}”?"
 msgstr "Ta bort ”{name}”?"
 
+#: apps/native/src/settings/storage.rs
+msgid "Deleted cache files can't be undone, though Caskade only removes files no game references."
+msgstr ""
+
 #: apps/native/src/collections/actions.rs
 #: apps/native/src/flows/scripts.rs
 #: apps/native/src/game/editor/actions.rs
 #: apps/native/src/settings/accounts/mod.rs
+#: apps/native/src/settings/storage.rs
 msgid "Delete…"
 msgstr "Radera…"
 
@@ -3096,7 +3182,9 @@ msgstr "Skiva"
 
 #. Drops a RomM server that isn't saved yet
 #. Leave a settings section without saving its changes
+#: apps/native/src/game/controls.rs
 #: apps/native/src/game/editor/mod.rs
+#: apps/native/src/game/notes.rs
 #: apps/native/src/settings/emulation/romm_editor.rs
 #: apps/native/src/settings/unsaved.rs
 msgid "Discard"
@@ -3325,9 +3413,17 @@ msgid_plural "Edit # games"
 msgstr[0] "Redigera # spel"
 msgstr[1] "Redigera # spel"
 
+#: apps/native/src/game/controls.rs
+msgid "Edit controls"
+msgstr ""
+
 #: apps/native/src/game/page.rs
 msgid "Edit details"
 msgstr "Redigera detaljer"
+
+#: apps/native/src/game/notes.rs
+msgid "Edit notes"
+msgstr ""
 
 #: apps/native/src/collections/page.rs
 msgid "Edit rules"
@@ -3367,6 +3463,10 @@ msgstr "Redigera {profile}"
 #: apps/native/src/game/editor/mod.rs
 msgid "Edit {title}"
 msgstr "Redigera {title}"
+
+#: apps/native/src/frame/command_palette.rs
+msgid "Edit {title}…"
+msgstr ""
 
 #: apps/native/src/game/editor/mod.rs
 msgid "Editor sections"
@@ -3711,6 +3811,10 @@ msgctxt "library filter"
 msgid "Favorites"
 msgstr "Favoriter"
 
+#: apps/native/src/library/random_picker.rs
+msgid "Favourites"
+msgstr ""
+
 #: apps/native/src/settings/general.rs
 #: apps/native/src/settings/search/search_index.rs
 msgid "Fetch artwork and game info online"
@@ -3742,6 +3846,10 @@ msgstr "Filer och mappar som den här skannern alltid hoppar över. Om du avmark
 msgid "Files on disk are kept. Add this folder again and Caskade finds them, as new games: what left the library doesn't come back."
 msgstr "Filerna på disken behålls. Lägg till den här mappen igen så hittar Caskade dem, som nya spel: det som lämnade biblioteket kommer inte tillbaka."
 
+#: apps/native/src/settings/storage.rs
+msgid "Files written in the last few minutes are left alone for safety."
+msgstr ""
+
 #: apps/native/src/settings/backup.rs
 msgid "Files your plugins keep."
 msgstr "Filer som dina tillägg sparar."
@@ -3749,6 +3857,10 @@ msgstr "Filer som dina tillägg sparar."
 #: apps/native/src/settings/emulation/scanners/scanner_editor.rs
 msgid "Find ROMs inside zip and 7z files the profile can't open directly."
 msgstr "Hitta ROM-filer i zip- och 7z-filer som profilen inte kan öppna direkt."
+
+#: apps/native/src/settings/storage.rs
+msgid "Find artwork cache files no game references any more and reclaim their space."
+msgstr ""
 
 #: apps/native/src/game/editor/saves.rs
 msgid "Finding save locations…"
@@ -3907,6 +4019,10 @@ msgctxt "theme source"
 msgid "From a plugin"
 msgstr "Från ett tillägg"
 
+#: apps/native/src/game/cheats.rs
+msgid "From file…"
+msgstr ""
+
 #: apps/native/src/plugins/mod.rs
 msgid "From plugins"
 msgstr "Från tillägg"
@@ -3946,6 +4062,10 @@ msgstr "Fullständig utgåva"
 #: apps/native/src/settings/search/search_index.rs
 msgid "Full scan on startup"
 msgstr "Fullständig genomsökning vid start"
+
+#: apps/native/src/game/controls.rs
+msgid "Full screen"
+msgstr ""
 
 #: apps/native/src/onboarding/questions.rs
 msgid "Full screen, made for a controller and a TV."
@@ -4045,6 +4165,7 @@ msgid "Game updates, which has its own reset, settings on other pages and whethe
 msgstr "Speluppdateringar, som har en egen återställning, inställningar på andra sidor och om första konfigurationen är klar förblir som de är."
 
 #. ROM scanners table column
+#: apps/native/src/frame/command_palette.rs
 #: apps/native/src/settings/emulation/scanners.rs
 msgid "Games"
 msgstr "Spel"
@@ -4124,6 +4245,10 @@ msgstr "Spel på den här datorn"
 #: apps/native/src/flows/storage.rs
 msgid "Games owned by other launchers stay in their launcher locations."
 msgstr "Spel som tillhör andra startprogram stannar där deras startprogram har dem."
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Games played"
+msgstr ""
 
 #: apps/native/src/settings/accounts/editor.rs
 msgid "Games rated above it need an admin's PIN."
@@ -4359,6 +4484,10 @@ msgstr "Hög"
 #: apps/native/src/settings/streaming.rs
 msgid "Higher looks sharper and needs a faster network."
 msgstr "Högre ser skarpare ut och kräver ett snabbare nätverk."
+
+#: apps/native/src/frame/command_palette.rs
+msgid "Home"
+msgstr ""
 
 #. The sidebar link to the home view
 #: apps/native/src/frame/sidebar.rs
@@ -5309,6 +5438,7 @@ msgctxt "on-screen keyboard"
 msgid "Letters"
 msgstr "Bokstäver"
 
+#: apps/native/src/frame/command_palette.rs
 #: apps/native/src/frame/sidebar.rs
 #: apps/native/src/game/back.rs
 #: apps/native/src/library/view.rs
@@ -5388,6 +5518,10 @@ msgstr "Live: uppdateras varje sekund, graferna visar de senaste {span}."
 #: apps/native/src/settings/statistics.rs
 msgid "Live: updates every {interval}, graphs show the last {span}."
 msgstr "Live: uppdateras var {interval}, graferna visar de senaste {span}."
+
+#: apps/native/src/game/cheats.rs
+msgid "Load a Libretro .cht file to toggle cheats before launching in RetroArch."
+msgstr ""
 
 #: apps/native/src/store/view.rs
 msgid "Load more"
@@ -5695,6 +5829,10 @@ msgstr "Manuella"
 msgid "Manual list or smart filter"
 msgstr "Manuell lista eller smart filter"
 
+#: apps/native/src/game/controls.rs
+msgid "Map buttons"
+msgstr ""
+
 #: apps/native/src/frame/notifications.rs
 msgid "Mark all read"
 msgstr "Markera alla som lästa"
@@ -5859,6 +5997,10 @@ msgstr "Saknas: {path}"
 msgid "Modes"
 msgstr "Lägen"
 
+#: apps/native/src/game/related.rs
+msgid "More like this"
+msgstr ""
+
 #: apps/native/src/game/editor/saves.rs
 msgid "More than one manifest game matches: {titles}. Enter the right one's name below."
 msgstr "Fler än ett spel i manifestet matchar: {titles}. Ange det rätta namnet nedan."
@@ -5866,6 +6008,10 @@ msgstr "Fler än ett spel i manifestet matchar: {titles}. Ange det rätta namnet
 #: apps/native/src/settings/appearance/mod.rs
 msgid "More themes in the plugin and theme catalogue"
 msgstr "Fler teman i katalogen med plugins och teman"
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Most played"
+msgstr ""
 
 #: apps/native/src/store/view.rs
 msgid "Most rated"
@@ -5983,6 +6129,10 @@ msgctxt "script"
 msgid "Name"
 msgstr "Namn"
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Navigate"
+msgstr ""
+
 #: apps/native/src/onboarding/device.rs
 msgid "Nearby"
 msgstr "I närheten"
@@ -6030,6 +6180,7 @@ msgid "Never"
 msgstr "Aldrig"
 
 #. A game's last play, before any
+#: apps/native/src/library/random_picker.rs
 #: crates/caskade-ui-i18n/src/format.rs
 msgid "Never played"
 msgstr "Aldrig spelat"
@@ -6232,6 +6383,10 @@ msgstr "Inga spel matchar de här filtren."
 msgid "No games match these rules yet. They'll show up here as your library changes."
 msgstr "Inga spel matchar de här reglerna än. De dyker upp här när ditt bibliotek ändras."
 
+#: apps/native/src/library/random_picker.rs
+msgid "No games match this choice. Try a wider scope."
+msgstr ""
+
 #: apps/native/src/library/view.rs
 msgid "No games match your search in this filter."
 msgstr "Inga spel matchar din sökning i det här filtret."
@@ -6274,6 +6429,10 @@ msgstr "Ingen matchning hittades"
 msgid "No matches. Search the library for “{query}”"
 msgstr "Inga träffar. Sök i biblioteket efter ”{query}”"
 
+#: apps/native/src/frame/command_palette.rs
+msgid "No matching commands or games."
+msgstr ""
+
 #: apps/native/src/settings/emulation/detection.rs
 msgid "No matching emulators found. Try a portable emulator folder."
 msgstr "Inga matchande emulatorer hittades. Prova en mapp med en portabel emulator."
@@ -6289,6 +6448,10 @@ msgstr "Inga nya framsteg har rapporterats på {seconds} sekunder. En skanning e
 #: apps/native/src/frame/notifications.rs
 msgid "No notifications yet. New games, failed jobs and updates show here."
 msgstr "Inga aviseringar än. Nya spel, misslyckade jobb och uppdateringar visas här."
+
+#: apps/native/src/game/notes.rs
+msgid "No personal notes yet. Notes follow your account across paired devices and show on the companion second screen."
+msgstr ""
 
 #: apps/native/src/game_menu/menu.rs
 msgid "No playtime is counted"
@@ -6313,6 +6476,10 @@ msgstr "Ingen avläsning den här gången."
 #: apps/native/src/store/view.rs
 msgid "No recent releases here."
 msgstr "Inga nya utgåvor här."
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "No recorded play sessions yet. Play games from Caskade to build your annual recap."
+msgstr ""
 
 #: apps/native/src/game/ports.rs
 msgid "No release for this system"
@@ -6365,6 +6532,10 @@ msgstr "Inga teman hittades. Sök efter teman igen letar efter dem på nytt."
 #: apps/native/src/frame/notifications.rs
 msgid "No unread notifications."
 msgstr "Inga olästa aviseringar."
+
+#: apps/native/src/settings/storage.rs
+msgid "No unused cached media found."
+msgstr ""
 
 #: apps/native/src/store/view.rs
 msgid "No upcoming releases here."
@@ -6749,6 +6920,10 @@ msgstr "Äldre"
 msgid "Older ones are removed only after a new one has been checked. Backups you make yourself, and other files, are never removed."
 msgstr "Äldre tas bort först när en ny har kontrollerats. Säkerhetskopior du gör själv, och andra filer, tas aldrig bort."
 
+#: apps/native/src/settings/year_in_play.rs
+msgid "Oldest game played"
+msgstr ""
+
 #: apps/native/src/settings/plugins.rs
 msgctxt "plugin status"
 msgid "On"
@@ -6761,6 +6936,10 @@ msgstr "Vid varje uppdatering"
 #: apps/native/src/onboarding/device.rs
 msgid "On the other device, open Settings → Devices and copy a pairing link, then paste it here."
 msgstr "Öppna Inställningar → Enheter på den andra enheten, kopiera en parkopplingslänk och klistra in den här."
+
+#: apps/native/src/home/mod.rs
+msgid "On this day"
+msgstr ""
 
 #: apps/native/src/settings/devices/this_device.rs
 msgid "On this network at {addresses}."
@@ -6871,6 +7050,10 @@ msgstr "Öppna spel"
 msgid "Open game details"
 msgstr "Öppna speldetaljer"
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Open game details editor"
+msgstr ""
+
 #: apps/native/src/store/game.rs
 msgid "Open in library"
 msgstr "Öppna i biblioteket"
@@ -6898,6 +7081,10 @@ msgstr "Öppna loggmappen"
 #: apps/native/src/onboarding/setup.rs
 msgid "Open my library"
 msgstr "Öppna mitt bibliotek"
+
+#: apps/native/src/library/random_picker.rs
+msgid "Open page"
+msgstr ""
 
 #: apps/native/src/frame/notifications.rs
 msgid "Open settings"
@@ -7183,14 +7370,34 @@ msgstr "Personer"
 msgid "Permissions"
 msgstr "Behörigheter"
 
+#: apps/native/src/game/notes.rs
+msgid "Personal notes"
+msgstr ""
+
 #: crates/caskade-ui-i18n/src/format.rs
 msgctxt "byte unit"
 msgid "PiB"
 msgstr "PiB"
 
+#: apps/native/src/library/view.rs
+msgid "Pick a game"
+msgstr ""
+
+#: apps/native/src/library/random_picker.rs
+msgid "Pick again"
+msgstr ""
+
+#: apps/native/src/library/random_picker.rs
+msgid "Pick from"
+msgstr ""
+
 #: apps/native/src/settings/emulation/romm_editor.rs
 msgid "Pick up new and changed ROMs when Caskade opens."
 msgstr "Hämta nya och ändrade ROM:ar när Caskade öppnas."
+
+#: apps/native/src/library/random_picker.rs
+msgid "Picking a game…"
+msgstr ""
 
 #: apps/native/src/collections/actions.rs
 msgid "Pin to the top"
@@ -7284,6 +7491,7 @@ msgstr "Plattformar: {platforms}"
 #. Button: starts the game
 #: apps/native/src/game/page.rs
 #: apps/native/src/home/mod.rs
+#: apps/native/src/library/random_picker.rs
 msgid "Play"
 msgstr "Spela"
 
@@ -7378,11 +7586,19 @@ msgstr "Spela med {name}"
 msgid "Play {name}"
 msgstr "Spela {name}"
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Play {title}"
+msgstr ""
+
 #. Games that have been played
 #: apps/native/src/library/collection_dialog.rs
 msgctxt "library filter"
 msgid "Played"
 msgstr "Spelade"
+
+#: apps/native/src/library/random_picker.rs
+msgid "Played {time}"
+msgstr ""
 
 #: apps/native/src/onboarding/account.rs
 msgctxt "account name"
@@ -7930,6 +8146,10 @@ msgstr "Anslut igen"
 msgid "Reconnect the drive or network share."
 msgstr "Anslut hårddisken eller nätverksresursen igen."
 
+#: apps/native/src/game/controls.rs
+msgid "Record what each button does or customise this game's RetroPad mapping."
+msgstr ""
+
 #: apps/native/src/settings/appearance/accent.rs
 msgctxt "accent colour"
 msgid "Red"
@@ -8127,6 +8347,7 @@ msgstr "Flyttbar"
 #. Removes a RomM server
 #. Confirms removing a ROM scanner
 #: apps/native/src/activity/card.rs
+#: apps/native/src/game/cheats.rs
 #: apps/native/src/library/bulk_edit.rs
 #: apps/native/src/settings/discovery.rs
 #: apps/native/src/settings/emulation/emulators.rs
@@ -8249,6 +8470,10 @@ msgstr "Ta bort {title}?"
 #: apps/native/src/library/bulk_edit.rs
 msgid "Remove {value}"
 msgstr "Ta bort {value}"
+
+#: apps/native/src/settings/storage.rs
+msgid "Removed {count} unused items, freeing {size}."
+msgstr ""
 
 #. Asks before removing a RomM server
 #. Remove the ROM scanner
@@ -8687,6 +8912,10 @@ msgstr "Samma åtkomst som appen"
 msgid "Same on your other devices"
 msgstr "Samma på dina andra enheter"
 
+#: apps/native/src/game/related.rs
+msgid "Same series"
+msgstr ""
+
 #: apps/native/src/settings/emulation/fields.rs
 msgid "Sample ROM: {0}"
 msgstr "Exempel-ROM: {0}"
@@ -8720,6 +8949,10 @@ msgstr "Spara som samling"
 msgid "Save changes"
 msgstr "Spara ändringar"
 
+#: apps/native/src/game/controls.rs
+msgid "Save controls"
+msgstr ""
+
 #: apps/native/src/settings/emulation/emulators/emulator_editor.rs
 msgid "Save emulator"
 msgstr "Spara emulator"
@@ -8727,6 +8960,10 @@ msgstr "Spara emulator"
 #: apps/native/src/settings/about.rs
 msgid "Save file and registry locations come from the Ludusavi manifest, an MIT-licensed project."
 msgstr "Platser för sparfiler och register kommer från Ludusavi-manifestet, ett MIT-licensierat projekt."
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Save image…"
+msgstr ""
 
 #: apps/native/src/settings/storage.rs
 msgid "Save location"
@@ -8757,6 +8994,14 @@ msgstr "Lista över sparplatser"
 #: apps/native/src/game/editor/saves.rs
 msgid "Save locations saved."
 msgstr "Sparplatserna sparades."
+
+#: apps/native/src/game/controls.rs
+msgid "Save mapping"
+msgstr ""
+
+#: apps/native/src/game/notes.rs
+msgid "Save notes"
+msgstr ""
 
 #: apps/native/src/settings/emulation/emulators/profile_editor.rs
 msgid "Save profile"
@@ -8793,6 +9038,10 @@ msgstr "Sparade skanningar som gör ROM-mappar till spel. Spel med flera skivor 
 #: apps/native/src/settings/devices/this_device.rs
 msgid "Saved when you leave the field or press Enter."
 msgstr "Sparas när du lämnar fältet eller trycker på Enter."
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Saved your {year} summary card."
+msgstr ""
 
 #: apps/native/src/settings/devices/this_device.rs
 msgid "Saved."
@@ -8846,6 +9095,7 @@ msgstr "Sparar dina val innan biblioteket öppnas…"
 #: apps/native/src/game/editor/actions.rs
 #: apps/native/src/game/editor/mod.rs
 #: apps/native/src/game/editor/saves.rs
+#: apps/native/src/game/notes.rs
 #: apps/native/src/library/bulk_edit.rs
 #: apps/native/src/library/collection_dialog.rs
 #: apps/native/src/settings/accounts/editor.rs
@@ -9020,6 +9270,10 @@ msgstr "Sök bland alla spel…"
 msgid "Search games"
 msgstr "Sök spel"
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Search games, views, settings, or actions"
+msgstr ""
+
 #: apps/native/src/settings/discovery.rs
 msgid "Search only the custom paths listed below."
 msgstr "Sök bara i de anpassade sökvägarna nedan."
@@ -9174,6 +9428,10 @@ msgstr "Servrar och vad de importerar. Varje enhet loggar in med sitt eget löse
 msgid "Session history"
 msgstr "Sessionshistorik"
 
+#: apps/native/src/settings/year_in_play.rs
+msgid "Sessions"
+msgstr ""
+
 #: apps/native/src/library/bulk_edit.rs
 msgid "Set"
 msgstr "Ange"
@@ -9241,6 +9499,7 @@ msgstr "Konfigurerar…"
 msgid "Setting up… The first time takes a few minutes."
 msgstr "Konfigurerar… Första gången tar några minuter."
 
+#: apps/native/src/frame/command_palette.rs
 #: apps/native/src/frame/sidebar.rs
 #: apps/native/src/settings/mod.rs
 msgid "Settings"
@@ -9270,6 +9529,10 @@ msgstr "Inställningsavsnitt"
 #: apps/native/src/settings/accounts/editor.rs
 msgid "Settings sections it can change"
 msgstr "Inställningsavsnitt det kan ändra"
+
+#: apps/native/src/frame/command_palette.rs
+msgid "Settings → {tab}"
+msgstr ""
 
 #: apps/native/src/settings/general.rs
 msgctxt "settings section"
@@ -9732,6 +9995,10 @@ msgstr "Starta i"
 msgid "Start minimized"
 msgstr "Starta minimerad"
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Start this game"
+msgstr ""
+
 #: apps/native/src/game_menu/play.rs
 msgctxt "launch choice"
 msgid "Start with"
@@ -9944,6 +10211,7 @@ msgstr "Lagringsplatser som inte hittades här: {0}. De visas som frånkopplade 
 msgid "Storage service is unavailable"
 msgstr "Lagringstjänsten är inte tillgänglig"
 
+#: apps/native/src/frame/command_palette.rs
 #: apps/native/src/frame/sidebar.rs
 #: apps/native/src/game/back.rs
 #: apps/native/src/store/view.rs
@@ -10015,6 +10283,14 @@ msgstr "Byt konto"
 #: apps/native/src/onboarding/questions.rs
 msgid "Switch any time with the button at the top, or View on a controller."
 msgstr "Byt när som helst med knappen högst upp, eller View på en handkontroll."
+
+#: apps/native/src/frame/command_palette.rs
+msgid "Switch to console mode"
+msgstr ""
+
+#: apps/native/src/frame/command_palette.rs
+msgid "Switch to desktop mode"
+msgstr ""
 
 #: apps/native/src/input/keyboard.rs
 msgctxt "on-screen keyboard"
@@ -10647,6 +10923,10 @@ msgstr "Det tar en stund på samma nätverk, med eller utan internet."
 msgid "This torrent holds more than one game or installer. Choose the one to download and install."
 msgstr "Den här torrenten innehåller mer än ett spel eller installationsprogram. Välj det som ska laddas ner och installeras."
 
+#: apps/native/src/library/random_picker.rs
+msgid "This view"
+msgstr ""
+
 #: apps/native/src/frame/error.rs
 msgid "This view couldn't be shown"
 msgstr "Den här vyn kunde inte visas"
@@ -10731,6 +11011,10 @@ msgctxt "memory"
 msgid "Total"
 msgstr "Totalt"
 
+#: apps/native/src/settings/year_in_play.rs
+msgid "Total playtime"
+msgstr ""
+
 #: apps/native/src/settings/statistics/cards.rs
 msgid "Totals add up physical interfaces only, so traffic through a VPN, a container or loopback isn't counted twice. — means no rate yet."
 msgstr "Summorna räknar bara fysiska gränssnitt, så trafik via ett VPN, en container eller loopback räknas inte två gånger. — betyder att det inte finns någon hastighet än."
@@ -10790,6 +11074,10 @@ msgctxt "on-screen keyboard"
 msgid "Type"
 msgstr "Skriv"
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Type a game, setting, or command…"
+msgstr ""
+
 #: apps/native/src/settings/emulation/scanners/exclusions.rs
 msgid "Type a path to skip that folder or file. Start with > to skip a name wherever it turns up: >*.txt skips every text file."
 msgstr "Skriv en sökväg för att hoppa över mappen eller filen. Börja med > för att hoppa över ett namn var det än dyker upp: >*.txt hoppar över alla textfiler."
@@ -10801,6 +11089,10 @@ msgstr "USB, flyttbar"
 #: apps/native/src/settings/accounts/editor.rs
 msgid "Under an age limit, games without a rating need an admin's PIN too."
 msgstr "Med en åldersgräns behöver även spel utan klassificering en administratörs PIN."
+
+#: apps/native/src/library/view.rs
+msgid "Understood as: {summary}"
+msgstr ""
 
 #: apps/native/src/game_menu/dialogs.rs
 #: apps/native/src/settings/addons/addon_details.rs
@@ -10944,6 +11236,10 @@ msgstr "Avmarkera det som inte är spel, rätta titlar, plattformar och regioner
 msgid "Until I stop sharing"
 msgstr "Tills jag slutar dela"
 
+#: apps/native/src/settings/storage.rs
+msgid "Unused cached media"
+msgstr ""
+
 #: apps/native/src/flows/folder_browser.rs
 msgid "Up one folder"
 msgstr "Upp en mapp"
@@ -11074,6 +11370,10 @@ msgstr "Använd"
 #: apps/native/src/settings/streaming/hosting.rs
 msgid "Use it"
 msgstr "Använd den"
+
+#: apps/native/src/game/controls.rs
+msgid "Use system defaults"
+msgstr ""
 
 #: apps/native/src/game/editor/details.rs
 msgid "Use theirs"
@@ -11215,6 +11515,10 @@ msgstr "Video {number}"
 #: apps/native/src/game/media.rs
 msgid "Videos"
 msgstr "Videor"
+
+#: apps/native/src/frame/command_palette.rs
+msgid "View"
+msgstr ""
 
 #: apps/native/src/home/mod.rs
 #: apps/native/src/store/view.rs
@@ -11388,6 +11692,7 @@ msgstr "Vad som händer när Caskade öppnas."
 msgid "What it can do"
 msgstr "Vad kontot kan göra"
 
+#: apps/native/src/game/controls.rs
 #: apps/native/src/game/editor/action_form.rs
 msgid "What it does"
 msgstr "Vad den gör"
@@ -11407,6 +11712,10 @@ msgstr "Vad skanningar letar efter, deras mappar och ignorerade resultat."
 #: apps/native/src/onboarding/questions.rs
 msgid "What should Caskade look for?"
 msgstr "Vad ska Caskade leta efter?"
+
+#: apps/native/src/library/random_picker.rs
+msgid "What should I play?"
+msgstr ""
 
 #: apps/native/src/settings/devices/sync_choices.rs
 msgid "What syncs"
@@ -11628,6 +11937,10 @@ msgstr "Fungerar till {until}"
 msgid "Worldwide"
 msgstr "Hela världen"
 
+#: apps/native/src/game/controls.rs
+msgid "Write controls"
+msgstr ""
+
 #: apps/native/src/settings/backup.rs
 msgid "Writing the backup…"
 msgstr "Skriver säkerhetskopian…"
@@ -11654,6 +11967,10 @@ msgstr "ÅÅÅÅ-MM-DD"
 #: apps/native/src/library/bulk_edit.rs
 msgid "YYYY-MM-DD, or empty for none"
 msgstr "ÅÅÅÅ-MM-DD, eller tomt för inget"
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Year"
+msgstr ""
 
 #: apps/native/src/settings/emulation/setup.rs
 msgid "You have games for these, but nothing to play them with. Caskade can download, install and set up an emulator for each in one click."
@@ -11774,6 +12091,10 @@ msgstr "Dina regler går före temat och alla komponenter. Styla via kontraktet:
 #: apps/native/src/game/editor/mod.rs
 msgid "Your unsaved changes to {title} will be lost."
 msgstr "Dina osparade ändringar i {title} går förlorade."
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Your year in play"
+msgstr ""
 
 #: apps/native/src/game/editor/details.rs
 msgid "Yours"
@@ -11954,6 +12275,14 @@ msgstr "nedladdningar från webbsidor"
 #: apps/native/src/settings/search/search_index.rs
 msgid "drives, disks, folders"
 msgstr "hårddiskar, diskar, mappar"
+
+#: apps/native/src/game/controls.rs
+msgid "e.g. Hold Y + B"
+msgstr ""
+
+#: apps/native/src/game/controls.rs
+msgid "e.g. Running jump"
+msgstr ""
 
 #: apps/native/src/settings/plugins.rs
 msgctxt "plugin event"
@@ -12605,9 +12934,17 @@ msgstr "{count} konfigurerade"
 msgid "{count} in hardcore"
 msgstr "{count} i hardcore"
 
+#: apps/native/src/settings/storage.rs
+msgid "{count} unused cached items ({size})."
+msgstr ""
+
 #: apps/native/src/settings/devices/sync_choices.rs
 msgid "{count} versions"
 msgstr "{count} versioner"
+
+#: apps/native/src/game/related.rs
+msgid "{decade}s"
+msgstr ""
 
 #. The running task, then how many wait after it
 #: apps/native/src/frame/status_bar.rs
@@ -13215,6 +13552,14 @@ msgstr "{what} kunde inte läsas in"
 #: apps/native/src/settings/state.rs
 msgid "{what}: your change didn't save"
 msgstr "{what}: din ändring sparades inte"
+
+#: apps/native/src/home/mod.rs
+msgid "{year}"
+msgstr ""
+
+#: apps/native/src/home/mod.rs
+msgid "{year} · {years} years ago"
+msgstr ""
 
 #. A version, e.g. v1.2
 #: apps/native/src/game/entry_update.rs

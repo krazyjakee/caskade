@@ -19,6 +19,10 @@ pub const ANATOMY: &[Entry] = &[
     PLAYING_ELSEWHERE,
     SAVE_CONFLICT,
     SAVE_ARRIVING,
+    GAME_NOTES,
+    RELATED_GAMES,
+    GAME_CONTROLS,
+    GAME_CHEATS,
 ];
 
 pub const SCREENSHOT_VIEWER: Entry = Entry {
@@ -479,5 +483,84 @@ pub const SAVE_ARRIVING: Entry = Entry {
         "WaitForSave (apps/native/src/game/launch.rs)",
         Source::App,
         "Shown at Play while another device's newer save is on its way (#100): the device it comes from, then Cancel or Skip.",
+    )
+};
+
+pub const GAME_NOTES: Entry = Entry {
+    parts: &[
+        ("edit", "Opens the inline notes editor (a `button`)."),
+        ("editor", "The notes editor panel."),
+        ("discard", "Closes the editor without saving (a `button`)."),
+        ("save", "Saves the active account's notes (a `button`)."),
+        ("body", "The saved notes text."),
+        ("empty", "Prompt shown before any notes are saved."),
+    ],
+    contains: &["button"],
+    ..Entry::new(
+        "game-notes",
+        "NotesPanel (apps/native/src/game/notes.rs)",
+        Source::App,
+        "Personal per-account, per-game notes on the game page (#225), synced across devices and shown on the companion second screen.",
+    )
+};
+
+pub const RELATED_GAMES: Entry = Entry {
+    parts: &[
+        ("row", "Horizontal shelf of related games."),
+        ("item", "One related game card with its match reason."),
+        ("card-title", "Title of the related game."),
+        ("reason", "Short explanation of why the game matched."),
+    ],
+    contains: &["game-art"],
+    ..Entry::new(
+        "related-games",
+        "RelatedGamesShelf (apps/native/src/game/related.rs)",
+        Source::App,
+        "Offline 'More like this' shelf on the game page (#222).",
+    )
+};
+
+pub const GAME_CONTROLS: Entry = Entry {
+    parts: &[
+        (
+            "fullscreen",
+            "Opens the full-screen controls card (a `button`).",
+        ),
+        ("edit", "Opens the controls editor (a `button`)."),
+        ("remap", "Opens the per-game button mapper (a `button`)."),
+        ("editor", "Inline controls-at-a-glance editor."),
+        ("remap-editor", "Per-game RetroPad mapping editor."),
+        ("summary", "Saved controls diagram and combos."),
+        ("diagram", "Controller button layout grid."),
+        ("button-cell", "One button tile on the controller diagram."),
+        ("empty", "Prompt when no controls or remaps are saved."),
+    ],
+    contains: &["button", "text-field", "select"],
+    ..Entry::new(
+        "game-controls",
+        "ControlsPanel (apps/native/src/game/controls.rs)",
+        Source::App,
+        "Controls at a glance (#215) and per-game visual controller mapping (#214).",
+    )
+};
+
+pub const GAME_CHEATS: Entry = Entry {
+    parts: &[
+        ("import", "Loads a Libretro .cht file (a `button`)."),
+        ("clear", "Removes cheats for this game (a `button`)."),
+        (
+            "softcore-notice",
+            "Notice explaining automatic RetroAchievements softcore fallback.",
+        ),
+        ("list", "List of cheats with toggle switches."),
+        ("item", "One cheat entry."),
+        ("empty", "Prompt before any cheat file is loaded."),
+    ],
+    contains: &["button", "switch"],
+    ..Entry::new(
+        "game-cheats",
+        "CheatsPanel (apps/native/src/game/cheats.rs)",
+        Source::App,
+        "Libretro .cht cheats panel on the game page (#216).",
     )
 };

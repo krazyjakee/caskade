@@ -1,0 +1,22 @@
+{
+  "$schema": "https://caskade.dev/schemas/plugin.json",
+  "id": "dev.caskade.compare-games",
+  "name": "Compare games",
+  "version": "0.1.0",
+  "api": "^0.2",
+  "description": "Compare 2 to 6 selected games side by side: platforms, release dates, genres, and playtime.",
+  "author": "Caskade",
+  "backend": "dist/backend.wasm",
+  "permissions": {
+    "library": "read"
+  },
+  "activation": ["onView:compare", "onRequest"],
+  "contributes": {
+    "views": [
+      { "id": "compare", "title": "Compare games", "modes": ["desktop", "console"] }
+    ],
+    "slots": [
+      { "slot": "library.selection.actions", "id": "compare", "title": "Compare" }
+    ]
+  }
+}

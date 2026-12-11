@@ -1,9 +1,12 @@
 //! Settings → Emulators (#116): emulators, profiles and platform settings
 //! over `caskade_core::emulation::EmulationService`.
+use caskade_core::bus::{Bus, Event};
+use caskade_core::db::LibraryStore;
 use caskade_core::emulation::{
-    ArgsOverride, ArgvPreview, DetectImport, DetectJob, EmulationCatalog, EmulationOverview,
-    EmulationService, Emulator, EmulatorTarget, EmulatorView, GameEmulation, PlatformSettings,
-    PlatformView, ProfileDraft,
+    ArgsOverride, ArgvPreview, ControllerRemap, DatVerificationReport, DetectImport, DetectJob,
+    EmulationCatalog, EmulationOverview, EmulationService, Emulator, EmulatorTarget, EmulatorView,
+    GameCheats, GameControls, GameEmulation, PlatformSettings, PlatformView, ProfileDraft,
+    parse_cht, verify_platform_with_dat,
 };
 
 use crate::error::{CommandError, conflict, refused, report};
@@ -142,6 +145,135 @@ pub async fn emulation_game_set(
         .set_game(entry_id, target, args)
         .await
         .map_err(report)
+}
+
+/// Per-game Controls at a glance (#215).
+pub async fn game_controls_get(
+    store: &LibraryStore,
+    game_id: &str,
+) -> Result<Option<GameControls>, CommandError> {
+    store.get_game_controls(game_id).await.map_err(report)
+}
+
+/// Saves or clears per-game Controls at a glance (#215).
+pub async fn game_controls_set(
+    store: &LibraryStore,
+    bus: &Bus,
+    game_id: String,
+    controls: GameControls,
+) -> Result<Option<GameControls>, CommandError> {
+    crate::permissions::enforce("game_controls_set", serde_json::Value::default)?;
+    let saved = store
+        .set_game_controls(&game_id, &controls)
+        .await
+        .map_err(report)?;
+    bus.emit(Event::LibraryGameUpdated { game_id });
+    Ok(saved)
+}
+
+/// Per-game Libretro cheats (#216).
+pub async fn game_cheats_get(
+    store: &LibraryStore,
+    game_id: &str,
+) -> Result<Option<GameCheats>, CommandError> {
+    store.get_game_cheats(game_id).await.map_err(report)
+}
+
+/// Imports a Libretro `.cht` file for `game_id` (#216).
+pub async fn game_cheats_import(
+    store: &LibraryStore,
+    bus: &Bus,
+    game_id: String,
+    path: std::path::PathBuf,
+) -> Result<GameCheats, CommandError> {
+    crate::permissions::enforce("game_cheats_import", serde_json::Value::default)?;
+    let text = std::fs::read_to_string(&path).map_err(|e| CommandError::from_error(&e))?;
+    let cheats = parse_cht(&text);
+    let source_name = path.file_name().and_then(|s| s.to_str()).map(str::to_owned);
+    let set = GameCheats {
+        source_name,
+        cheats,
+    };
+    store
+        .set_game_cheats(&game_id, &set)
+        .await
+        .map_err(report)?;
+    bus.emit(Event::LibraryGameUpdated { game_id });
+    Ok(set)
+}
+
+/// Saves toggled cheat states or clears cheats for `game_id` (#216).
+pub async fn game_cheats_set(
+    store: &LibraryStore,
+    bus: &Bus,
+    game_id: String,
+    cheats: GameCheats,
+) -> Result<Option<GameCheats>, CommandError> {
+    crate::permissions::enforce("game_cheats_set", serde_json::Value::default)?;
+    let saved = store
+        .set_game_cheats(&game_id, &cheats)
+        .await
+        .map_err(report)?;
+    bus.emit(Event::LibraryGameUpdated { game_id });
+    Ok(saved)
+}
+
+/// Reads a per-system or per-game controller remap (#214).
+pub async fn controller_remap_get(
+    store: &LibraryStore,
+    scope_key: &str,
+) -> Result<Option<ControllerRemap>, CommandError> {
+    store.get_controller_remap(scope_key).await.map_err(report)
+}
+
+/// Saves a per-system or per-game controller remap (#214).
+pub async fn controller_remap_set(
+    store: &LibraryStore,
+    remap: ControllerRemap,
+) -> Result<Option<ControllerRemap>, CommandError> {
+    crate::permissions::enforce("controller_remap_set", serde_json::Value::default)?;
+    store.set_controller_remap(&remap).await.map_err(report)
+}
+
+/// Resets a stored per-system or per-game controller remap (#214).
+pub async fn controller_remap_reset(
+    store: &LibraryStore,
+    scope_key: &str,
+) -> Result<(), CommandError> {
+    crate::permissions::enforce("controller_remap_reset", serde_json::Value::default)?;
+    store
+        .delete_controller_remap(scope_key)
+        .await
+        .map_err(report)
+}
+
+/// Runs read-only offline DAT verification for `platform_id` against `dat_path` (#218).
+pub async fn emulation_dat_verify(
+    store: &LibraryStore,
+    platform_id: String,
+    dat_path: std::path::PathBuf,
+    rom_paths: Vec<std::path::PathBuf>,
+) -> Result<DatVerificationReport, CommandError> {
+    crate::permissions::enforce("emulation_dat_verify", serde_json::Value::default)?;
+    let pid = platform_id.clone();
+    let report_res = tokio::task::spawn_blocking(move || {
+        verify_platform_with_dat(&pid, &dat_path, &rom_paths, None)
+    })
+    .await
+    .map_err(|e| report(caskade_core::Error::Invalid(e.to_string())))?
+    .map_err(report)?;
+    store
+        .save_dat_verification(&report_res)
+        .await
+        .map_err(report)?;
+    Ok(report_res)
+}
+
+/// Lists stored offline DAT verification reports (#218).
+pub async fn emulation_dat_list(
+    store: &LibraryStore,
+) -> Result<Vec<DatVerificationReport>, CommandError> {
+    store.list_dat_verifications().await.map_err(report)
 }
 
 #[cfg(test)]

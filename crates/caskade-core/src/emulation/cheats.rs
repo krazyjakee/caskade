@@ -1,0 +1,212 @@
+//! Libretro `.cht` cheats parsing, persistence, and RetroArch launch override
+//! generation (#216), including automatic RetroAchievements hardcore -> softcore
+//! downgrade whenever cheats are active for a launch.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use crate::Result;
+
+/// One cheat entry inside a Libretro `.cht` file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CheatEntry {
+    pub index: u32,
+    pub description: String,
+    pub code: String,
+    pub enabled: bool,
+}
+
+/// Portable per-game cheat set stored in SQLite (`game_cheats`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct GameCheats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_name: Option<String>,
+    pub cheats: Vec<CheatEntry>,
+}
+
+impl GameCheats {
+    /// Whether at least one cheat is enabled for this game.
+    pub fn has_enabled(&self) -> bool {
+        self.cheats.iter().any(|c| c.enabled)
+    }
+
+    /// Names of all currently enabled cheats (also sent to the companion second screen).
+    pub fn enabled_names(&self) -> Vec<String> {
+        self.cheats
+            .iter()
+            .filter(|c| c.enabled)
+            .map(|c| c.description.clone())
+            .collect()
+    }
+}
+
+/// Parses a standard Libretro `.cht` file into a list of [`CheatEntry`] items.
+pub fn parse_cht(input: &str) -> Vec<CheatEntry> {
+    let mut descs: BTreeMap<u32, String> = BTreeMap::new();
+    let mut codes: BTreeMap<u32, String> = BTreeMap::new();
+    let mut enabled: BTreeMap<u32, bool> = BTreeMap::new();
+
+    for line in input.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let Some((key, val)) = line.split_once('=') else {
+            continue;
+        };
+        let key = key.trim();
+        let val = unquote(val.trim());
+        let Some(rest) = key.strip_prefix("cheat") else {
+            continue;
+        };
+        let Some((idx_str, field)) = rest.split_once('_') else {
+            continue;
+        };
+        let Ok(idx) = idx_str.parse::<u32>() else {
+            continue;
+        };
+        match field {
+            "desc" => {
+                descs.insert(idx, val);
+            }
+            "code" => {
+                codes.insert(idx, val);
+            }
+            "enable" => {
+                enabled.insert(idx, val.eq_ignore_ascii_case("true") || val == "1");
+            }
+            _ => {}
+        }
+    }
+
+    let mut indices: Vec<u32> = descs.keys().chain(codes.keys()).copied().collect();
+    indices.sort_unstable();
+    indices.dedup();
+
+    indices
+        .into_iter()
+        .map(|idx| CheatEntry {
+            index: idx,
+            description: descs
+                .remove(&idx)
+                .unwrap_or_else(|| format!("Cheat {}", idx + 1)),
+            code: codes.remove(&idx).unwrap_or_default(),
+            enabled: enabled.remove(&idx).unwrap_or(false),
+        })
+        .collect()
+}
+
+/// Serializes `cheats` into Libretro `.cht` format.
+pub fn write_cht(cheats: &[CheatEntry]) -> String {
+    let mut out = format!("cheats = {}\n\n", cheats.len());
+    for (i, cheat) in cheats.iter().enumerate() {
+        let desc = cheat.description.replace('"', "'");
+        let code = cheat.code.replace('"', "'");
+        out.push_str(&format!("cheat{i}_desc = \"{desc}\"\n"));
+        out.push_str(&format!("cheat{i}_code = \"{code}\"\n"));
+        out.push_str(&format!(
+            "cheat{i}_enable = {}\n",
+            if cheat.enabled { "true" } else { "false" }
+        ));
+    }
+    out
+}
+
+/// Writes a per-launch RetroArch `.cht` file and `--appendconfig` `.cfg` file
+/// enabling active cheats and automatically disabling RetroAchievements
+/// hardcore mode (`cheevos_hardcore_mode_enable = "false"`) for that session.
+///
+/// Returns `None` when no cheats are enabled.
+pub fn write_retroarch_cheat_override(
+    runtime_dir: &Path,
+    game_id: &str,
+    cheats: &GameCheats,
+) -> Result<Option<(PathBuf, PathBuf)>> {
+    if !cheats.has_enabled() {
+        return Ok(None);
+    }
+    std::fs::create_dir_all(runtime_dir)?;
+    let safe_id: String = game_id
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let cht_path = runtime_dir.join(format!("{safe_id}.cht"));
+    let cfg_path = runtime_dir.join(format!("{safe_id}.cheats.cfg"));
+    let enabled_only: Vec<CheatEntry> = cheats
+        .cheats
+        .iter()
+        .filter(|c| c.enabled)
+        .cloned()
+        .collect();
+    std::fs::write(&cht_path, write_cht(&enabled_only))?;
+
+    let cfg = format!(
+        "# Generated by Caskade for active cheats (#216)\n\
+         apply_cheats_after_load = \"true\"\n\
+         cheat_database_path = \"{}\"\n\
+         cheevos_hardcore_mode_enable = \"false\"\n",
+        cht_path.display()
+    );
+    std::fs::write(&cfg_path, cfg)?;
+    Ok(Some((cht_path, cfg_path)))
+}
+
+fn unquote(s: &str) -> String {
+    if s.len() >= 2 && s.starts_with('"') && s.ends_with('"') {
+        s[1..s.len() - 1].to_owned()
+    } else {
+        s.to_owned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_writes_and_generates_softcore_retroarch_override() {
+        let raw = r#"
+cheats = 2
+cheat0_desc = "Infinite Lives"
+cheat0_code = "7E0DBE09"
+cheat0_enable = false
+cheat1_desc = "Moon Jump"
+cheat1_code = "7E007D80"
+cheat1_enable = true
+"#;
+        let entries = parse_cht(raw);
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].description, "Infinite Lives");
+        assert!(!entries[0].enabled);
+        assert_eq!(entries[1].description, "Moon Jump");
+        assert!(entries[1].enabled);
+
+        let game_cheats = GameCheats {
+            source_name: Some("Super Mario World.cht".into()),
+            cheats: entries,
+        };
+        assert!(game_cheats.has_enabled());
+        assert_eq!(game_cheats.enabled_names(), vec!["Moon Jump"]);
+
+        let dir = tempfile::tempdir().unwrap();
+        let (cht, cfg) = write_retroarch_cheat_override(dir.path(), "g-smw", &game_cheats)
+            .unwrap()
+            .unwrap();
+        let cfg_text = std::fs::read_to_string(&cfg).unwrap();
+        assert!(cfg_text.contains(r#"cheevos_hardcore_mode_enable = "false""#));
+        assert!(cfg_text.contains(r#"apply_cheats_after_load = "true""#));
+        let cht_text = std::fs::read_to_string(&cht).unwrap();
+        assert!(cht_text.contains("Moon Jump"));
+        assert!(!cht_text.contains("Infinite Lives"));
+    }
+}

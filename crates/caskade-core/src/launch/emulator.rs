@@ -329,6 +329,24 @@ impl EmulatorLaunches {
         let mut command = LaunchCommand::executable(program.clone());
         command.args = prefix;
         command.args.extend(display);
+        // Apply per-game Libretro cheats when launching RetroArch, automatically
+        // switching RetroAchievements from hardcore to softcore for that session (#216).
+        if emulator.definition.as_deref() == Some("retroarch")
+            && let Ok(Some(cheats)) = self.store.get_game_cheats(&entry.game_id).await
+            && cheats.has_enabled()
+        {
+            let cheats_dir = self
+                .service
+                .caskade_dir()
+                .map(|d| d.join("runtime-cheats"))
+                .unwrap_or_else(|| std::env::temp_dir().join("caskade-runtime-cheats"));
+            if let Ok(Some((_, cfg_path))) =
+                emulation::write_retroarch_cheat_override(&cheats_dir, &entry.game_id, &cheats)
+            {
+                command.args.push("--appendconfig".into());
+                command.args.push(cfg_path.display().to_string());
+            }
+        }
         command.args.extend(args);
         command.cwd = working_dir.map(PathBuf::from).or(install_dir);
         command.env = env;

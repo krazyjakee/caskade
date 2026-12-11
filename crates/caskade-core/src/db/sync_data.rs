@@ -266,6 +266,124 @@ async fn write(
             .await?;
             Ok(true)
         }
+        Entity::GameNote => {
+            let [account, game] = parts[..] else {
+                return Ok(true);
+            };
+            if field == EXISTS {
+                if value.is_some() {
+                    if !row_exists(conn, "accounts", account).await?
+                        || !row_exists(conn, "games", game).await?
+                    {
+                        return Ok(false);
+                    }
+                    sqlx::query(
+                        "INSERT OR IGNORE INTO game_notes(account_id,game_id,body,updated_at_ms) VALUES(?,?,'',0)",
+                    )
+                    .bind(account)
+                    .bind(game)
+                    .execute(&mut *conn)
+                    .await?;
+                } else {
+                    sqlx::query("DELETE FROM game_notes WHERE account_id=? AND game_id=?")
+                        .bind(account)
+                        .bind(game)
+                        .execute(&mut *conn)
+                        .await?;
+                }
+                return Ok(true);
+            }
+            if !row_exists(conn, "accounts", account).await?
+                || !row_exists(conn, "games", game).await?
+            {
+                return Ok(false);
+            }
+            match field {
+                "body" => {
+                    let body = value.and_then(|v| v.as_str()).unwrap_or_default();
+                    sqlx::query(
+                        "INSERT INTO game_notes(account_id,game_id,body,updated_at_ms) VALUES(?,?,?,0)
+                         ON CONFLICT(account_id,game_id) DO UPDATE SET body=excluded.body",
+                    )
+                    .bind(account)
+                    .bind(game)
+                    .bind(body)
+                    .execute(&mut *conn)
+                    .await?;
+                }
+                "updatedAtMs" => {
+                    let ts = value.and_then(|v| v.as_i64()).unwrap_or(0);
+                    sqlx::query(
+                        "INSERT INTO game_notes(account_id,game_id,body,updated_at_ms) VALUES(?,?,'',?)
+                         ON CONFLICT(account_id,game_id) DO UPDATE SET updated_at_ms=excluded.updated_at_ms",
+                    )
+                    .bind(account)
+                    .bind(game)
+                    .bind(ts)
+                    .execute(&mut *conn)
+                    .await?;
+                }
+                _ => {}
+            }
+            Ok(true)
+        }
+        Entity::GameControls | Entity::GameCheats => {
+            let table = if entity == Entity::GameControls {
+                "game_controls"
+            } else {
+                "game_cheats"
+            };
+            if field == EXISTS {
+                if value.is_some() {
+                    if !row_exists(conn, "games", target).await? {
+                        return Ok(false);
+                    }
+                    let sql = format!(
+                        "INSERT OR IGNORE INTO {table}(game_id,record_json,updated_at_ms) VALUES(?,'{{}}',0)"
+                    );
+                    sqlx::query(sqlx::AssertSqlSafe(sql))
+                        .bind(target)
+                        .execute(&mut *conn)
+                        .await?;
+                } else {
+                    let sql = format!("DELETE FROM {table} WHERE game_id=?");
+                    sqlx::query(sqlx::AssertSqlSafe(sql))
+                        .bind(target)
+                        .execute(&mut *conn)
+                        .await?;
+                }
+                return Ok(true);
+            }
+            if !row_exists(conn, "games", target).await? {
+                return Ok(false);
+            }
+            if field == "record"
+                && let Some(val) = value
+            {
+                let json = serde_json::to_string(&val)?;
+                let sql = format!(
+                    "INSERT INTO {table}(game_id,record_json,updated_at_ms) VALUES(?,?,0)
+                     ON CONFLICT(game_id) DO UPDATE SET record_json=excluded.record_json"
+                );
+                sqlx::query(sqlx::AssertSqlSafe(sql))
+                    .bind(target)
+                    .bind(&json)
+                    .execute(&mut *conn)
+                    .await?;
+            } else if field == "updatedAtMs" {
+                let ts = value.and_then(|v| v.as_i64()).unwrap_or(0);
+                let sql = format!(
+                    "INSERT INTO {table}(game_id,record_json,updated_at_ms) VALUES(?,'{{}}',?)
+                     ON CONFLICT(game_id) DO UPDATE SET updated_at_ms=excluded.updated_at_ms"
+                );
+                sqlx::query(sqlx::AssertSqlSafe(sql))
+                    .bind(target)
+                    .bind(ts)
+                    .execute(&mut *conn)
+                    .await?;
+            }
+            Ok(true)
+        }
     }
 }
 

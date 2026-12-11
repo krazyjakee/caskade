@@ -6,6 +6,8 @@
 mod achievements;
 mod anatomy;
 mod back;
+mod cheats;
+mod controls;
 pub mod data;
 pub mod editor;
 mod elsewhere;
@@ -14,10 +16,12 @@ mod entry_update;
 mod igdb;
 pub mod launch;
 mod media;
+mod notes;
 mod page;
 mod play_choice;
 mod ports;
 pub mod present;
+mod related;
 mod saves;
 
 pub use anatomy::ANATOMY;

@@ -1,7 +1,13 @@
 //! Storage locations. The source layer owns manifest adoption (#54).
 use caskade_core::{
     accounts::{AccountService, Permission},
+    artwork::{
+        DEFAULT_MIN_AGE_SECS, OrphanCleanupOutcome, OrphanMediaReport, delete_orphan_artwork,
+        scan_orphan_artwork,
+    },
+    db::LibraryStore,
     install::{InstallService, JobSnapshot},
+    paths::AppPaths,
     storage::{CancellationToken, RootSummary, StorageService},
 };
 use caskade_sources::storage::StorageSource;
@@ -96,6 +102,34 @@ pub async fn storage_move_and_remove(
         .move_location(id, target_id, storage.clone())
         .await
         .map_err(report)
+}
+
+/// Scans the artwork cache for unreferenced media directories (#219).
+pub async fn orphan_media_scan(
+    store: &LibraryStore,
+    paths: &AppPaths,
+) -> Result<OrphanMediaReport, CommandError> {
+    scan_orphan_artwork(store, &paths.cache.join("artwork"), DEFAULT_MIN_AGE_SECS)
+        .await
+        .map_err(report)
+}
+
+/// Deletes confirmed orphan artwork directories after re-checking DB references
+/// and the recency safety guard (#219).
+pub async fn orphan_media_delete(
+    store: &LibraryStore,
+    paths: &AppPaths,
+    hashes: Vec<String>,
+) -> Result<OrphanCleanupOutcome, CommandError> {
+    crate::permissions::enforce("orphan_media_delete", serde_json::Value::default)?;
+    delete_orphan_artwork(
+        store,
+        &paths.cache.join("artwork"),
+        &hashes,
+        DEFAULT_MIN_AGE_SECS,
+    )
+    .await
+    .map_err(report)
 }
 
 #[cfg(test)]

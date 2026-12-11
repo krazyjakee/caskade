@@ -6,6 +6,7 @@
 //! (#106), plugins' links and slots #109.
 
 mod anatomy;
+pub(crate) mod command_palette;
 mod console;
 mod error;
 mod notifications;
@@ -72,7 +73,9 @@ pub fn Frame(
                             crate::flows::paths::PathPickerProvider {
                                 in_app: crate::console::is_console(),
                                 crate::game_menu::GameMenuHost {
-                                    Shell {}
+                                    command_palette::CommandPaletteRoot {
+                                        Shell {}
+                                    }
                                 }
                             }
                         }

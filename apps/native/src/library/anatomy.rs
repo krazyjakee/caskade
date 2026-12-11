@@ -15,6 +15,8 @@ pub const ANATOMY: &[Entry] = &[
     ALPHABET_BAR,
     COLLECTION_DIALOG,
     ADD_WEB_GAME,
+    RANDOM_PICKER,
+    ACTIVE_FILTERS,
 ];
 
 pub const LIBRARY_VIEW: Entry = Entry {
@@ -189,5 +191,46 @@ pub const ADD_WEB_GAME: Entry = Entry {
         "AddWebGame (apps/native/src/library/web.rs)",
         Source::App,
         "Add web game in the library's Web tab (#99): the address of the page the game plays on and, where Caskade can keep offline copies, Play offline; with it, Caskade then asks where to keep the copy and opens the guided capture.",
+    )
+};
+
+pub const RANDOM_PICKER: Entry = Entry {
+    parts: &[
+        ("result", "The chosen game card with art and playtime."),
+        (
+            "again",
+            "Picks another game in the same scope (a `button`).",
+        ),
+        ("open", "Opens the chosen game's page (a `button`)."),
+        ("play", "Starts the chosen game (a `button`)."),
+        ("empty", "Shown when no games match the chosen scope."),
+    ],
+    contains: &["segmented", "button"],
+    ..Entry::new(
+        "random-picker",
+        "RandomGameDialog (apps/native/src/library/random_picker.rs)",
+        Source::App,
+        "Library-wide random game picker dialog (#223).",
+    )
+};
+
+pub const ACTIVE_FILTERS: Entry = Entry {
+    parts: &[
+        (
+            "chip",
+            "One active narrowing constraint with a remove button.",
+        ),
+        (
+            "understood",
+            "Phrase-search interpretation chip that applies parsed narrowing.",
+        ),
+        ("clear-all", "Clears all active constraints in one action."),
+    ],
+    contains: &["button"],
+    ..Entry::new(
+        "active-filters",
+        "ActiveFiltersStrip (apps/native/src/library/view.rs)",
+        Source::App,
+        "Dismissible strip of active library filters and lightweight phrase-search suggestions (#221).",
     )
 };

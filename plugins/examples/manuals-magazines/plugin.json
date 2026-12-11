@@ -1,0 +1,22 @@
+{
+  "$schema": "https://caskade.dev/schemas/plugin.json",
+  "id": "dev.caskade.manuals-magazines",
+  "name": "Manuals & magazines",
+  "version": "0.1.0",
+  "api": "^0.2",
+  "description": "Attach PDF game manuals and link retro magazine pages bidirectionally to games in your library.",
+  "author": "Caskade",
+  "backend": "dist/backend.wasm",
+  "permissions": {
+    "library": "read"
+  },
+  "activation": ["onView:magazines", "onRequest"],
+  "contributes": {
+    "views": [
+      { "id": "magazines", "title": "Manuals & magazines", "modes": ["desktop", "console"] }
+    ],
+    "slots": [
+      { "slot": "game.details.tabs", "id": "manuals", "title": "Manuals" }
+    ]
+  }
+}

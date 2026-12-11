@@ -33,6 +33,10 @@ pub const EXCLUDED_TABLES: &[(&str, &str)] = &[
         "paused_jobs",
         "paused installs, whose downloads stay in this machine's storage",
     ),
+    (
+        "dat_verifications",
+        "local DAT file paths and ROM hash checks, rebuilt on this machine",
+    ),
 ];
 
 /// Settings keys (exact, or a prefix ending in `.`) deleted from the

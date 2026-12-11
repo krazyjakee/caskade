@@ -169,16 +169,6 @@ pub fn SearchBox() -> Element {
         },
     );
 
-    // Ctrl K focuses it, its text selected.
-    use_hook(move || {
-        input.on_search_key(move || {
-            if let Some(handle) = field.peek().as_ref() {
-                let mut doc = handle.doc_mut();
-                doc.set_focus_to(handle.node_id());
-            }
-        });
-    });
-
     let mut edit_menu = use_signal(|| None::<crate::ui::Anchor>);
     rsx! {
         div {

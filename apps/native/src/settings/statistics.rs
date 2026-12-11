@@ -215,6 +215,7 @@ pub fn StatisticsSettings() -> Element {
     let current = state.read().clone();
     rsx! {
         StatisticsDashboard { stats: current, now: now() }
+        super::year_in_play::YearInPlaySection {}
     }
 }
 

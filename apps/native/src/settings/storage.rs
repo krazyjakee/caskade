@@ -385,6 +385,149 @@ pub fn StoragePanel(storage: Storage) -> Element {
                 }
                 SettingsFeedback { error: prefs.error(), saving: prefs.saving() }
             }
+            OrphanMediaSection {}
+        }
+    }
+}
+
+/// Checks for unreferenced artwork cache directories and deletes them on confirmation (#219).
+#[component]
+fn OrphanMediaSection() -> Element {
+    let mut scanning = use_signal(|| false);
+    let mut deleting = use_signal(|| false);
+    let mut confirming = use_signal(|| false);
+    let mut report = use_signal(|| None::<caskade_core::artwork::OrphanMediaReport>);
+    let mut notice = use_signal(|| None::<String>);
+    let mut error = use_signal(|| None::<String>);
+
+    let on_scan = move |_| {
+        if scanning() {
+            return;
+        }
+        scanning.set(true);
+        error.set(None);
+        notice.set(None);
+        spawn(async move {
+            let Some(services) = crate::shell::services() else {
+                scanning.set(false);
+                return;
+            };
+            let res = crate::data::change(async move {
+                caskade_app::commands::storage::orphan_media_scan(&services.store, &services.paths)
+                    .await
+            })
+            .await;
+            match res {
+                Ok(found) => {
+                    if found.entries.is_empty() {
+                        notice.set(Some(t!("No unused cached media found.")));
+                    }
+                    report.set(Some(found));
+                }
+                Err(err) => error.set(Some(err.summary)),
+            }
+            scanning.set(false);
+        });
+    };
+
+    let on_delete = move |_| {
+        if deleting() {
+            return;
+        }
+        let hashes: Vec<String> = report()
+            .map(|r| r.entries.into_iter().map(|e| e.hash).collect())
+            .unwrap_or_default();
+        if hashes.is_empty() {
+            confirming.set(false);
+            return;
+        }
+        deleting.set(true);
+        confirming.set(false);
+        error.set(None);
+        spawn(async move {
+            let Some(services) = crate::shell::services() else {
+                deleting.set(false);
+                return;
+            };
+            let res = crate::data::change(async move {
+                caskade_app::commands::storage::orphan_media_delete(
+                    &services.store,
+                    &services.paths,
+                    hashes,
+                )
+                .await
+            })
+            .await;
+            match res {
+                Ok(outcome) => {
+                    notice.set(Some(t!(
+                        "Removed {count} unused items, freeing {size}.",
+                        count = outcome.deleted_count,
+                        size = format::bytes(Some(outcome.freed_bytes))
+                    )));
+                    report.set(None);
+                }
+                Err(err) => error.set(Some(err.summary)),
+            }
+            deleting.set(false);
+        });
+    };
+
+    rsx! {
+        SettingsSection {
+            title: t!("Unused cached media"),
+            description: t!("Find artwork cache files no game references any more and reclaim their space."),
+            SettingRow {
+                label: t!("Check artwork cache"),
+                description: t!("Files written in the last few minutes are left alone for safety."),
+                Button {
+                    "data-spatial": "focusable",
+                    disabled: scanning() || deleting(),
+                    on_press: on_scan,
+                    if scanning() {
+                        {t!("Checking…")}
+                    } else {
+                        {t!("Check now")}
+                    }
+                }
+            }
+            if let Some(found) = report()
+                && !found.entries.is_empty()
+            {
+                div { class: "mt-3 flex flex-wrap items-center justify-between gap-3 rounded-control border border-border bg-surface-base p-3 text-sm",
+                    p { class: "text-fg",
+                        {t!(
+                            "{count} unused cached items ({size}).",
+                            count = found.entries.len(),
+                            size = format::bytes(Some(found.total_bytes))
+                        )}
+                    }
+                    Button {
+                        "data-spatial": "focusable",
+                        variant: ButtonVariant::Danger,
+                        disabled: deleting(),
+                        on_press: move |_| confirming.set(true),
+                        {t!("Delete…")}
+                    }
+                }
+            }
+            if confirming() {
+                ConfirmDialog {
+                    title: t!("Delete unused cached media"),
+                    confirm_label: t!("Delete"),
+                    on_close: move |_| confirming.set(false),
+                    on_confirm: on_delete,
+                    p { class: "text-sm text-fg-muted",
+                        {t!("Deleted cache files can't be undone, though Caskade only removes files no game references.")}
+                    }
+                }
+            }
+            if let Some(msg) = notice() {
+                p { role: "status", class: "mt-2 text-xs text-fg-muted", "{msg}" }
+            }
+            if let Some(msg) = error() {
+                p { role: "alert", class: "mt-2 text-xs text-danger", "{msg}" }
+            }
         }
     }
 }

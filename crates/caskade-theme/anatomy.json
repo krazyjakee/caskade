@@ -578,6 +578,16 @@
       },
       "interaction": []
     },
+    "year-in-play": {
+      "parts": [
+        "export",
+        "empty",
+        "stats",
+        "top-games"
+      ],
+      "states": {},
+      "interaction": []
+    },
     "account-picker": {
       "parts": [
         "titlebar",
@@ -996,6 +1006,16 @@
           "open"
         ]
       },
+      "interaction": []
+    },
+    "command-palette": {
+      "parts": [
+        "input",
+        "list",
+        "item",
+        "empty"
+      ],
+      "states": {},
       "interaction": []
     },
     "manual-game": {
@@ -1458,6 +1478,26 @@
       "states": {},
       "interaction": []
     },
+    "random-picker": {
+      "parts": [
+        "result",
+        "again",
+        "open",
+        "play",
+        "empty"
+      ],
+      "states": {},
+      "interaction": []
+    },
+    "active-filters": {
+      "parts": [
+        "chip",
+        "understood",
+        "clear-all"
+      ],
+      "states": {},
+      "interaction": []
+    },
     "screenshot-viewer": {
       "parts": [
         "title",
@@ -1677,6 +1717,55 @@
     "save-arriving": {
       "parts": [
         "skip"
+      ],
+      "states": {},
+      "interaction": []
+    },
+    "game-notes": {
+      "parts": [
+        "edit",
+        "editor",
+        "discard",
+        "save",
+        "body",
+        "empty"
+      ],
+      "states": {},
+      "interaction": []
+    },
+    "related-games": {
+      "parts": [
+        "row",
+        "item",
+        "card-title",
+        "reason"
+      ],
+      "states": {},
+      "interaction": []
+    },
+    "game-controls": {
+      "parts": [
+        "fullscreen",
+        "edit",
+        "remap",
+        "editor",
+        "remap-editor",
+        "summary",
+        "diagram",
+        "button-cell",
+        "empty"
+      ],
+      "states": {},
+      "interaction": []
+    },
+    "game-cheats": {
+      "parts": [
+        "import",
+        "clear",
+        "softcore-notice",
+        "list",
+        "item",
+        "empty"
       ],
       "states": {},
       "interaction": []

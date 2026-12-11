@@ -1,0 +1,22 @@
+{
+  "$schema": "https://caskade.dev/schemas/plugin.json",
+  "id": "dev.caskade.gaming-journeys",
+  "name": "Gaming Journeys",
+  "version": "0.1.0",
+  "api": "^0.2",
+  "description": "Ordered, annotated game playlists with per-step notes and portable export/import.",
+  "author": "Caskade",
+  "backend": "dist/backend.wasm",
+  "permissions": {
+    "library": "read"
+  },
+  "activation": ["onView:journeys", "onRequest"],
+  "contributes": {
+    "views": [
+      { "id": "journeys", "title": "Gaming Journeys", "modes": ["desktop", "console"] }
+    ],
+    "slots": [
+      { "slot": "game.actions", "id": "add-to-journey", "title": "Add to current journey" }
+    ]
+  }
+}
