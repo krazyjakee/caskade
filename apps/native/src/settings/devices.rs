@@ -40,7 +40,8 @@ mod this_device;
 mod transfers;
 use paired::{LinkBadge, NearbySection, PairedSection};
 use sync_choices::{SavesSection, SyncChoices};
-use this_device::{IdentityNotice, ThisDeviceSection};
+pub(crate) use this_device::IdentityNotice;
+use this_device::ThisDeviceSection;
 use transfers::CopiesAndShares;
 
 /// The app's devices: a test's, else the running app's.
@@ -51,11 +52,11 @@ pub fn use_device_sync() -> Option<DeviceSync> {
 /// What the panel reads: the status (read again on every change to the
 /// devices) and whether this account is an admin.
 #[derive(Clone, Copy, PartialEq)]
-struct Shown {
-    status: Signal<Option<Result<DevicesStatus, ErrorReport>>>,
+pub(crate) struct Shown {
+    pub(crate) status: Signal<Option<Result<DevicesStatus, ErrorReport>>>,
     admin: Signal<bool>,
     /// Bumped to read again now.
-    poke: Signal<u64>,
+    pub(crate) poke: Signal<u64>,
 }
 
 fn use_shown() -> Shown {
@@ -96,8 +97,7 @@ pub fn DevicesSettings() -> Element {
     }
 }
 
-#[component]
-fn DevicesPanel(devices: DeviceSync) -> Element {
+pub(crate) fn use_device_status(devices: &DeviceSync) -> Shown {
     let shown = Shown {
         status: use_signal(|| None),
         admin: use_signal(|| false),
@@ -120,6 +120,9 @@ fn DevicesPanel(devices: DeviceSync) -> Element {
                         let (mut current, mut is_admin) = (shown.status, shown.admin);
                         current.set(Some(status));
                         is_admin.set(admin);
+                    } else if let Err(report) = read {
+                        let mut current = shown.status;
+                        current.set(Some(Err(report)));
                     }
                     if changes.changed().await.is_err() {
                         break;
@@ -138,13 +141,18 @@ fn DevicesPanel(devices: DeviceSync) -> Element {
             }
             let devices = devices.clone();
             spawn(async move {
-                if let Ok(status) = change(async move { Ok(devices.status().await) }).await {
-                    let mut current = shown.status;
-                    current.set(Some(status));
-                }
+                let status = change(async move { devices.status().await }).await;
+                let mut current = shown.status;
+                current.set(Some(status));
             });
         });
     }
+    shown
+}
+
+#[component]
+fn DevicesPanel(devices: DeviceSync) -> Element {
+    let shown = use_device_status(&devices);
     let admin = (shown.admin)();
     let status = (shown.status)();
     let unpaired = matches!(&status, Some(Ok(status)) if status.devices.is_empty());

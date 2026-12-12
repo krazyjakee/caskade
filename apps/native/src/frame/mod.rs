@@ -52,39 +52,32 @@ pub fn Frame(
     rsx! {
         // Console mode or the desktop (#107), decided before anything shows.
         crate::console::ModeRoot {
-        ErrorBoundary { handle_error: error::app_crash,
-            RouterRoot { start,
-                ToastRegion {
-                    // First-run setup before the app (#97).
-                    crate::onboarding::OnboardingGate {
-                    // Nobody signed in: the account picker instead (#106).
-                    crate::accounts::AccountGate {
-                    type_search::TypeSearchRoot {
-                        // Pairing, remote play and stream requests (#108).
-                        crate::flows::Hosts {}
-                        // A followed job's questions (#101).
-                        crate::activity::JobQuestionHost {}
-                        // Install requests waiting for the user (#101).
-                        crate::activity::InstallIngress {}
-                        // What plugins draw (#109), for every slot.
-                        crate::plugins::PluginRoot {
-                            // File and folder pickers: in console mode, the
-                            // in-app browser (#107).
-                            crate::flows::paths::PathPickerProvider {
-                                in_app: crate::console::is_console(),
-                                crate::game_menu::GameMenuHost {
-                                    command_palette::CommandPaletteRoot {
-                                        Shell {}
+            ErrorBoundary { handle_error: error::app_crash,
+                RouterRoot { start,
+                    ToastRegion {
+                        // First-run setup needs the same controller picker as the shell.
+                        crate::flows::paths::PathPickerProvider {
+                            in_app: crate::console::is_console(),
+                            crate::onboarding::OnboardingGate {
+                                crate::accounts::AccountGate {
+                                    type_search::TypeSearchRoot {
+                                        crate::flows::Hosts {}
+                                        crate::activity::JobQuestionHost {}
+                                        crate::activity::InstallIngress {}
+                                        crate::plugins::PluginRoot {
+                                            crate::game_menu::GameMenuHost {
+                                                command_palette::CommandPaletteRoot {
+                                                Shell {}
+                                            }
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                    }
-                    }
                 }
             }
-        }
         }
     }
 }

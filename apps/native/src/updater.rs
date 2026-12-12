@@ -20,6 +20,10 @@ pub(crate) fn unavailable() -> Option<caskade_core::i18n::Message> {
         Some(_) if self_update::public_key().is_none() => Some(caskade_core::msg!(
             "This copy of Caskade can't update itself: download the new version instead."
         )),
+        #[cfg(target_os = "macos")]
+        Some(Bundle::App) if !self_update::can_replace_app() => Some(caskade_core::msg!(
+            "Copy Caskade to a writable Applications folder. If you opened a disk image, eject it. Open the installed copy to update."
+        )),
         Some(_) => None,
         None => Some(caskade_core::msg!(
             "Development builds don't update themselves."
@@ -156,8 +160,8 @@ pub fn watch(settings: SettingsService) {
 }
 
 /// Finds, downloads, verifies and installs the newest release now; its
-/// version, or `None` when there's none newer.
-pub(crate) async fn install_now() -> Result<Option<String>, String> {
+/// bundle type, or `None` when there's none newer.
+pub(crate) async fn install_now() -> Result<Option<Bundle>, String> {
     let bundle = Bundle::of_this_copy()
         .ok_or_else(|| caskade_core::tr!("Development builds don't update themselves."))?;
     let Some(found) = self_update::find(app::ENDPOINT, env!("CARGO_PKG_VERSION"), bundle).await?
@@ -178,7 +182,7 @@ pub(crate) async fn install_now() -> Result<Option<String>, String> {
             caskade_core::tr!("Couldn't install the update: {error}", error = error)
         })?;
     tracing::info!(version = %found.version, "app update installed from the startup dialog");
-    Ok(Some(found.version))
+    Ok(Some(bundle))
 }
 
 /// A test's stand-in for the release feed: a check finds 0.2.0, an install

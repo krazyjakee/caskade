@@ -17,6 +17,8 @@ use std::sync::Mutex;
 pub(crate) struct StoreScript {
     /// Every search's answer; `None` fails it.
     pub(crate) search: Option<IgdbCatalogPage>,
+    /// Hold the next search's answer until a newer query has completed.
+    pub(crate) hold_search: Option<tokio::sync::oneshot::Receiver<()>>,
     /// Pages after the first, by offset.
     pub(crate) more: Vec<(u32, IgdbCatalogPage)>,
     pub(crate) recent: Option<IgdbCatalogPage>,
@@ -64,7 +66,8 @@ fn unreachable() -> ErrorReport {
 pub(crate) fn fake_store_data() -> StoreData {
     StoreData {
         search: Rc::new(|search| {
-            answer(store(|script| {
+            let hold = store(|script| script.hold_search.take());
+            let result = store(|script| {
                 script.searches.push(search.clone());
                 if search.offset > 0 {
                     return script
@@ -75,7 +78,13 @@ pub(crate) fn fake_store_data() -> StoreData {
                         .ok_or_else(unreachable);
                 }
                 script.search.clone().ok_or_else(unreachable)
-            }))
+            });
+            Box::pin(async move {
+                if let Some(hold) = hold {
+                    let _ = hold.await;
+                }
+                result
+            })
         }),
         recent: Rc::new(|releases| {
             answer(store(|script| {

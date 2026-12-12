@@ -30,6 +30,16 @@ pub struct RommChoice {
     pub secret: String,
 }
 
+impl RommChoice {
+    pub fn credential(&self) -> Option<String> {
+        let secret = match self.auth {
+            RommAuth::Password => self.secret.as_str(),
+            RommAuth::Token => self.secret.trim(),
+        };
+        (!secret.is_empty()).then(|| secret.to_owned())
+    }
+}
+
 impl Default for RommChoice {
     fn default() -> Self {
         Self {
@@ -209,6 +219,26 @@ async fn update_section(
     })
 }
 
+/// Read once per visit so later settings notifications cannot undo an edit.
+pub async fn load_choices(settings: Settings) -> Result<Choices, ErrorReport> {
+    change(async move {
+        let discovery = settings.get("core.discovery").await?.value;
+        let metadata = settings.get("core.metadata").await?.value;
+        let play_time = match settings.get("discovery.import").await {
+            Ok(section) => section.value["seedPlaytime"].as_bool().unwrap_or(true),
+            Err(error) if error.code == caskade_core::error::ErrorCode::Unavailable => true,
+            Err(error) => return Err(error),
+        };
+        Ok(Choices {
+            pc_games: discovery["enabled"].as_bool().unwrap_or(true),
+            online: metadata["online"].as_bool().unwrap_or(true),
+            play_time,
+            ..Choices::default()
+        })
+    })
+    .await
+}
+
 /// Saves the choices that are settings. Setup counts as done after this:
 /// the first scan and the online lookups may start.
 pub async fn save_choices(settings: &Settings, choices: &Choices) -> Result<(), ErrorReport> {
@@ -220,12 +250,13 @@ pub async fn save_choices(settings: &Settings, choices: &Choices) -> Result<(), 
     .await?;
     // The play history section belongs to discovery's sources; without it
     // there's nothing to keep.
-    if let Err(error) = update_section(
-        settings,
-        "discovery.import",
-        json!({ "seedPlaytime": choices.play_time }),
-    )
-    .await
+    if choices.pc_games
+        && let Err(error) = update_section(
+            settings,
+            "discovery.import",
+            json!({ "seedPlaytime": choices.play_time }),
+        )
+        .await
         && error.code != caskade_core::error::ErrorCode::Unavailable
     {
         return Err(error);
@@ -369,11 +400,18 @@ pub async fn run_setup(
         if let Some(folder) = &choices.rom_folder {
             match &parts.emulation {
                 Some(emulation) => retro_games(emulation, folder, &tasks, report).await,
-                None => tasks.set(
-                    TaskId::Emulators,
-                    TaskState::Failed,
-                    t!("Emulator detection failed. Retry in Settings → Emulation."),
-                ),
+                None => {
+                    tasks.set(
+                        TaskId::Roms,
+                        TaskState::Skipped,
+                        t!("Set up ROM folders in Settings → Emulation."),
+                    );
+                    tasks.set(
+                        TaskId::Emulators,
+                        TaskState::Failed,
+                        t!("Emulator detection failed. Retry in Settings → Emulation."),
+                    );
+                }
             }
         }
     };
@@ -554,11 +592,11 @@ async fn retro_games(emulation: &Emulation, folder: &str, tasks: &Tasks<'_>, rep
                 },
             );
             sleep(POLL).await;
-            if let Some(next) = emulation.detection()
-                && next.id == job.id
-            {
-                job = next;
-            }
+            job = emulation.detection_by_id(&job.id).ok_or_else(|| {
+                ErrorReport::from(t!(
+                    "Emulator detection failed. Retry in Settings → Emulation."
+                ))
+            })?;
         }
         Ok::<DetectJob, ErrorReport>(job)
     }
@@ -680,7 +718,7 @@ async fn retro_games(emulation: &Emulation, folder: &str, tasks: &Tasks<'_>, rep
 
 /// The server a RomM choice saves: named after its host, with RomM's
 /// defaults (every platform, synced at startup and every 6 hours).
-pub fn romm_server(choice: &RommChoice, taken: &[String]) -> RommServerConfig {
+pub fn romm_server(choice: &RommChoice, existing: &[RommServerConfig]) -> RommServerConfig {
     let trimmed = choice.url.trim();
     let url = if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
         trimmed.to_owned()
@@ -692,14 +730,26 @@ pub fn romm_server(choice: &RommChoice, taken: &[String]) -> RommServerConfig {
         .ok()
         .and_then(|url| url.host_str().map(str::to_owned))
         .unwrap_or_else(|| "RomM".to_owned());
-    let id = crate::settings::romm_server_id(&name, taken);
+    let username = if choice.auth == RommAuth::Password {
+        choice.username.trim().to_owned()
+    } else {
+        String::new()
+    };
+    let endpoint = |address: &str| url::Url::parse(address.trim_end_matches('/')).ok();
+    if let Some(parsed) = endpoint(&url)
+        && let Some(server) = existing.iter().find(|s| {
+            endpoint(&s.url).as_ref() == Some(&parsed)
+                && s.auth == choice.auth
+                && (s.auth == RommAuth::Token || s.username == username)
+        })
+    {
+        return server.clone();
+    }
+    let taken: Vec<_> = existing.iter().map(|s| s.id.clone()).collect();
+    let id = crate::settings::romm_server_id(&name, &taken);
     RommServerConfig {
         auth: choice.auth,
-        username: if choice.auth == RommAuth::Password {
-            choice.username.trim().to_owned()
-        } else {
-            String::new()
-        },
+        username,
         ..RommServerConfig::new(id, name, url)
     }
 }
@@ -720,15 +770,8 @@ async fn romm(parts: &SetupParts, choice: &RommChoice, tasks: &Tasks<'_>, report
         let choice = choice.clone();
         change(async move {
             let overview = romm.overview().await?;
-            let taken: Vec<String> = overview
-                .settings
-                .servers
-                .iter()
-                .map(|server| server.id.clone())
-                .collect();
-            let server = romm_server(&choice, &taken);
-            let secret = choice.secret.trim().to_owned();
-            romm.save_server(server.clone(), (!secret.is_empty()).then_some(secret))
+            let server = romm_server(&choice, &overview.settings.servers);
+            romm.save_server(server.clone(), choice.credential())
                 .await?;
             Ok(server.id)
         })

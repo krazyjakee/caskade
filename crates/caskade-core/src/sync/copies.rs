@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use super::presence::Presence;
 use crate::Result;
-use crate::db::{CopyLocation, LibraryStore, this_os};
+use crate::db::{AnnouncedCopy, CopyLocation, LibraryStore, PeerCopyRecord, this_os};
 use crate::devices::{DeviceKind, DeviceLink, DeviceOs, Devices};
 
 /// Why a copy can't come to this device.
@@ -18,6 +18,33 @@ pub enum CopyBlocked {
     LauncherOnly,
     /// A build for another system (a Linux or macOS build here on Windows).
     OtherSystem,
+}
+
+fn compatibility(copy: &AnnouncedCopy, here: &str) -> (Option<CopyBlocked>, bool) {
+    if !copy.copyable {
+        return (Some(CopyBlocked::LauncherOnly), false);
+    }
+    match copy.os.as_str() {
+        "rom" => (None, false),
+        os if os == here => (None, false),
+        "windows" if here == "linux" => (None, true),
+        _ => (Some(CopyBlocked::OtherSystem), false),
+    }
+}
+fn priority(record: &PeerCopyRecord) -> (bool, bool, &str) {
+    let (blocked, proton) = compatibility(&record.copy, this_os());
+    (blocked.is_some(), proton, &record.entry_id)
+}
+
+/// Use native releases or portable ROMs before Proton and break ties by ID.
+pub fn best_copy(
+    records: impl IntoIterator<Item = PeerCopyRecord>,
+    device: &str,
+) -> Option<PeerCopyRecord> {
+    records
+        .into_iter()
+        .filter(|r| r.device_id == device && !priority(r).0)
+        .min_by(|a, b| priority(a).cmp(&priority(b)))
 }
 
 /// Another device's copy of a game.
@@ -50,7 +77,13 @@ pub async fn peer_copies(
     presence: Option<&Presence>,
     game: &str,
 ) -> Result<Vec<PeerCopy>> {
-    let records = store.sync_peer_copies(game).await?;
+    let mut records = store.sync_peer_copies(game).await?;
+    records.sort_by(|a, b| {
+        a.device_id
+            .cmp(&b.device_id)
+            .then_with(|| priority(a).cmp(&priority(b)))
+    });
+    records.dedup_by(|a, b| a.device_id == b.device_id);
     if records.is_empty() {
         return Ok(Vec::new());
     }
@@ -74,15 +107,7 @@ pub async fn peer_copies(
         .into_iter()
         .filter_map(|record| {
             let device = status.devices.iter().find(|d| d.id == record.device_id)?;
-            let runs_here =
-                record.copy.os == here || (here == "linux" && record.copy.os == "windows");
-            let blocked = if !record.copy.copyable {
-                Some(CopyBlocked::LauncherOnly)
-            } else if !runs_here {
-                Some(CopyBlocked::OtherSystem)
-            } else {
-                None
-            };
+            let (blocked, through_proton) = compatibility(&record.copy, here);
             Some(PeerCopy {
                 device_id: device.id.clone(),
                 device_name: device.name.clone(),
@@ -92,7 +117,7 @@ pub async fn peer_copies(
                 size_bytes: record.copy.size,
                 location: record.copy.location,
                 blocked,
-                through_proton: here == "linux" && record.copy.os == "windows",
+                through_proton,
                 playing: playing
                     .iter()
                     .any(|p| p.device_id == device.id && p.game_id == game),
@@ -107,7 +132,37 @@ pub async fn peer_copies(
         DeviceLink::Offline => 3,
     };
     copies.sort_by(|a, b| (order(a.link), &a.device_name).cmp(&(order(b.link), &b.device_name)));
-    // One row per device: its first copy.
-    copies.dedup_by(|a, b| a.device_id == b.device_id);
     Ok(copies)
+}
+
+#[test]
+fn portable_and_native_releases_take_priority_over_proton_and_launchers() {
+    let record = |id: &str, os: &str, copyable| PeerCopyRecord {
+        device_id: "desk".into(),
+        entry_id: id.into(),
+        copy: AnnouncedCopy {
+            os: os.into(),
+            size: None,
+            release: None,
+            location: CopyLocation::External,
+            copyable,
+        },
+    };
+    let rom = record("d", "rom", true);
+    for system in ["windows", "linux", "mac"] {
+        assert_eq!(compatibility(&rom.copy, system), (None, false));
+    }
+    assert_eq!(
+        compatibility(&record("a", "windows", true).copy, "linux"),
+        (None, true)
+    );
+    assert_eq!(
+        compatibility(&record("a", "mac", true).copy, "windows"),
+        (Some(CopyBlocked::OtherSystem), false)
+    );
+    let blocked = vec![record("a", this_os(), false), record("b", "other", true)];
+    assert!(best_copy(blocked.clone(), "desk").is_none());
+    let mut entries = blocked;
+    entries.extend([rom.clone(), record("e", this_os(), true)]);
+    assert_eq!(best_copy(entries, "desk"), Some(rom));
 }

@@ -144,6 +144,7 @@ fn builtins() -> Vec<MemFiles> {
             "theme.css",
             "backdrop.json",
             "locales/sv.po",
+            "previews/home.webp",
         ),
         // Deep cobalt and white, in the spirit of a console home screen (#125).
         builtin_theme!(

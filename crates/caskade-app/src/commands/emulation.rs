@@ -102,6 +102,11 @@ pub fn emulation_detect_latest(emulation: &EmulationService) -> Option<DetectJob
     emulation.detect_latest()
 }
 
+/// Follow a specific scan even after another caller starts a detection.
+pub fn emulation_detect_get(emulation: &EmulationService, id: &str) -> Option<DetectJob> {
+    emulation.detect_get(id)
+}
+
 /// Cancels a detection.
 pub fn emulation_detect_cancel(
     emulation: &EmulationService,

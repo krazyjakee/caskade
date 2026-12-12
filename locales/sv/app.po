@@ -1447,6 +1447,7 @@ msgstr "BIOS, firmware, standardemulator, konsoler"
 #. The game page's link back to where it was opened from
 #: apps/native/src/game/back.rs
 #: apps/native/src/library/bulk_edit.rs
+#: apps/native/src/onboarding/mod.rs
 msgid "Back"
 msgstr "Tillbaka"
 
@@ -1774,6 +1775,7 @@ msgid "Cancelling"
 msgstr "Avbryter"
 
 #: apps/native/src/flows/storage.rs
+#: apps/native/src/onboarding/questions.rs
 msgid "Cannot run executables here"
 msgstr "Kan inte köra program här"
 
@@ -2166,6 +2168,7 @@ msgid "Checking what would change…"
 msgstr "Kontrollerar vad som skulle ändras…"
 
 #: apps/native/src/game/entry_update.rs
+#: apps/native/src/onboarding/mod.rs
 #: apps/native/src/onboarding/questions.rs
 #: apps/native/src/settings/addons.rs
 #: apps/native/src/settings/emulation/setup.rs
@@ -2264,6 +2267,10 @@ msgstr "Välj en annan standardplats innan du tar bort den här platsen."
 #: apps/native/src/settings/storage.rs
 msgid "Choose another default first"
 msgstr "Välj en annan standardplats först"
+
+#: apps/native/src/onboarding/device.rs
+msgid "Choose another device"
+msgstr "Välj en annan enhet"
 
 #: apps/native/src/activity/card.rs
 msgid "Choose another install location"
@@ -2609,7 +2616,7 @@ msgstr "Fortsätt"
 msgid "Continue Playing"
 msgstr "Fortsätt spela"
 
-#: apps/native/src/onboarding/setup.rs
+#: apps/native/src/onboarding/mod.rs
 msgid "Continue with current settings"
 msgstr "Fortsätt med nuvarande inställningar"
 
@@ -3880,6 +3887,7 @@ msgstr "Klart"
 msgid "Finishing"
 msgstr "Slutför"
 
+#: apps/native/src/onboarding/mod.rs
 #: apps/native/src/onboarding/run.rs
 msgid "Finishing setup"
 msgstr "Slutför konfigurationen"
@@ -6256,6 +6264,7 @@ msgstr "Nyaste spelen"
 
 #. Goes to the next screenshot
 #: apps/native/src/game/media.rs
+#: apps/native/src/onboarding/device.rs
 msgid "Next"
 msgstr "Nästa"
 
@@ -7111,6 +7120,10 @@ msgstr "Öppna inloggningssidan"
 msgid "Open them with Caskade"
 msgstr "Öppna dem med Caskade"
 
+#: apps/native/src/onboarding/mod.rs
+msgid "Open this time and ask again next launch"
+msgstr "Öppna den här gången och fråga igen vid nästa start"
+
 #: apps/native/src/settings/general.rs
 #: apps/native/src/settings/search/search_index.rs
 msgid "Open to"
@@ -7231,6 +7244,10 @@ msgstr "Sida ned"
 #: apps/native/src/flows/folder_browser.rs
 msgid "Page up"
 msgstr "Sida upp"
+
+#: apps/native/src/onboarding/device.rs
+msgid "Page {page} of {pages}"
+msgstr "Sida {page} av {pages}"
 
 #: apps/native/src/flows/pairing.rs
 #: apps/native/src/flows/streaming.rs
@@ -7786,6 +7803,7 @@ msgstr "Förhandsgranska"
 
 #. Goes to the previous screenshot
 #: apps/native/src/game/media.rs
+#: apps/native/src/onboarding/device.rs
 msgid "Previous"
 msgstr "Föregående"
 
@@ -7901,6 +7919,7 @@ msgstr "Sätta den här enheten i viloläge?"
 #. A job waiting for its turn
 #: apps/native/src/activity/labels.rs
 #: apps/native/src/frame/status_bar.rs
+#: apps/native/src/onboarding/device.rs
 msgid "Queued"
 msgstr "I kö"
 
@@ -8146,6 +8165,10 @@ msgstr "Anslut igen"
 msgid "Reconnect the drive or network share."
 msgstr "Anslut hårddisken eller nätverksresursen igen."
 
+#: apps/native/src/onboarding/questions.rs
+msgid "Reconnect this disk or choose another folder."
+msgstr "Anslut disken igen eller välj en annan mapp."
+
 #: apps/native/src/game/controls.rs
 msgid "Record what each button does or customise this game's RetroPad mapping."
 msgstr ""
@@ -8168,6 +8191,7 @@ msgstr "Reducerade"
 #. Button: fetches the IGDB game's details again
 #: apps/native/src/game/igdb.rs
 #: apps/native/src/library/selection_bar.rs
+#: apps/native/src/onboarding/device.rs
 #: apps/native/src/settings/storage.rs
 #: apps/native/src/settings/stores.rs
 msgid "Refresh"
@@ -9080,8 +9104,8 @@ msgid "Saving discovery choices"
 msgstr "Sparar val för upptäckt"
 
 #: apps/native/src/onboarding/setup.rs
-msgid "Saving is taking longer than expected. Continue with your current settings, or wait. You can run setup again from Settings → General."
-msgstr "Det tar längre tid än väntat att spara. Fortsätt med dina nuvarande inställningar eller vänta. Du kan köra konfigurationen igen från Inställningar → Allmänt."
+msgid "Saving is taking longer than expected. Wait for the changes to finish before opening your library."
+msgstr "Det tar längre tid än väntat att spara. Vänta tills ändringarna har sparats innan du öppnar biblioteket."
 
 #: apps/native/src/onboarding/run.rs
 msgid "Saving setup choices"
@@ -9957,6 +9981,10 @@ msgctxt "on-screen keyboard"
 msgid "Space"
 msgstr "Mellanslag"
 
+#: apps/native/src/onboarding/device.rs
+msgid "Space needed is uncertain. Caskade checks again before each transfer."
+msgstr "Det är oklart hur mycket utrymme som behövs. Caskade kontrollerar igen före varje överföring."
+
 #: apps/native/src/settings/emulation/scanners/scan_review.rs
 msgid "Split discs"
 msgstr "Dela upp skivor"
@@ -10306,9 +10334,21 @@ msgstr "Synka"
 msgid "Sync can't read this device's key"
 msgstr "Synkningen kan inte läsa den här enhetens nyckel"
 
+#: apps/native/src/onboarding/device.rs
+msgid "Sync from {name}"
+msgstr "Synkronisera från {name}"
+
 #: apps/native/src/settings/emulation/romm_editor.rs
 msgid "Sync in the background"
 msgstr "Synka i bakgrunden"
+
+#: apps/native/src/onboarding/device.rs
+msgid "Sync is taking longer than expected. Try again or choose another device."
+msgstr "Synkroniseringen tar längre tid än väntat. Försök igen eller välj en annan enhet."
+
+#: apps/native/src/onboarding/device.rs
+msgid "Sync needs attention"
+msgstr "Kontrollera synkroniseringen"
 
 #: apps/native/src/settings/devices/paired.rs
 #: apps/native/src/settings/emulation/romm.rs
@@ -10519,6 +10559,14 @@ msgstr "Spelets filer kunde inte läsas: {reason}"
 msgid "The game's program or shortcut"
 msgstr "Spelets program eller genväg"
 
+#: apps/native/src/onboarding/device.rs
+msgid "The games folder and transfer cache share a disk that needs {more} more space."
+msgstr "Spelmappen och överföringscachen använder samma disk. Det behövs ytterligare {more}."
+
+#: apps/native/src/onboarding/device.rs
+msgid "The games folder needs {more} more space."
+msgstr "Spelmappen behöver ytterligare {more} ledigt utrymme."
+
 #: apps/native/src/game/editor/artwork.rs
 msgid "The image wasn't changed: {error}"
 msgstr "Bilden ändrades inte: {error}"
@@ -10546,10 +10594,6 @@ msgstr "Den senaste kontrollen misslyckades: {lastError}"
 #: apps/native/src/game/achievements.rs
 msgid "The last refresh failed: {reason}"
 msgstr "Den senaste uppdateringen misslyckades: {reason}"
-
-#: apps/native/src/onboarding/device.rs
-msgid "The last try didn't reach {name}. It tries again in a moment."
-msgstr "Senaste försöket nådde inte {name}. Det försöker igen om en stund."
 
 #: apps/native/src/settings/emulation/setup.rs
 msgid "The last update check failed: {error}"
@@ -10623,6 +10667,10 @@ msgstr "Skanningen blev inte klar."
 msgid "The script reads the launch's values from CASKADE_ variables, like \"$CASKADE_INSTALL_DIR\". Nothing is pasted into its text."
 msgstr "Skriptet läser startens värden från CASKADE_-variabler, som \"$CASKADE_INSTALL_DIR\". Inget klistras in i texten."
 
+#: apps/native/src/onboarding/device.rs
+msgid "The selected device is no longer paired."
+msgstr "Den valda enheten är inte längre parkopplad."
+
 #: apps/native/src/settings/state.rs
 msgid "The settings here show what's saved. Retry sends your change again."
 msgstr "Inställningarna här visar det som är sparat. Försök igen skickar din ändring på nytt."
@@ -10642,6 +10690,10 @@ msgstr "Liknande spel är inte tillgängliga än."
 #: apps/native/src/game/elsewhere.rs
 msgid "The store can't install games from Caskade."
 msgstr "Butiken kan inte installera spel från Caskade."
+
+#: apps/native/src/onboarding/device.rs
+msgid "The transfer cache needs {more} more space."
+msgstr "Överföringscachen behöver ytterligare {more} ledigt utrymme."
 
 #: apps/native/src/game/launch.rs
 msgid "The update didn't finish."
@@ -10806,6 +10858,10 @@ msgid "This device will go to sleep."
 msgstr "Den här enheten försätts i viloläge."
 
 #: apps/native/src/settings/devices/this_device.rs
+msgid "This device's sync key is damaged"
+msgstr "Enhetens synkroniseringsnyckel är skadad"
+
+#: apps/native/src/settings/devices/this_device.rs
 msgid "This device's sync key is gone"
 msgstr "Den här enhetens synknyckel är borta"
 
@@ -10851,6 +10907,10 @@ msgstr "Spelet har spelats på mer än en enhet sedan de senast delade sparfiler
 msgid "This game was played on more than one device since they last shared saves. The save you don't choose is kept as a version."
 msgstr "Spelet har spelats på mer än en enhet sedan de senast delade sparfiler. Sparfilen du inte väljer behålls som en version."
 
+#: apps/native/src/onboarding/questions.rs
+msgid "This is a different disk. Reconnect the original disk or choose another folder."
+msgstr "Det här är en annan disk. Anslut den ursprungliga disken igen eller välj en annan mapp."
+
 #: apps/native/src/flows/storage.rs
 #: apps/native/src/settings/storage.rs
 msgid "This job needs a response in Activity before it can continue."
@@ -10880,6 +10940,7 @@ msgstr "Det här behöver dig: välj vad som ska hända härnäst."
 msgid "This pairing link has expired. Make a new one on the other device (it starts with {device})."
 msgstr "Den här parkopplingslänken har gått ut. Skapa en ny på den andra enheten (den börjar med {device})."
 
+#: apps/native/src/onboarding/device.rs
 #: apps/native/src/onboarding/questions.rs
 #: apps/native/src/onboarding/run.rs
 #: apps/native/src/settings/emulation/mod.rs
@@ -11374,6 +11435,10 @@ msgstr "Använd den"
 #: apps/native/src/game/controls.rs
 msgid "Use system defaults"
 msgstr ""
+
+#: apps/native/src/onboarding/device.rs
+msgid "Use the last synced library"
+msgstr "Använd det senast synkroniserade biblioteket"
 
 #: apps/native/src/game/editor/details.rs
 msgid "Use theirs"
@@ -13253,14 +13318,6 @@ msgid "{name}: now {now}, peak {peak}, low {low}, {missed} missed"
 msgstr "{name}: nu {now}, topp {peak}, lägst {low}, {missed} missade"
 
 #: apps/native/src/onboarding/device.rs
-msgid "{neededText} chosen"
-msgstr "{neededText} valt"
-
-#: apps/native/src/onboarding/device.rs
-msgid "{neededText} chosen needs {peakText} while it copies, but only {freeText} is free here"
-msgstr "{neededText} valt behöver {peakText} medan det kopieras, men bara {freeText} är ledigt här"
-
-#: apps/native/src/onboarding/device.rs
 msgid "{neededText} chosen, {freeText} free here"
 msgstr "{neededText} valt, {freeText} ledigt här"
 
@@ -13570,6 +13627,18 @@ msgstr "· du har {installedVersion}"
 #: apps/native/src/collections/rules.rs
 msgid "“{text}”"
 msgstr "”{text}”"
+
+#~ msgid "Saving is taking longer than expected. Continue with your current settings, or wait. You can run setup again from Settings → General."
+#~ msgstr "Det tar längre tid än väntat att spara. Fortsätt med dina nuvarande inställningar eller vänta. Du kan köra konfigurationen igen från Inställningar → Allmänt."
+
+#~ msgid "The last try didn't reach {name}. It tries again in a moment."
+#~ msgstr "Senaste försöket nådde inte {name}. Det försöker igen om en stund."
+
+#~ msgid "{neededText} chosen"
+#~ msgstr "{neededText} valt"
+
+#~ msgid "{neededText} chosen needs {peakText} while it copies, but only {freeText} is free here"
+#~ msgstr "{neededText} valt behöver {peakText} medan det kopieras, men bara {freeText} är ledigt här"
 
 #~ msgid "Device not here? Guest Wi‑Fi and some routers keep devices apart, and devices elsewhere never show. Pair with a link instead: copy it here and paste it on the other device. It works once, for ten minutes."
 #~ msgstr "Hittar du inte enheten? Gäst-wifi och vissa routrar håller enheter åtskilda, och enheter på andra platser visas aldrig. Parkoppla med en länk i stället: kopiera den här och klistra in den på den andra enheten. Den fungerar en gång, i tio minuter."

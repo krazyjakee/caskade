@@ -1441,6 +1441,7 @@ msgstr ""
 #. The game page's link back to where it was opened from
 #: apps/native/src/game/back.rs
 #: apps/native/src/library/bulk_edit.rs
+#: apps/native/src/onboarding/mod.rs
 msgid "Back"
 msgstr ""
 
@@ -1768,6 +1769,7 @@ msgid "Cancelling"
 msgstr ""
 
 #: apps/native/src/flows/storage.rs
+#: apps/native/src/onboarding/questions.rs
 msgid "Cannot run executables here"
 msgstr ""
 
@@ -2160,6 +2162,7 @@ msgid "Checking what would change…"
 msgstr ""
 
 #: apps/native/src/game/entry_update.rs
+#: apps/native/src/onboarding/mod.rs
 #: apps/native/src/onboarding/questions.rs
 #: apps/native/src/settings/addons.rs
 #: apps/native/src/settings/emulation/setup.rs
@@ -2257,6 +2260,10 @@ msgstr ""
 
 #: apps/native/src/settings/storage.rs
 msgid "Choose another default first"
+msgstr ""
+
+#: apps/native/src/onboarding/device.rs
+msgid "Choose another device"
 msgstr ""
 
 #: apps/native/src/activity/card.rs
@@ -2603,7 +2610,7 @@ msgstr ""
 msgid "Continue Playing"
 msgstr ""
 
-#: apps/native/src/onboarding/setup.rs
+#: apps/native/src/onboarding/mod.rs
 msgid "Continue with current settings"
 msgstr ""
 
@@ -3874,6 +3881,7 @@ msgstr ""
 msgid "Finishing"
 msgstr ""
 
+#: apps/native/src/onboarding/mod.rs
 #: apps/native/src/onboarding/run.rs
 msgid "Finishing setup"
 msgstr ""
@@ -6250,6 +6258,7 @@ msgstr ""
 
 #. Goes to the next screenshot
 #: apps/native/src/game/media.rs
+#: apps/native/src/onboarding/device.rs
 msgid "Next"
 msgstr ""
 
@@ -7105,6 +7114,10 @@ msgstr ""
 msgid "Open them with Caskade"
 msgstr ""
 
+#: apps/native/src/onboarding/mod.rs
+msgid "Open this time and ask again next launch"
+msgstr ""
+
 #: apps/native/src/settings/general.rs
 #: apps/native/src/settings/search/search_index.rs
 msgid "Open to"
@@ -7224,6 +7237,10 @@ msgstr ""
 
 #: apps/native/src/flows/folder_browser.rs
 msgid "Page up"
+msgstr ""
+
+#: apps/native/src/onboarding/device.rs
+msgid "Page {page} of {pages}"
 msgstr ""
 
 #: apps/native/src/flows/pairing.rs
@@ -7780,6 +7797,7 @@ msgstr ""
 
 #. Goes to the previous screenshot
 #: apps/native/src/game/media.rs
+#: apps/native/src/onboarding/device.rs
 msgid "Previous"
 msgstr ""
 
@@ -7895,6 +7913,7 @@ msgstr ""
 #. A job waiting for its turn
 #: apps/native/src/activity/labels.rs
 #: apps/native/src/frame/status_bar.rs
+#: apps/native/src/onboarding/device.rs
 msgid "Queued"
 msgstr ""
 
@@ -8140,6 +8159,10 @@ msgstr ""
 msgid "Reconnect the drive or network share."
 msgstr ""
 
+#: apps/native/src/onboarding/questions.rs
+msgid "Reconnect this disk or choose another folder."
+msgstr ""
+
 #: apps/native/src/game/controls.rs
 msgid "Record what each button does or customise this game's RetroPad mapping."
 msgstr ""
@@ -8162,6 +8185,7 @@ msgstr ""
 #. Button: fetches the IGDB game's details again
 #: apps/native/src/game/igdb.rs
 #: apps/native/src/library/selection_bar.rs
+#: apps/native/src/onboarding/device.rs
 #: apps/native/src/settings/storage.rs
 #: apps/native/src/settings/stores.rs
 msgid "Refresh"
@@ -9074,7 +9098,7 @@ msgid "Saving discovery choices"
 msgstr ""
 
 #: apps/native/src/onboarding/setup.rs
-msgid "Saving is taking longer than expected. Continue with your current settings, or wait. You can run setup again from Settings → General."
+msgid "Saving is taking longer than expected. Wait for the changes to finish before opening your library."
 msgstr ""
 
 #: apps/native/src/onboarding/run.rs
@@ -9951,6 +9975,10 @@ msgctxt "on-screen keyboard"
 msgid "Space"
 msgstr ""
 
+#: apps/native/src/onboarding/device.rs
+msgid "Space needed is uncertain. Caskade checks again before each transfer."
+msgstr ""
+
 #: apps/native/src/settings/emulation/scanners/scan_review.rs
 msgid "Split discs"
 msgstr ""
@@ -10300,8 +10328,20 @@ msgstr ""
 msgid "Sync can't read this device's key"
 msgstr ""
 
+#: apps/native/src/onboarding/device.rs
+msgid "Sync from {name}"
+msgstr ""
+
 #: apps/native/src/settings/emulation/romm_editor.rs
 msgid "Sync in the background"
+msgstr ""
+
+#: apps/native/src/onboarding/device.rs
+msgid "Sync is taking longer than expected. Try again or choose another device."
+msgstr ""
+
+#: apps/native/src/onboarding/device.rs
+msgid "Sync needs attention"
 msgstr ""
 
 #: apps/native/src/settings/devices/paired.rs
@@ -10513,6 +10553,14 @@ msgstr ""
 msgid "The game's program or shortcut"
 msgstr ""
 
+#: apps/native/src/onboarding/device.rs
+msgid "The games folder and transfer cache share a disk that needs {more} more space."
+msgstr ""
+
+#: apps/native/src/onboarding/device.rs
+msgid "The games folder needs {more} more space."
+msgstr ""
+
 #: apps/native/src/game/editor/artwork.rs
 msgid "The image wasn't changed: {error}"
 msgstr ""
@@ -10539,10 +10587,6 @@ msgstr ""
 
 #: apps/native/src/game/achievements.rs
 msgid "The last refresh failed: {reason}"
-msgstr ""
-
-#: apps/native/src/onboarding/device.rs
-msgid "The last try didn't reach {name}. It tries again in a moment."
 msgstr ""
 
 #: apps/native/src/settings/emulation/setup.rs
@@ -10617,6 +10661,10 @@ msgstr ""
 msgid "The script reads the launch's values from CASKADE_ variables, like \"$CASKADE_INSTALL_DIR\". Nothing is pasted into its text."
 msgstr ""
 
+#: apps/native/src/onboarding/device.rs
+msgid "The selected device is no longer paired."
+msgstr ""
+
 #: apps/native/src/settings/state.rs
 msgid "The settings here show what's saved. Retry sends your change again."
 msgstr ""
@@ -10635,6 +10683,10 @@ msgstr ""
 
 #: apps/native/src/game/elsewhere.rs
 msgid "The store can't install games from Caskade."
+msgstr ""
+
+#: apps/native/src/onboarding/device.rs
+msgid "The transfer cache needs {more} more space."
 msgstr ""
 
 #: apps/native/src/game/launch.rs
@@ -10800,6 +10852,10 @@ msgid "This device will go to sleep."
 msgstr ""
 
 #: apps/native/src/settings/devices/this_device.rs
+msgid "This device's sync key is damaged"
+msgstr ""
+
+#: apps/native/src/settings/devices/this_device.rs
 msgid "This device's sync key is gone"
 msgstr ""
 
@@ -10845,6 +10901,10 @@ msgstr ""
 msgid "This game was played on more than one device since they last shared saves. The save you don't choose is kept as a version."
 msgstr ""
 
+#: apps/native/src/onboarding/questions.rs
+msgid "This is a different disk. Reconnect the original disk or choose another folder."
+msgstr ""
+
 #: apps/native/src/flows/storage.rs
 #: apps/native/src/settings/storage.rs
 msgid "This job needs a response in Activity before it can continue."
@@ -10874,6 +10934,7 @@ msgstr ""
 msgid "This pairing link has expired. Make a new one on the other device (it starts with {device})."
 msgstr ""
 
+#: apps/native/src/onboarding/device.rs
 #: apps/native/src/onboarding/questions.rs
 #: apps/native/src/onboarding/run.rs
 #: apps/native/src/settings/emulation/mod.rs
@@ -11367,6 +11428,10 @@ msgstr ""
 
 #: apps/native/src/game/controls.rs
 msgid "Use system defaults"
+msgstr ""
+
+#: apps/native/src/onboarding/device.rs
+msgid "Use the last synced library"
 msgstr ""
 
 #: apps/native/src/game/editor/details.rs
@@ -13244,14 +13309,6 @@ msgstr ""
 #. A graph's summary; {missed} is how many samples couldn't be read
 #: apps/native/src/settings/statistics/graph.rs
 msgid "{name}: now {now}, peak {peak}, low {low}, {missed} missed"
-msgstr ""
-
-#: apps/native/src/onboarding/device.rs
-msgid "{neededText} chosen"
-msgstr ""
-
-#: apps/native/src/onboarding/device.rs
-msgid "{neededText} chosen needs {peakText} while it copies, but only {freeText} is free here"
 msgstr ""
 
 #: apps/native/src/onboarding/device.rs

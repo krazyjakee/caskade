@@ -228,8 +228,12 @@ fn Onboarding(on_done: EventHandler<()>) -> Element {
     });
     let mut step = use_signal(|| Step::Welcome);
     // Set up from another device (#242): its library comes over first.
+    let mut source_id = use_signal(|| None::<String>);
     let mut from_device = use_signal(|| false);
-    let mut choices = use_signal(Choices::default);
+    let settings = crate::data::use_settings();
+    let mut loaded = use_resource(move || run::load_choices(settings.clone()));
+    let mut choices = use_signal(|| None::<Choices>);
+    let saved = loaded.read().clone();
     let accounts = crate::accounts::use_account_list();
     let list = accounts
         .read()
@@ -279,24 +283,26 @@ fn Onboarding(on_done: EventHandler<()>) -> Element {
         let mut go = go.clone();
         move || go(order.get(index + 1).copied().unwrap_or(Step::Setup))
     };
+    let accepted = use_signal(std::collections::BTreeSet::<String>::new);
+    let busy = use_signal(|| false);
+    let skipping = use_signal(|| false);
     let back = {
         let order = order.clone();
-        let questions = questions.clone();
+
         let mut go = go.clone();
         move || {
-            if questions.contains(&current) && index > 0 {
+            if *busy.peek() || *skipping.peek() {
+                return;
+            }
+            if current == Step::Device {
+                from_device.set(false);
+            }
+            if current != Step::Setup && index > 0 {
+                if order[index - 1] == Step::Device {
+                    source_id.set(None);
+                }
                 go(order[index - 1]);
             }
-        }
-    };
-    let skip = {
-        let settings = crate::data::use_settings();
-        move |_| {
-            let settings = settings.clone();
-            spawn(async move {
-                let _ = run::mark_completed(&settings).await;
-                on_done.call(());
-            });
         }
     };
     let toggle_sounds = {
@@ -369,15 +375,8 @@ fn Onboarding(on_done: EventHandler<()>) -> Element {
                     on_press: toggle_sounds,
                     Svg { icon: if sounds_on { VOLUME_2 } else { VOLUME_X }, class: "size-4" }
                 }
-                if current != Step::Setup {
-                    crate::ui::Button {
-                        id: "onboarding-skip",
-                        "data-part": "skip",
-                        variant: crate::ui::ButtonVariant::Ghost,
-                        size: crate::ui::ButtonSize::Sm,
-                        on_press: skip,
-                        {t!("Skip setup")}
-                    }
+                if current != Step::Setup && !busy() {
+                    FinishSetup { on_done, pending: skipping, skip: true }
                 }
                 crate::frame::window::WindowControls {}
             }
@@ -390,36 +389,47 @@ fn Onboarding(on_done: EventHandler<()>) -> Element {
                     // The welcome sits in the middle; the other steps keep
                     // their heading in one place.
                     class: if current == Step::Welcome { "my-auto w-full max-w-2xl py-6" } else { "mt-[8vh] w-full max-w-2xl py-6" },
-                    match current {
+                    if skipping() {
+                        {t!("Finishing setup")}
+                    } else { match current {
                         Step::Welcome => rsx! {
                             Welcome {
                                 sounds: sounds.clone(),
                                 on_start: move |_| step.set(Step::Language),
                                 can_pair: crate::flows::pairing::use_pairing().is_some(),
                                 on_from_device: move |_| {
+                                    source_id.set(None);
                                     from_device.set(true);
                                     step.set(Step::Device);
                                 },
                             }
                         },
                         Step::Device => rsx! {
-                            device::DeviceStep { on_next: move |_| next(()) }
+                            device::DeviceStep { selected: source_id, on_next: move |_| next(()) }
+                            crate::ui::Button { id:"onboarding-device-back", on_press: move |_| { from_device.set(false); step.set(Step::Welcome); }, {t!("Back")} }
                         },
                         Step::Language => rsx! {
                             questions::LanguageStep { on_next: move |_| next(()) }
                         },
                         Step::Folder => rsx! {
-                            questions::FolderStep { on_next: move |_| next(()) }
+                            questions::FolderStep { pending:busy, on_next: move |_| next(()) }
                         },
                         Step::Games => rsx! {
-                            device::GamesStep { on_next: move |_| next(()) }
+                            device::GamesStep { accepted, copying:busy, source_id: source_id().unwrap_or_default(), on_next: move |_| next(()) }
                         },
-                        Step::Sources => rsx! {
-                            questions::SourcesStep {
-                                choices: choices(),
-                                on_change: move |next: Choices| choices.set(next),
-                                on_next: move |_| next(()),
-                            }
+                        Step::Sources => match saved {
+                            Some(Ok(initial)) => rsx! {
+                                questions::SourcesStep {
+                                    choices: choices().unwrap_or(initial),
+                                    on_change: move |next: Choices| choices.set(Some(next)),
+                                    on_next: move |_| next(()),
+                                }
+                            },
+                            Some(Err(error)) => rsx! {
+                                p { role:"alert", "{error.summary}" }
+                                crate::ui::Button {on_press: move |_| loaded.restart(), {t!("Try again")} }
+                            },
+                            None => rsx! { {t!("Checking…")} },
                         },
                         Step::Mode => rsx! {
                             questions::ModeStep { on_next: move |_| next(()), last: admin.is_none() }
@@ -431,10 +441,51 @@ fn Onboarding(on_done: EventHandler<()>) -> Element {
                             None => rsx! {},
                         },
                         Step::Setup => rsx! {
-                            setup::SetupStep { choices: choices(), sounds: sounds.clone(), on_done }
+                            setup::SetupStep { choices: choices().expect("sources were confirmed"), sounds: sounds.clone(), on_done }
                         },
-                    }
+                    } }
                 }
+            }
+        }
+    }
+}
+
+/// Both exits persist completion. If the write fails, explicitly offer a
+/// session-only exit and leave the marker unset for the next start.
+#[component]
+fn FinishSetup(on_done: EventHandler<()>, mut pending: Signal<bool>, skip: bool) -> Element {
+    let settings = crate::data::use_settings();
+    let mut error = use_signal(|| None::<String>);
+    let finish = move |_| {
+        if *pending.peek() {
+            return;
+        }
+        let settings = settings.clone();
+        pending.set(true);
+        spawn(async move {
+            let result = run::mark_completed(&settings).await;
+            pending.set(false);
+            match result {
+                Ok(()) => on_done.call(()),
+                Err(report) => error.set(Some(report.summary)),
+            }
+        });
+    };
+    rsx! {
+        if let Some(reason) = error() {
+            p {role:"alert",class:"text-sm text-danger", "{reason}" }
+            crate::ui::Button { disabled:pending(), on_press:move |_|on_done.call(()), {t!("Open this time and ask again next launch")} }
+        }
+        if skip {
+            crate::ui::Button {
+                id:"onboarding-skip", "data-part":"skip",
+                variant: crate::ui::ButtonVariant::Ghost, size: crate::ui::ButtonSize::Sm,
+                disabled:pending(), on_press:finish, {t!("Skip setup")}
+            }
+        } else {
+            crate::ui::Button {
+                id:"onboarding-continue-current", disabled:pending(), on_press:finish,
+                {t!("Continue with current settings")}
             }
         }
     }

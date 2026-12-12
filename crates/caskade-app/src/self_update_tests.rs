@@ -199,11 +199,83 @@ fn an_appimage_is_replaced_in_place_and_keeps_running_mode() {
     let appimage = temp.path().join("Caskade.AppImage");
     std::fs::write(&appimage, b"\x7fELF the old one").unwrap();
     std::fs::set_permissions(&appimage, std::fs::Permissions::from_mode(0o750)).unwrap();
+    let sentinel = appimage.with_extension("update-partial");
+    std::fs::write(&sentinel, b"mine").unwrap();
     replace_appimage(&appimage, BUNDLE).unwrap();
+    assert_eq!(std::fs::read(&sentinel).unwrap(), b"mine");
     assert_eq!(std::fs::read(&appimage).unwrap(), BUNDLE);
     let mode = std::fs::metadata(&appimage).unwrap().permissions().mode();
     assert_eq!(mode & 0o777, 0o751);
     // Not an AppImage: the old one stays.
     assert!(replace_appimage(&appimage, b"<html>").is_err());
     assert_eq!(std::fs::read(&appimage).unwrap(), BUNDLE);
+}
+
+#[test]
+fn a_failed_appimage_swap_removes_the_staged_download() {
+    let temp = tempfile::tempdir().unwrap();
+    let target = temp.path().join("Caskade.AppImage");
+    // A directory forces the final rename to fail, even as root.
+    std::fs::create_dir(&target).unwrap();
+    assert!(replace_appimage(&target, BUNDLE).is_err());
+    assert!(target.is_dir());
+    assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 1);
+}
+
+#[test]
+fn only_installer_files_are_cleaned() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path().join("app-updates/nsis-fixture");
+    std::fs::create_dir_all(&dir).unwrap();
+    for name in ["caskade-setup.exe", "sentinel"] {
+        std::fs::write(dir.join(name), b"test").unwrap();
+    }
+    cleanup_installers(temp.path());
+    assert!(dir.join("sentinel").exists());
+    assert!(!dir.join("caskade-setup.exe").exists());
+}
+
+#[test]
+fn installer_staging_survives_only_a_successful_handoff() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("app-updates");
+    let install = |ok: bool| {
+        stage_installer(temp.path(), b"MZ fixture", |exe| {
+            assert_eq!(std::fs::read(exe)?, b"MZ fixture");
+            if ok {
+                Ok(())
+            } else {
+                Err(std::io::Error::other("installer launch failed"))
+            }
+        })
+    };
+    assert!(install(false).is_err());
+    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 0);
+    install(true).unwrap();
+    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 1);
+    cleanup_installers(temp.path());
+    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 0);
+}
+
+#[test]
+fn an_interrupted_app_unpack_keeps_the_original_and_allows_retry() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = temp.path().join("Caskade.app");
+    std::fs::create_dir(&app).unwrap();
+    std::fs::write(app.join("version"), b"old").unwrap();
+    let unpack = |dir: &Path| {
+        let bundle = dir.join("Caskade.app");
+        std::fs::create_dir(&bundle)?;
+        std::fs::write(bundle.join("version"), b"new")
+    };
+    let result = swap_app(&app, |dir| {
+        unpack(dir)?;
+        Err(std::io::Error::other("incomplete archive"))
+    });
+    assert!(result.is_err());
+    assert_eq!(std::fs::read(app.join("version")).unwrap(), b"old");
+    assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 1);
+    swap_app(&app, unpack).unwrap();
+    assert_eq!(std::fs::read(app.join("version")).unwrap(), b"new");
+    assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 1);
 }

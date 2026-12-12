@@ -117,6 +117,10 @@ impl Emulation {
         emulation::emulation_detect_start(&self.emulation, folder).await
     }
 
+    pub fn detection_by_id(&self, id: &str) -> Option<DetectJob> {
+        emulation::emulation_detect_get(&self.emulation, id)
+    }
+
     pub fn detection(&self) -> Option<DetectJob> {
         emulation::emulation_detect_latest(&self.emulation)
     }

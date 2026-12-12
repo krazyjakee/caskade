@@ -5,7 +5,7 @@ use super::*;
 
 /// After the local secret store lost this device's key: a new identity, once asked.
 #[component]
-pub(super) fn IdentityNotice(devices: DeviceSync) -> Element {
+pub(crate) fn IdentityNotice(devices: DeviceSync) -> Element {
     let shown = use_shown();
     let admin = (shown.admin)();
     let pending = use_signal(|| false);
@@ -25,6 +25,8 @@ pub(super) fn IdentityNotice(devices: DeviceSync) -> Element {
                 Svg { icon: KEY_ROUND, class: "size-4 text-warning" }
                 if unavailable {
                     {t!("Sync can't read this device's key")}
+                } else if identity == IdentityStatus::Unreadable {
+                    {t!("This device's sync key is damaged")}
                 } else {
                     {t!("This device's sync key is gone")}
                 }

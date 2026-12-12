@@ -44,7 +44,7 @@ pub struct AnnouncedCopy {
     pub release: Option<String>,
     #[serde(default)]
     pub size: Option<u64>,
-    /// `windows`, `linux` or `mac`.
+    /// Executable platform or the portable "rom" tag.
     pub os: String,
     pub location: CopyLocation,
     pub copyable: bool,
@@ -86,7 +86,10 @@ fn announce(entry: &GameEntry, release: Option<String>) -> Option<AnnouncedCopy>
         ) => CopyLocation::External,
         (Some(InstallLocation::External { .. }), _) => CopyLocation::Launcher,
     };
+    // Portable ROMs use the receiving device's emulator. Old clients
+    // conservatively treat the new platform tag as another system.
     let os = match entry.runtime {
+        _ if matches!(entry.launch, Some(LaunchSpec::Emulator { .. })) => "rom",
         GameRuntime::Windows { .. } => "windows",
         GameRuntime::Native => this_os(),
     };
@@ -295,7 +298,7 @@ pub fn copyable_here_sql() -> String {
          AND (substr(pe.source_id,6),pe.external_id) IN (\
          SELECT substr(pf.key,1,instr(pf.key,'|')-1),substr({rest},instr({rest},'|')+1) \
          FROM sync_fields pf WHERE pf.entity='copy' AND pf.field='' \
-         AND pf.value_json->>'$.copyable' AND pf.value_json->>'$.os' IN ({systems})))"
+         AND pf.value_json->>'$.copyable' AND pf.value_json->>'$.os' IN ({systems},'rom')))"
     )
 }
 
@@ -314,6 +317,19 @@ pub(super) fn copyable_games_cte_sql() -> String {
          AND (substr(pe.source_id,6),pe.external_id) IN (\
          SELECT substr(pf.key,1,instr(pf.key,'|')-1),substr({rest},instr({rest},'|')+1) \
          FROM sync_fields pf WHERE pf.entity='copy' AND pf.field='' \
-         AND pf.value_json->>'$.copyable' AND pf.value_json->>'$.os' IN ({systems}))"
+         AND pf.value_json->>'$.copyable' AND pf.value_json->>'$.os' IN ({systems},'rom'))"
     )
+}
+
+#[test]
+fn emulated_releases_are_announced_independently_of_the_senders_os() {
+    let (_, entry) = crate::emulation::rom_entry(
+        "gba",
+        std::path::Path::new("/games"),
+        &["Sun.gba".into()],
+        None,
+    );
+    let record = announce(&entry, None).unwrap();
+    assert_eq!(record.os, "rom");
+    assert!(record.copyable);
 }

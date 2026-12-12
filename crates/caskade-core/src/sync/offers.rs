@@ -185,6 +185,8 @@ pub fn watch_emulators(
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceGame {
+    /// The release shown in setup. A changed offer needs a fresh choice.
+    pub entry_id: String,
     pub game_id: String,
     pub title: String,
     pub size_bytes: Option<u64>,
@@ -201,8 +203,47 @@ pub async fn device_games(
     devices: &crate::devices::Devices,
     device_id: &str,
 ) -> Result<Vec<DeviceGame>> {
-    let games: Vec<(String, String)> = sqlx::query_as(
-        "SELECT DISTINCT g.id,g.title FROM game_entries e JOIN games g ON g.id=e.game_id \
+    if !devices
+        .status()
+        .await
+        .devices
+        .iter()
+        .any(|device| device.id == device_id)
+    {
+        return Err(crate::Error::Invalid(crate::tr!(
+            "that device isn't paired"
+        )));
+    }
+    device_inventory(store, device_id).await
+}
+
+#[cfg(feature = "net")]
+async fn device_inventory(
+    store: &crate::db::LibraryStore,
+    device_id: &str,
+) -> Result<Vec<DeviceGame>> {
+    use crate::db::PeerCopyRecord;
+    use std::collections::HashMap;
+    // Merged games can have different local IDs. Match external entries
+    // against the newest announcement for this peer, including tombstones.
+    let rows: Vec<(String, Option<String>)> = sqlx::query_as(
+        "SELECT key,value_json FROM sync_fields WHERE entity=? AND field=? AND substr(key,1,instr(key,'|')-1)=? ORDER BY wall,counter,key"
+    )
+    .bind(Entity::Copy.as_str())
+    .bind(EXISTS)
+    .bind(device_id)
+    .fetch_all(&store.pool)
+    .await?;
+    let mut copies = HashMap::new();
+    for (key, value) in rows {
+        if let [device, _, entry] = super::change::key_parts(&key)[..]
+            && device == device_id
+        {
+            copies.insert(entry.to_owned(), value);
+        }
+    }
+    let games: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT g.id,g.title,e.external_id FROM game_entries e JOIN games g ON g.id=e.game_id \
          WHERE e.source_id=? AND g.hidden=0 AND NOT EXISTS (SELECT 1 FROM game_entries h \
          WHERE h.game_id=g.id AND h.source_id NOT LIKE 'peer:%' \
          AND h.state_kind IN ('installed','updating')) \
@@ -212,20 +253,53 @@ pub async fn device_games(
     .fetch_all(&store.pool)
     .await?;
     let mut found = Vec::new();
-    for (game_id, title) in games {
-        let copies = super::copies::peer_copies(store, devices, None, &game_id).await?;
-        let Some(copy) = copies
-            .into_iter()
-            .find(|copy| copy.device_id == device_id && copy.blocked.is_none())
-        else {
-            continue;
-        };
-        found.push(DeviceGame {
-            game_id,
-            title,
-            size_bytes: copy.size_bytes,
-            through_proton: copy.through_proton,
+    for group in games.chunk_by(|a, b| a.0 == b.0) {
+        let entries = group.iter().filter_map(|(_, _, id)| {
+            let value = copies.remove(id)??;
+            Some(PeerCopyRecord {
+                device_id: device_id.to_owned(),
+                entry_id: id.clone(),
+                copy: serde_json::from_str(&value).ok()?,
+            })
         });
+        if let Some(record) = super::copies::best_copy(entries, device_id) {
+            found.push(DeviceGame {
+                entry_id: record.entry_id,
+                game_id: group[0].0.clone(),
+                title: group[0].1.clone(),
+                size_bytes: record.copy.size,
+                through_proton: crate::db::this_os() == "linux" && record.copy.os == "windows",
+            });
+        }
     }
     Ok(found)
+}
+
+#[cfg(feature = "net")]
+#[tokio::test]
+async fn inventory_batches_merged_peer_entries_and_honours_removals() {
+    let store = crate::db::LibraryStore::in_memory().await.unwrap();
+    sqlx::raw_sql(r#"
+        WITH RECURSIVE series(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM series WHERE n<5000)
+        INSERT INTO games(id,title,sort_title,aliases_json,tags_json,favorite,hidden,record_json)
+        SELECT n,'Game '||n,printf('%05d',n),'[]','[]',0,n=1,'{}' FROM series;
+        INSERT INTO game_entries(id,game_id,source_id,external_id,state_kind,location_kind,record_json)
+        SELECT id,id,'peer:desk','entry'||id,'partial','none','{}' FROM games;
+        INSERT INTO sync_fields(entity,key,field,value_json,origin,wall,counter)
+        SELECT 'copy','desk|old'||id||'|entry'||id,'','{"os":"rom","size":123,"location":"external","copyable":true}','desk',1,0 FROM games;
+        INSERT INTO sync_fields VALUES('copy','desk|new|entry2','',NULL,'desk',2,0);
+        INSERT INTO game_entries(id,game_id,source_id,external_id,state_kind,location_kind,record_json)
+        VALUES ('blocked','3','peer:desk','a','partial','none','{}');
+        INSERT INTO sync_fields VALUES('copy','desk|3|a','','{"os":"linux","location":"launcher","copyable":false}','desk',1,0);
+    "#).execute(&store.pool).await.unwrap();
+    let start = std::time::Instant::now();
+    let games = device_inventory(&store, "desk").await.unwrap();
+    eprintln!(
+        "5000 peer games in two inventory queries took {:?}",
+        start.elapsed()
+    );
+    assert_eq!(games.len(), 4998);
+    assert_eq!(games[0].game_id, "3");
+    assert_eq!(games[0].size_bytes, Some(123));
+    assert!(!games[0].through_proton);
 }

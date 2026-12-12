@@ -289,21 +289,48 @@ pub fn replace_appimage(target: &Path, bytes: &[u8]) -> Result<(), String> {
     if !bytes.starts_with(b"\x7fELF") {
         return Err(caskade_core::tr!("The update isn't an AppImage."));
     }
-    let partial = target.with_extension("update-partial");
-    std::fs::write(&partial, bytes).map_err(|error| error.to_string())?;
+    use std::io::Write;
+    let mut partial = tempfile::NamedTempFile::new_in(target.parent().unwrap_or(Path::new(".")))
+        .map_err(|error| error.to_string())?;
+    partial
+        .write_all(bytes)
+        .map_err(|error| error.to_string())?;
+    partial
+        .as_file()
+        .sync_all()
+        .map_err(|error| error.to_string())?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         let mode = std::fs::metadata(target)
             .map(|metadata| metadata.permissions().mode())
             .unwrap_or(0o755);
-        std::fs::set_permissions(&partial, std::fs::Permissions::from_mode(mode | 0o111))
+        partial
+            .as_file()
+            .set_permissions(std::fs::Permissions::from_mode(mode | 0o111))
             .map_err(|error| error.to_string())?;
     }
-    std::fs::rename(&partial, target).map_err(|error| {
-        let _ = std::fs::remove_file(&partial);
-        error.to_string()
-    })
+    partial
+        .persist(target)
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
+/// Delete only the known installer file in our own private staging directories.
+/// A still-running installer may be locked until a later launch.
+#[cfg(any(windows, test))]
+pub fn cleanup_installers(cache: &Path) {
+    let Ok(entries) = std::fs::read_dir(cache.join("app-updates")) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if entry.file_name().to_string_lossy().starts_with("nsis-")
+            && entry.file_type().is_ok_and(|kind| kind.is_dir())
+        {
+            let _ = std::fs::remove_file(entry.path().join("caskade-setup.exe"));
+            let _ = std::fs::remove_dir(entry.path());
+        }
+    }
 }
 
 /// Windows: starts the NSIS installer passively (`/P`) as an update
@@ -312,48 +339,91 @@ fn run_installer(bytes: &[u8]) -> Result<(), String> {
     if !bytes.starts_with(b"MZ") {
         return Err(caskade_core::tr!("The update isn't an installer."));
     }
-    let folder = std::env::temp_dir().join(format!("caskade-update-{}", std::process::id()));
-    std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
-    let installer = folder.join("caskade-setup.exe");
+    let cache = caskade_core::AppPaths::standard()
+        .map_err(|error| error.to_string())?
+        .cache;
+    stage_installer(&cache, bytes, |installer| {
+        std::process::Command::new(installer)
+            .args(["/P", "/UPDATE", "/R"])
+            .spawn()
+            .map(|_| ())
+    })
+}
+
+fn stage_installer(
+    cache: &Path,
+    bytes: &[u8],
+    start: impl FnOnce(&Path) -> std::io::Result<()>,
+) -> Result<(), String> {
+    let root = cache.join("app-updates");
+    std::fs::create_dir_all(&root).map_err(|error| error.to_string())?;
+    let folder = tempfile::Builder::new()
+        .prefix("nsis-")
+        .tempdir_in(root)
+        .map_err(|error| error.to_string())?;
+    let installer = folder.path().join("caskade-setup.exe");
     std::fs::write(&installer, bytes).map_err(|error| error.to_string())?;
-    std::process::Command::new(&installer)
-        .args(["/P", "/UPDATE", "/R"])
-        .spawn()
-        .map(|_| ())
-        .map_err(|error| error.to_string())
+    start(&installer).map_err(|error| error.to_string())?;
+    // The new version cleans up after NSIS has finished reading the file.
+    let _ = folder.keep();
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn app_path() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    exe.ancestors()
+        .find(|path| path.extension().is_some_and(|ext| ext == "app"))
+        .map(Path::to_owned)
+        .ok_or_else(|| caskade_core::tr!("This copy isn't in an app bundle."))
+}
+
+/// Check the actual staging operation before offering an archive download.
+/// This also catches translocated apps and read-only disk images.
+#[cfg(target_os = "macos")]
+pub fn can_replace_app() -> bool {
+    app_path()
+        .ok()
+        .as_deref()
+        .and_then(Path::parent)
+        .is_some_and(|parent| tempfile::tempdir_in(parent).is_ok())
 }
 
 /// macOS: unpacks the new `Caskade.app` (a `.app.tar.gz`) beside this one
 /// and swaps it in.
 #[cfg(target_os = "macos")]
 fn replace_app(bytes: &[u8]) -> Result<(), String> {
-    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
-    let app = exe
-        .ancestors()
-        .find(|path| path.extension().is_some_and(|extension| extension == "app"))
-        .ok_or_else(|| caskade_core::tr!("This copy isn't in an app bundle."))?
-        .to_path_buf();
+    swap_app(&app_path()?, |staging| {
+        tar::Archive::new(flate2::read::GzDecoder::new(bytes)).unpack(staging)
+    })
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn swap_app(app: &Path, unpack: impl FnOnce(&Path) -> std::io::Result<()>) -> Result<(), String> {
     let parent = app.parent().ok_or_else(|| "no parent".to_owned())?;
-    let staging = parent.join(format!(".caskade-update-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&staging);
-    std::fs::create_dir_all(&staging).map_err(|error| error.to_string())?;
-    tar::Archive::new(flate2::read::GzDecoder::new(bytes))
-        .unpack(&staging)
+    let staging = tempfile::Builder::new()
+        .prefix(".caskade-update-")
+        .tempdir_in(parent)
         .map_err(|error| error.to_string())?;
+    unpack(staging.path()).map_err(|error| error.to_string())?;
     let unpacked = std::fs::read_dir(&staging)
         .map_err(|error| error.to_string())?
         .flatten()
         .map(|entry| entry.path())
-        .find(|path| path.extension().is_some_and(|extension| extension == "app"))
+        .find(|path| path.extension().is_some_and(|extension| extension == "app") && path.is_dir())
         .ok_or_else(|| caskade_core::tr!("The update has no app in it."))?;
-    let old = parent.join(format!(".caskade-old-{}", std::process::id()));
-    std::fs::rename(&app, &old).map_err(|error| error.to_string())?;
-    if let Err(error) = std::fs::rename(&unpacked, &app) {
-        let _ = std::fs::rename(&old, &app);
+    let old = staging.path().join("previous");
+    std::fs::rename(app, &old).map_err(|error| error.to_string())?;
+    if let Err(error) = std::fs::rename(&unpacked, app) {
+        if std::fs::rename(&old, app).is_err() {
+            let _ = staging.keep();
+            return Err(caskade_core::tr!(
+                "Couldn't restore the old app. It is still at {path}.",
+                path = old.display()
+            ));
+        }
         return Err(error.to_string());
     }
-    let _ = std::fs::remove_dir_all(&old);
-    let _ = std::fs::remove_dir_all(&staging);
     Ok(())
 }
 

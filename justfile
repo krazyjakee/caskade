@@ -12,9 +12,7 @@ dev *args:
 
 # Run the native app (#87): the main window rendered by Blitz, without Tauri
 native *args:
-    flock /tmp/caskade-heavy.lock cargo build -p caskade-native
-    flock /tmp/caskade-heavy.lock python3 scripts/7zz-sidecar.py --dev
-    "$(flock /tmp/caskade-heavy.lock cargo metadata --format-version 1 --no-deps | python3 -c 'import json,sys;print(json.load(sys.stdin)["target_directory"])')/debug/caskade-native" {{args}}
+    python3 scripts/dev.py -- {{args}}
 
 # Test the native UI as CI does (docs/native-testing.md): its headless component and view tests, then its screenshots (vello_cpu) against the committed images and Chromium's
 test-native *args:

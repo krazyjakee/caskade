@@ -22,14 +22,16 @@ def pinned():
 def bundled_7zz(bundle, scratch):
     if bundle.suffix == ".deb":
         subprocess.run(["dpkg-deb", "-x", str(bundle), str(scratch)], check=True)
+        if (scratch / "usr/bin/7zz").exists():
+            raise SystemExit(f"{bundle.name}: conflicts with Debian's 7zip")
     elif bundle.suffix == ".AppImage":
         bundle.chmod(bundle.stat().st_mode | 0o111)
-        subprocess.run([str(bundle), "--appimage-extract", "usr/bin/7zz"], cwd=scratch, check=True,
+        subprocess.run([str(bundle), "--appimage-extract", "usr/bin/caskade-7zz"], cwd=scratch, check=True,
                        stdout=subprocess.DEVNULL)
         scratch = scratch / "squashfs-root"
     else:
         raise SystemExit(f"{bundle}: not a .deb or .AppImage")
-    return scratch / "usr/bin/7zz"
+    return scratch / "usr/bin/caskade-7zz"
 
 
 def main():
@@ -40,7 +42,7 @@ def main():
         with tempfile.TemporaryDirectory() as scratch:
             program = bundled_7zz(bundle.resolve(), pathlib.Path(scratch))
             if not program.is_file():
-                print(f"{bundle.name}: carries no usr/bin/7zz")
+                print(f"{bundle.name}: carries no usr/bin/caskade-7zz")
                 failed = True
                 continue
             digest = hashlib.sha256(program.read_bytes()).hexdigest()

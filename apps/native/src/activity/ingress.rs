@@ -299,7 +299,7 @@ fn InstallConfirmation(
                 p {
                     "data-part": "source",
                     class: "mt-4 max-h-40 overflow-auto break-all rounded-control border border-border p-3 font-mono text-xs",
-                    "{request.value}"
+                    {if request.kind == InputKind::Path { crate::flows::paths::format_path(&request.value) } else { request.value.clone() }}
                 }
             }
             if request.kind == InputKind::Url {

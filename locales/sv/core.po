@@ -2937,7 +2937,9 @@ msgid "nobody started it on that device in time"
 msgstr "ingen startade det på den enheten i tid"
 
 #: crates/caskade-core/src/remote_play/mod.rs
+#: crates/caskade-core/src/sync/offers.rs
 #: crates/caskade-app/src/commands/copies.rs
+#: crates/caskade-ui-data/src/sync.rs
 msgid "that device isn't paired"
 msgstr "den enheten är inte parkopplad"
 
@@ -5284,8 +5286,17 @@ msgid "a companion can send an HTTP(S) URL, a magnet link or a caskade://install
 msgstr "en följeslagarenhet kan skicka en HTTP(S)-adress, en magnetlänk eller en caskade://install?url=-länk"
 
 #: crates/caskade-app/src/commands/copies.rs
+#: crates/caskade-ui-data/src/sync.rs
+msgid "Location unavailable"
+msgstr "Platsen är inte tillgänglig"
+
+#: crates/caskade-app/src/commands/copies.rs
 msgid "that device has no copy of the game"
 msgstr "den enheten har ingen kopia av spelet"
+
+#: crates/caskade-app/src/commands/copies.rs
+msgid "This copy has changed. Refresh the list and choose again."
+msgstr "Kopian har ändrats. Uppdatera listan och välj igen."
 
 #: crates/caskade-app/src/commands/copies.rs
 msgid "the game isn't installed on this computer in a folder that can be copied"
@@ -5756,6 +5767,10 @@ msgid "The update has no app in it."
 msgstr "Uppdateringen innehåller ingen app."
 
 #: crates/caskade-app/src/self_update.rs
+msgid "Couldn't restore the old app. It is still at {path}."
+msgstr "Det gick inte att återställa den gamla appen. Den finns kvar i {path}."
+
+#: crates/caskade-app/src/self_update.rs
 msgid "This copy isn't a macOS app."
 msgstr "Den här kopian är inte en macOS-app."
 
@@ -5857,6 +5872,10 @@ msgstr "Lagring är inte tillgänglig. Öppna Caskades skrivbordsapp för att ha
 msgid "Wake-on-LAN isn't available right now."
 msgstr "Wake-on-LAN är inte tillgängligt just nu."
 
+#: crates/caskade-ui-data/src/sync.rs
+msgid "This part of Caskade didn't start this session. Restarting Caskade may fix it."
+msgstr "Den här delen av Caskade startade inte under den här sessionen. Det kan hjälpa att starta om Caskade."
+
 #: apps/native/src/data/mod.rs
 msgid "Discovery isn't available here."
 msgstr "Upptäckt är inte tillgänglig här."
@@ -5952,6 +5971,10 @@ msgstr "Helskärmsläge"
 #: apps/native/src/updater.rs
 msgid "This copy of Caskade can't update itself: download the new version instead."
 msgstr "Den här kopian av Caskade kan inte uppdatera sig själv: ladda ner den nya versionen i stället."
+
+#: apps/native/src/updater.rs
+msgid "Copy Caskade to a writable Applications folder. If you opened a disk image, eject it. Open the installed copy to update."
+msgstr "Kopiera Caskade till en skrivbar mapp för Program. Mata ut skivavbilden om du öppnade en sådan. Öppna den installerade kopian för att uppdatera."
 
 #: apps/native/src/updater.rs
 msgid "Couldn't install the update: {error}"

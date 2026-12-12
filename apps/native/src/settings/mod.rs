@@ -42,7 +42,7 @@ mod torrent;
 pub(crate) mod unsaved;
 mod year_in_play;
 
-pub(crate) use devices::use_device_sync;
+pub(crate) use devices::{IdentityNotice, use_device_status, use_device_sync};
 pub(crate) use emulation::{romm_server_id, use_romm};
 pub(crate) use general::language_options;
 pub(crate) use launchers::source_name;

@@ -16,6 +16,9 @@ net = ["dep:caskade-sync", "tokio/net", "dep:base64", "dep:netdev", "dep:reqwest
 # `test_programs`, writing programs a test runs (#118).
 test-utils = []
 
+[target.'cfg(windows)'.dependencies]
+caskade-windows-drives = { path = "../caskade-windows-drives" }
+
 [dependencies]
 caskade-jobs = { path = "../caskade-jobs" }
 # The core's gettext domain (#212): catalogs, lookups and the language.

@@ -13,7 +13,7 @@ mod notify_watch;
 
 pub use diff::diff;
 #[cfg(feature = "watch")]
-pub use notify_watch::{Watcher, watch_with_sources};
+pub use notify_watch::{Watcher, watch_from, watch_with_sources};
 
 use crate::{
     env::HostEnv,

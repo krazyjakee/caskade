@@ -22,6 +22,17 @@ pub fn take_own() {
     ));
 }
 
+/// Launch Services delivers one URL per Get URL Apple event. Use only
+/// the link path, never interpret an event as command-line switches.
+#[cfg(target_os = "macos")]
+pub fn open_url(value: String) {
+    if let Ok(link) = url::Url::parse(&value)
+        && link.scheme() == caskade_app::deep_link::SCHEME
+    {
+        act(vec![Intent::Links(vec![link])]);
+    }
+}
+
 fn act(intents: Vec<Intent>) {
     if intents.is_empty() {
         return;

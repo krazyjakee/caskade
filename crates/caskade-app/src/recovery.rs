@@ -5,6 +5,7 @@
 //! [`stage`]s the chosen backup, or an update when a newer Caskade wrote
 //! the library.
 
+use crate::self_update::Bundle;
 use caskade_backup::restore;
 use caskade_core::error::{ErrorReport, RecoveryHint};
 use caskade_core::i18n::Message;
@@ -97,11 +98,12 @@ pub trait StartupDialogs {
     fn pick_file(&self, title: &str, filter: (&str, &[&str])) -> Option<PathBuf>;
     /// Why this copy can't replace itself; `None` when it can.
     fn cant_update(&self) -> Option<Message>;
-    /// Finds, downloads and installs the newest release: its version, or
+    /// Finds, downloads and installs the newest release: its bundle type, or
     /// `None` when the feed has nothing newer.
-    fn update(&self) -> Result<Option<String>, String>;
+    fn update(&self) -> Result<Option<Bundle>, String>;
     fn restart(&self);
     fn quit(&self);
+    fn installer_started(&self);
 }
 
 /// The library store couldn't open: a dialog says why and offers to restore
@@ -159,6 +161,8 @@ fn update_for_library(summary: &str, shell: &impl StartupDialogs) {
     }
     loop {
         match shell.update() {
+            // /R gives NSIS exclusive responsibility for relaunch.
+            Ok(Some(Bundle::Nsis)) => return shell.installer_started(),
             Ok(Some(_)) => return shell.restart(),
             Ok(None) => {
                 shell.ask(
@@ -209,7 +213,7 @@ mod tests {
     #[derive(Default)]
     struct Shell {
         answers: std::cell::RefCell<Vec<Option<usize>>>,
-        updates: std::cell::RefCell<Vec<Result<Option<String>, String>>>,
+        updates: std::cell::RefCell<Vec<Result<Option<Bundle>, String>>>,
         cant_update: Option<Message>,
         did: std::cell::RefCell<Vec<String>>,
     }
@@ -226,12 +230,15 @@ mod tests {
         fn cant_update(&self) -> Option<Message> {
             self.cant_update.clone()
         }
-        fn update(&self) -> Result<Option<String>, String> {
+        fn update(&self) -> Result<Option<Bundle>, String> {
             self.did.borrow_mut().push("update".into());
             self.updates.borrow_mut().remove(0)
         }
         fn restart(&self) {
             self.did.borrow_mut().push("restart".into());
+        }
+        fn installer_started(&self) {
+            self.did.borrow_mut().push("handoff".into());
         }
         fn quit(&self) {
             self.did.borrow_mut().push("quit".into());
@@ -246,13 +253,24 @@ mod tests {
     fn a_library_from_a_newer_caskade_updates_again_until_it_works() {
         let shell = Shell {
             answers: vec![Some(0), Some(0)].into(),
-            updates: vec![Err("offline".into()), Ok(Some("9.0.0".into()))].into(),
+            updates: vec![Err("offline".into()), Ok(Some(Bundle::Deb))].into(),
             ..Shell::default()
         };
         library_failed(&newer_library(), &AppPaths::under(Path::new("x")), &shell);
         let did = shell.did.take();
         assert!(did[0].ends_with("Update Caskade to open it."), "{did:?}");
         assert_eq!(did[1..], ["update", "ask offline", "update", "restart"]);
+    }
+
+    #[test]
+    fn recovery_leaves_restart_to_nsis() {
+        let shell = Shell {
+            answers: vec![Some(0)].into(),
+            updates: vec![Ok(Some(Bundle::Nsis))].into(),
+            ..Shell::default()
+        };
+        library_failed(&newer_library(), &AppPaths::under(Path::new("x")), &shell);
+        assert_eq!(shell.did.take()[1..], ["update", "handoff"]);
     }
 
     #[test]

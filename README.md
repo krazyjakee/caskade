@@ -4,7 +4,7 @@ A game library and launcher for Windows, Linux and macOS, written in Rust with a
 
 Every game you own, on every device in your home, in one library: store and launcher games, emulated games with emulators set up for you, web games, fan ports, and games streamed from another PC in the house. Devices pair and keep the library, saves and playtime in step directly, with no account and no server. It has a desktop mode, a fullscreen console mode for gamepads, themes and WebAssembly plugins.
 
-- [Website](https://caskade.app/) · [Downloads](https://github.com/krazyjakee/caskade/releases/latest) · [Discord](https://discord.gg/3bRsXswsfv) · [Changelog](CHANGELOG.md)
+- [Website](https://caskade.app/) · [Downloads](https://github.com/krazyjakee/caskade/releases/latest) · [Installation guide](docs/INSTALL.md) · [Discord](https://discord.gg/3bRsXswsfv) · [Changelog](CHANGELOG.md)
 - [Mission](docs/MISSION.md)
 - [Product spec](docs/PRODUCT-SPEC.md): what it does today and what is planned
 - [Tech spec](docs/TECH-SPEC.md): how it is built
@@ -21,18 +21,21 @@ You need:
 
 - Rust 1.94 or newer
 - Node with pnpm 9 (the stylesheet, website and plugin scaffolder tooling)
-- `just`
-- Python 3, which fetches the pinned 7-Zip sidecar
+- `just` for the Linux recipes
+- Python 3.11 or newer, which fetches the pinned 7-Zip sidecar
+- On Windows, Visual Studio Build Tools with Desktop development with C++, the Windows SDK and Rust's MSVC toolchain
+- On macOS, the Xcode command line tools (`xcode-select --install`)
 - On Linux, GTK and WebKitGTK build dependencies (web games and videos use a webview), `libudev-dev` and `libasound2-dev` (the first-run sounds)
 - For the plugin host tests: `rustup target add wasm32-wasip2`
 
 ```sh
 pnpm install
-just dev        # build and run the app
-just test-app   # the app's Rust tests, then the JavaScript tooling's
+python3 scripts/dev.py   # Windows PowerShell uses py -3 scripts/dev.py
 ```
 
-`pnpm dev` does the same as `just dev`. Bare `cargo build` and `cargo run` select the app (`apps/native`).
+The first build downloads and verifies the pinned 7-Zip extractor. The script puts it beside the debug executable in Cargo's target directory, including `7z.dll` on Windows. Pass `--build-only` to stage without launching, or `--` before arguments for Caskade. A bare `cargo run` skips staging.
+
+On Linux, `pnpm dev` and `just dev` use the same script. Run `just test-app` for the app and tooling tests.
 
 `just --list` shows the other recipes: `test-native`, `test-installer`, `test-discovery`, `i18n`, `build-app` and `plugin-new`. The Cargo recipes serialize builds through `flock` (util-linux), so they assume Linux.
 

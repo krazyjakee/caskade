@@ -374,6 +374,20 @@ fn a_readonly_settings_database_pauses_setup_and_retry_finishes() {
             .unwrap();
         let tasks = run_setup(&parts, &choices, &progress).await.unwrap();
         assert!(progress.ready.get());
+        let disabled = Choices {
+            pc_games: false,
+            online: false,
+            ..Choices::default()
+        };
+        super::run::save_choices(&parts.settings, &disabled)
+            .await
+            .unwrap();
+        assert_eq!(
+            super::run::load_choices(parts.settings.clone())
+                .await
+                .unwrap(),
+            disabled
+        );
         assert!(
             tasks
                 .iter()
@@ -510,4 +524,98 @@ fn a_pad_alone_goes_through_setup_and_back_a_question() {
     window.settle_until("the library", |window| {
         window.find("data-cs", "app-shell").is_some() && window.href().starts_with("/library")
     });
+}
+
+#[test]
+fn romm_preserves_password_and_reuses_the_same_endpoint_and_account() {
+    use super::run::{RommChoice, romm_server};
+    let mut choice = RommChoice {
+        url: "https://example.test/roms".into(),
+        username: "alice".into(),
+        secret: "  keep spaces  ".into(),
+        ..RommChoice::default()
+    };
+    assert_eq!(choice.credential().as_deref(), Some("  keep spaces  "));
+    let mut saved = romm_server(&choice, &[]);
+    saved.import_all = false;
+    choice.url = "example.test/roms/".into();
+    choice.secret.clear();
+    assert_eq!(choice.credential(), None);
+    assert_eq!(romm_server(&choice, std::slice::from_ref(&saved)), saved);
+    choice.username = "bob".into();
+    assert_ne!(
+        romm_server(&choice, std::slice::from_ref(&saved)).id,
+        saved.id
+    );
+    choice.username = "alice".into();
+    choice.url = "example.test/other".into();
+    assert_ne!(
+        romm_server(&choice, std::slice::from_ref(&saved)).id,
+        saved.id
+    );
+}
+
+#[test]
+fn setup_again_preserves_disabled_sources_and_hidden_play_time() {
+    let _one = caskade_core::lock(&ONE);
+    let _run = first_run();
+    set("core.discovery", "enabled", json!(false));
+    set("core.metadata", "online", json!(false));
+    set("discovery.import", "seedPlaytime", json!(false));
+    let settings = source().settings;
+    let mut choices = block(super::run::load_choices(settings.clone())).unwrap();
+    assert!(!choices.pc_games && !choices.online && !choices.play_time);
+    choices.play_time = true;
+    block(super::run::save_choices(&settings, &choices)).unwrap();
+    assert_eq!(saved("discovery.import")["seedPlaytime"], false);
+}
+
+#[test]
+fn console_setup_uses_the_in_app_folder_browser() {
+    let _one = caskade_core::lock(&ONE);
+    let _run = first_run();
+    let dir = tempfile::tempdir().unwrap();
+    let mut window = open(Some(storage(dir.path())));
+    crate::console::request_console();
+    window.settle_until("console mode", |w| w.find("data-mode", "console").is_some());
+    press(&mut window, "onboarding-start");
+    window.settle_until("language", |w| step(w).as_deref() == Some("language"));
+    press(&mut window, "onboarding-next");
+    window.settle_until("folder", |w| step(w).as_deref() == Some("folder"));
+    press(&mut window, "onboarding-choose-folder");
+    window.settle_until("console picker", |w| {
+        w.find("data-cs", "folder-browser").is_some()
+    });
+    assert_eq!(
+        window
+            .attr(window.get("id", "onboarding-next"), "aria-disabled")
+            .as_deref(),
+        Some("true")
+    );
+    window.pad(caskade_ui_input::Action::Back);
+    window.settle_until("closed picker", |w| {
+        w.find("data-cs", "folder-browser").is_none()
+    });
+    assert_eq!(step(&window).as_deref(), Some("folder"));
+}
+
+#[test]
+fn a_writable_default_is_required_before_installing() {
+    use caskade_core::storage::RootStatus;
+    let _one = caskade_core::lock(&ONE);
+    let dir = tempfile::tempdir().unwrap();
+    let service = storage(dir.path());
+    let mut root = block(service.roots()).unwrap().remove(0);
+    assert!(super::questions::folder_problem(&root).is_none());
+    for status in [
+        RootStatus::Offline,
+        RootStatus::ReadOnly,
+        RootStatus::IdentityMismatch,
+    ] {
+        root.status = status;
+        assert!(super::questions::folder_problem(&root).is_some());
+    }
+    root.status = RootStatus::Online;
+    root.capabilities.writable = false;
+    assert!(super::questions::folder_problem(&root).is_some());
 }

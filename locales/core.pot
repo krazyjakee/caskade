@@ -2935,7 +2935,9 @@ msgid "nobody started it on that device in time"
 msgstr ""
 
 #: crates/caskade-core/src/remote_play/mod.rs
+#: crates/caskade-core/src/sync/offers.rs
 #: crates/caskade-app/src/commands/copies.rs
+#: crates/caskade-ui-data/src/sync.rs
 msgid "that device isn't paired"
 msgstr ""
 
@@ -5282,7 +5284,16 @@ msgid "a companion can send an HTTP(S) URL, a magnet link or a caskade://install
 msgstr ""
 
 #: crates/caskade-app/src/commands/copies.rs
+#: crates/caskade-ui-data/src/sync.rs
+msgid "Location unavailable"
+msgstr ""
+
+#: crates/caskade-app/src/commands/copies.rs
 msgid "that device has no copy of the game"
+msgstr ""
+
+#: crates/caskade-app/src/commands/copies.rs
+msgid "This copy has changed. Refresh the list and choose again."
 msgstr ""
 
 #: crates/caskade-app/src/commands/copies.rs
@@ -5743,6 +5754,10 @@ msgid "The update has no app in it."
 msgstr ""
 
 #: crates/caskade-app/src/self_update.rs
+msgid "Couldn't restore the old app. It is still at {path}."
+msgstr ""
+
+#: crates/caskade-app/src/self_update.rs
 msgid "This copy isn't a macOS app."
 msgstr ""
 
@@ -5844,6 +5859,10 @@ msgstr ""
 msgid "Wake-on-LAN isn't available right now."
 msgstr ""
 
+#: crates/caskade-ui-data/src/sync.rs
+msgid "This part of Caskade didn't start this session. Restarting Caskade may fix it."
+msgstr ""
+
 #: apps/native/src/data/mod.rs
 msgid "Discovery isn't available here."
 msgstr ""
@@ -5938,6 +5957,10 @@ msgstr ""
 
 #: apps/native/src/updater.rs
 msgid "This copy of Caskade can't update itself: download the new version instead."
+msgstr ""
+
+#: apps/native/src/updater.rs
+msgid "Copy Caskade to a writable Applications folder. If you opened a disk image, eject it. Open the installed copy to update."
 msgstr ""
 
 #: apps/native/src/updater.rs

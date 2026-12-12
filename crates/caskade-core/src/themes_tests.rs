@@ -207,6 +207,7 @@ fn the_built_ins_come_first_with_the_default_at_their_head() {
         .map(|theme| theme.id.as_str())
         .collect();
     assert_eq!(builtins.first(), Some(&DEFAULT_THEME));
+    assert!(themes.iter().all(|theme| !theme.previews.is_empty()));
     assert!(
         themes
             .iter()

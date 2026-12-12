@@ -144,8 +144,15 @@ pub async fn move_game(
 
 /// The 7-Zip sidecar next to Caskade's executable.
 pub fn sidecar() -> std::io::Result<std::path::PathBuf> {
-    std::env::current_exe()
-        .map(|exe| exe.with_file_name(if cfg!(windows) { "7zz.exe" } else { "7zz" }))
+    std::env::current_exe().map(|exe| {
+        exe.with_file_name(if cfg!(windows) {
+            "7zz.exe"
+        } else if cfg!(target_os = "linux") {
+            "caskade-7zz"
+        } else {
+            "7zz"
+        })
+    })
 }
 
 /// The install service, with `sidecar` for archives that need 7-Zip, and

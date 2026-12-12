@@ -383,21 +383,31 @@ async fn an_emulated_game_arrives_as_its_rom_alone_not_its_folder() {
     let game = desk.store.upsert_game(&game).await.unwrap();
     entry.game_id = game.id.clone();
     let entry = desk.store.upsert_entry(&entry).await.unwrap();
-    let tv_game = tv
-        .store
-        .upsert_game(&Game::new("Golden Sun"))
-        .await
-        .unwrap();
-
+    let (_desk_sync, tv_sync) = (desk.sync(), tv.sync());
+    let desk_id = desk.id().await;
+    let offered = || async {
+        caskade_core::sync::offers::device_games(&tv.store, &tv.devices, &desk_id)
+            .await
+            .unwrap()
+            .into_iter()
+            .find(|offer| offer.entry_id == entry.id)
+    };
+    within("setup offers the ROM", 30, || async {
+        tv_sync.sync_now(&desk_id);
+        offered().await.is_some()
+    })
+    .await;
+    let offer = offered().await.unwrap();
+    assert!(!offer.through_proton);
     let job = tv
         .install
         .copy_from_device(
             PeerCopyTarget {
-                device_id: id(&desk).await,
+                device_id: desk_id,
                 device_name: "Desk".into(),
-                entry_id: entry.id.clone(),
-                game_id: tv_game.id.clone(),
-                title: "Golden Sun".into(),
+                entry_id: offer.entry_id,
+                game_id: offer.game_id.clone(),
+                title: offer.title,
             },
             None,
         )
@@ -405,10 +415,10 @@ async fn an_emulated_game_arrives_as_its_rom_alone_not_its_folder() {
         .unwrap();
     let done = finished(&tv.install, &job.id).await;
     assert_eq!(done.status, JobStatus::Completed, "{done:?}");
-    assert_eq!(done.game_id.as_deref(), Some(tv_game.id.as_str()));
+    assert_eq!(done.game_id.as_deref(), Some(offer.game_id.as_str()));
     let copy = tv
         .store
-        .entries_for_game(&tv_game.id)
+        .entries_for_game(&offer.game_id)
         .await
         .unwrap()
         .into_iter()

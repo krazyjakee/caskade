@@ -1,6 +1,8 @@
 import importlib.util
 from pathlib import Path
 import tempfile
+import json
+from unittest.mock import patch
 import unittest
 
 spec = importlib.util.spec_from_file_location("stage_bundle", Path(__file__).with_name("stage-bundle.py"))
@@ -10,10 +12,46 @@ extractor_spec = importlib.util.spec_from_file_location("sevenzip_sidecar", Path
 extractor = importlib.util.module_from_spec(extractor_spec)
 extractor_spec.loader.exec_module(extractor)
 
+dev_spec = importlib.util.spec_from_file_location("dev", Path(__file__).with_name("dev.py"))
+dev = importlib.util.module_from_spec(dev_spec)
+dev_spec.loader.exec_module(dev)
+
 
 class StageBundleTests(unittest.TestCase):
+    def test_native_development_command_uses_cargos_output_folder(self):
+        for platform, target, suffix in [
+            ("linux", "x86_64-unknown-linux-gnu", ""),
+            ("darwin", "aarch64-apple-darwin", ""),
+            ("win32", "x86_64-pc-windows-msvc", ".exe"),
+        ]:
+            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as folder:
+                custom = Path(folder) / "build cache"
+                app = custom / "debug" / ("caskade-native" + suffix)
+                source = Path(folder) / ("extractor" + suffix)
+                source.write_bytes(b"verified")
+                source.with_name("7z.dll").write_bytes(b"dll")
+
+                def compile_app(command, **options):
+                    self.assertEqual(command, ["cargo", "build", "--locked", "-p", "caskade-native"])
+                    self.assertTrue(options["check"])
+                    app.parent.mkdir(parents=True)
+                    app.write_bytes(b"debug")
+
+                with (
+                    patch.object(dev.sys, "platform", platform),
+                    patch.object(dev.subprocess, "check_output", return_value=json.dumps({"target_directory": str(custom)})),
+                    patch.object(dev.subprocess, "run", side_effect=compile_app),
+                    patch.object(dev.sidecar, "native_target", return_value=target),
+                    patch.object(dev.sidecar, "prepare", return_value={"program": str(source), "target": target}),
+                ):
+                    self.assertEqual(dev.build(), app)
+                name = "caskade-7zz" if platform == "linux" else "7zz" + suffix
+                self.assertEqual(app.with_name(name).read_bytes(), b"verified")
+                if suffix:
+                    self.assertEqual(app.with_name("7z.dll").read_bytes(), b"dll")
+
     def test_native_dev_stages_the_extractor_and_windows_companion(self):
-        for target, suffix in [("x86_64-unknown-linux-gnu", ""), ("x86_64-pc-windows-msvc", ".exe")]:
+        for target, suffix in [("x86_64-unknown-linux-gnu", ""), ("aarch64-apple-darwin", ""), ("x86_64-pc-windows-msvc", ".exe")]:
             with self.subTest(target=target), tempfile.TemporaryDirectory() as folder:
                 root = Path(folder)
                 source = root / f"7zz-{target}{suffix}"
@@ -21,7 +59,7 @@ class StageBundleTests(unittest.TestCase):
                 source.chmod(0o755)
                 source.with_name("7z.dll").write_bytes(b"companion")
                 extractor.stage_dev({"program": str(source), "target": target}, root / "custom-target")
-                staged = root / "custom-target/debug" / f"7zz{suffix}"
+                staged = root / "custom-target/debug" / ("caskade-7zz" if "linux" in target else f"7zz{suffix}")
                 self.assertEqual(staged.read_bytes(), source.read_bytes())
                 self.assertEqual(staged.stat().st_mode, source.stat().st_mode)
                 self.assertEqual(staged.with_name("7z.dll").exists(), bool(suffix))

@@ -8,6 +8,7 @@ use caskade_core::igdb::{
 };
 use caskade_ui_i18n::{t, tp};
 use caskade_ui_input::Action;
+use dioxus_native::prelude::dioxus_core::Task;
 use dioxus_native::prelude::*;
 
 use super::card::{CatalogCard, owned_copy};
@@ -237,6 +238,7 @@ fn BrowseTab(store: StoreRoute) -> Element {
         (Some("mostRated"), None) | (None, _) => "relevance",
         (Some(sort), _) => sort,
     };
+    let grid = use_pages(Request::Search(search_for(&store)));
     let mut sorts = vec![SelectOption::new(
         "relevance",
         if store.q.is_some() {
@@ -258,7 +260,7 @@ fn BrowseTab(store: StoreRoute) -> Element {
                 icon: SEARCH,
                 kind: "search",
                 value: text(),
-                class: "min-w-64 flex-[1_1_20rem]",
+                class: "min-w-0 flex-[1_1_16rem]",
                 on_input: move |value: String| {
                     text.set(value.clone());
                     // Only the last keystroke's search goes to the server.
@@ -287,12 +289,11 @@ fn BrowseTab(store: StoreRoute) -> Element {
                 },
             }
         }
-        if !narrowed {
-            ReleaseShelf { shelf: Shelf::Recent, store: store.clone() }
-            ReleaseShelf { shelf: Shelf::Upcoming, store: store.clone() }
+        if narrowed {
+            CatalogGrid { list: grid, heading, empty }
+        } else {
+            BrowseOverview { grid, heading, empty }
         }
-        h2 { class: "mt-8 mb-4 font-display text-xl font-semibold", "{heading}" }
-        CatalogGrid { request: Request::Search(search_for(&store)), empty }
     }
 }
 
@@ -317,6 +318,7 @@ fn ReleasesTab(store: StoreRoute) -> Element {
             tbd: shelf == Shelf::Tbd,
         },
     );
+    let list = use_pages(request);
     let note = match shelf {
         Shelf::Recent => t!(
             "Releases dated to the day in the last 90 days (UTC), newest first, on each platform."
@@ -351,7 +353,7 @@ fn ReleasesTab(store: StoreRoute) -> Element {
         }
         p { class: "mt-3 text-xs text-fg-subtle", "{note}" }
         div { class: "mt-4",
-            CatalogGrid { request, empty }
+            CatalogGrid { list, empty }
         }
     }
 }
@@ -455,23 +457,43 @@ struct Pages {
     loading: bool,
 }
 
+#[derive(Clone, PartialEq)]
+struct PageList {
+    request: Request,
+    state: Signal<Pages>,
+    more: Callback<()>,
+    retry: Callback<()>,
+}
+
+impl PageList {
+    fn first_failure(&self) -> Option<String> {
+        let pages = self.state.read();
+        if pages.request.as_ref() == Some(&self.request) && pages.pages.is_empty() {
+            return pages.failed.clone();
+        }
+        None
+    }
+}
+
 /// A request's pages, the first loaded at once and more on asking; the last
 /// list stays shown (busy) while a new request's first page loads.
-fn use_pages(request: Request) -> (Signal<Pages>, Callback<()>, Callback<()>) {
+fn use_pages(request: Request) -> PageList {
     let data = use_store_data();
     let mut state = use_signal(Pages::default);
+    let mut pending = use_signal(|| None::<Task>);
     let load = {
         let data = data.clone();
         use_callback(move |(request, offset): (Request, u32)| {
+            // A search can replace a shared retry or a page still loading.
+            // Neither its results nor its error belong to the new query.
+            if let Some(previous) = pending.write().take() {
+                previous.cancel();
+            }
             let data = data.clone();
             state.write().loading = true;
-            spawn(async move {
+            let task = spawn(async move {
                 let answer = request.at(offset).ask(&data).await;
                 let mut state = state.write();
-                // An answer for a request since replaced is dropped.
-                if offset > 0 && state.request.as_ref() != Some(&request) {
-                    return;
-                }
                 state.loading = false;
                 match answer {
                     Ok(page) => {
@@ -492,6 +514,7 @@ fn use_pages(request: Request) -> (Signal<Pages>, Callback<()>, Callback<()>) {
                     }
                 }
             });
+            pending.set(Some(task));
         })
     };
     let mut asked = use_signal(|| None::<Request>);
@@ -514,7 +537,12 @@ fn use_pages(request: Request) -> (Signal<Pages>, Callback<()>, Callback<()>) {
             load.call((request, 0));
         }
     });
-    (state, more, retry)
+    PageList {
+        request,
+        state,
+        more,
+        retry,
+    }
 }
 
 /// Loading, failure and stale states shared by every catalogue list.
@@ -533,7 +561,7 @@ fn Notices(state: Pages, current: bool, on_retry: EventHandler<()>) -> Element {
                         _ => t!("Could not load the game catalogue."),
                     }
                 }
-                Button { size: ButtonSize::Sm, on_press: move |_| on_retry.call(()), {t!("Try again")} }
+                Button { size: ButtonSize::Sm, disabled: state.loading, on_press: move |_| on_retry.call(()), {t!("Try again")} }
             }
         }
         if state.pages.iter().any(|page| page.stale) {
@@ -550,8 +578,17 @@ fn Notices(state: Pages, current: bool, on_retry: EventHandler<()>) -> Element {
 }
 
 #[component]
-fn CatalogGrid(request: Request, empty: String) -> Element {
-    let (state, more, retry) = use_pages(request.clone());
+fn CatalogGrid(
+    list: PageList,
+    #[props(default)] heading: Option<String>,
+    empty: String,
+) -> Element {
+    let PageList {
+        request,
+        state,
+        more,
+        retry,
+    } = list;
     let pages = state();
     // The last list stays while the new one loads.
     let current = pages.request.as_ref() == Some(&request);
@@ -564,6 +601,9 @@ fn CatalogGrid(request: Request, empty: String) -> Element {
             .is_some_and(|page| page.next_offset.is_some());
     let more_failed = current && !pages.pages.is_empty() && pages.failed.is_some();
     rsx! {
+        if let Some(heading) = heading {
+            h2 { class: "mt-8 mb-4 font-display text-xl font-semibold", "{heading}" }
+        }
         Notices { state: pages.clone(), current, on_retry: move |_| retry.call(()) }
         if current && pages.failed.is_none() && listed.is_empty() && pages.request.is_some() {
             div {
@@ -604,20 +644,58 @@ fn CatalogGrid(request: Request, empty: String) -> Element {
     }
 }
 
-/// Browse's shelves of recent and upcoming releases, with a link to each
-/// list.
-#[component]
-fn ReleaseShelf(shelf: Shelf, store: StoreRoute) -> Element {
-    let router = use_router();
-    let request = Request::Releases(
+fn use_shelf(shelf: Shelf) -> PageList {
+    use_pages(Request::Releases(
         shelf,
         CatalogReleases {
-            offset: 0,
             limit: SHELF_SIZE,
             ..CatalogReleases::default()
         },
-    );
-    let (state, _, retry) = use_pages(request.clone());
+    ))
+}
+
+/// Only unfiltered Browse loads the two release shelves. When all three
+/// lists fail together, keep their loaders mounted behind one retry.
+#[component]
+fn BrowseOverview(grid: PageList, heading: String, empty: String) -> Element {
+    let recent = use_shelf(Shelf::Recent);
+    let upcoming = use_shelf(Shelf::Upcoming);
+    if let Some(reason) = grid.first_failure()
+        && recent.first_failure().as_ref() == Some(&reason)
+        && upcoming.first_failure().as_ref() == Some(&reason)
+    {
+        let mut notice = (grid.state)();
+        notice.loading |= recent.state.read().loading || upcoming.state.read().loading;
+        return rsx! {
+            div { class: "mt-6 rounded-panel border border-border bg-surface-raised p-6",
+                Notices {
+                    state: notice,
+                    current: true,
+                    on_retry: move |_| {
+                        for retry in [recent.retry, upcoming.retry, grid.retry] {
+                            retry.call(());
+                        }
+                    },
+                }
+            }
+        };
+    }
+    rsx! {
+        ReleaseShelf { shelf: Shelf::Recent, list: recent }
+        ReleaseShelf { shelf: Shelf::Upcoming, list: upcoming }
+        CatalogGrid { list: grid, heading, empty }
+    }
+}
+
+#[component]
+fn ReleaseShelf(shelf: Shelf, list: PageList) -> Element {
+    let router = use_router();
+    let PageList {
+        request,
+        state,
+        retry,
+        ..
+    } = list;
     let pages = state();
     let current = pages.request.as_ref() == Some(&request);
     let mut listed = listed_games(&pages.pages);
@@ -632,7 +710,6 @@ fn ReleaseShelf(shelf: Shelf, store: StoreRoute) -> Element {
     };
     let target = StoreRoute {
         tab,
-        platform: store.platform.clone(),
         ..StoreRoute::default()
     };
     let href = Route::Store(target).href();

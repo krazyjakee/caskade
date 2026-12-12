@@ -6,6 +6,7 @@ Why it exists is in the [mission](MISSION.md). How it is built is in the [tech s
 
 ## 1. Status
 
+- [Installation and first launch](INSTALL.md) covers each package and platform.
 - **Released**: 0.2.x native-UI builds are published as GitHub releases (Linux `.deb` and `.AppImage`, Authenticode-signed Windows NSIS setup installer, and Developer ID signed and Apple-notarized Apple silicon and Intel macOS `.dmg` and updater tarballs) with `SHA256SUMS` and changelog-backed updater notes. Installed copies update themselves from them.
 - **Linux** (X11, including Cinnamon, GNOME and gamescope): the reference platform. Every feature runs and is tested here, with live checks under Xvfb.
 - **Windows**: Authenticode-signed releases build and pass lint. CI runs the launch channel, elevation, and signed silent-install checks natively, and streaming, sync and launches have been verified in Windows VMs. Remaining real-hardware checks are tracked in [#120](https://github.com/krazyjakee/caskade/issues/120).
@@ -62,7 +63,7 @@ Choosing a game opens its quick look: a side panel in desktop mode, the page its
 - **Hasheous** data dumps identify ROMs and games by hash and title, offline.
 - **Games from your other devices** are matched and filled in on each device, with its own downloads, as soon as they arrive, while online lookups are on there. A match you chose by hand travels with the game.
 - **The IGDB panel** on a game page shows the match and changes it: search by title, type an id, mark "not on IGDB", rematch or refresh. While online lookups are off on this device it says so, and turns them on.
-- **Artwork**: covers, backgrounds and icons from IGDB, RomM and stores, each replaceable by the user's own image (a file or a drop), hidden or reset. Screenshots and the hero download only when the page first opens.
+- **Artwork**: covers, backgrounds and icons from IGDB, RomM and stores, each replaceable by the user's own image (a file or a drop), hidden or reset. Library and Home cards without a cover show initials from the title. Screenshots and the hero download only when the page first opens.
 - **Videos** play in a dedicated video window over Caskade.
 - **Age ratings** from every rating board give each game a minimum age, which account age limits use.
 - **Popularity**: daily IGDB scores sort the Library, smart collections and the Store by Popular, from the last scores when offline.
@@ -72,7 +73,7 @@ Choosing a game opens its quick look: a side panel in desktop mode, the page its
 - Favourites, hidden games, search (the topbar search, typing anywhere, or the `Ctrl+K` / `Cmd+K` **Command palette** with context-first game actions, #220), lightweight phrase suggestions (*"Understood as…"* with a dismissible active-filter strip, #221), a library-wide **Pick a game** randomizer (#223), filters, sorts and platform views.
 - **Personal notes**: per-account, per-game notes on the game page (#225), synced across paired household devices, backed up, and editable from the mobile companion second screen (#226).
 - **Offline rediscovery**: **More like this** on the game page computed locally from cached metadata (#222), **On this day** anniversary shelf on Home, and a private local **Your year in play** recap (with PNG card export) in Settings → Statistics (#224).
-- **Collections**, manual and smart, belonging to the local account that made them.
+- **Collections**, manual and smart, belong to the local account that made them. The first visit offers one New collection action. Counts and filters appear once the account has a collection.
 - **Editing**: the game editor changes title, sort title, description, dates, genres, tags, platforms, artwork, actions, scripts and save locations. A field you set stays set: background refreshes never undo it, including an intentional clear, and Reset to automatic gives it back.
 - **Selection mode** picks games by click, Shift+click or pad, or all of them, then bulk-edits them with a preview, or refreshes their details from IGDB as a job you can follow, cancel and retry.
 
@@ -122,7 +123,7 @@ Game pages show fan decompilations, recompilations and source ports of that game
 - **Steam, GOG and Epic accounts** import the complete owned library, including uninstalled games, which appear in Ready to Install. Install opens the store's launcher, and Caskade picks up the copy when it lands.
 - Play time the stores report is imported (never, for new games only, or always).
 - Sign-ins are kept encrypted on this device and never backed up or synced. Disconnect signs out and keeps the library; removing an account previews what goes and keeps anything installed or owned another way.
-- **The Store** browses IGDB's catalog and links to stores. It sells nothing.
+- **The Store** browses IGDB's catalog and links to stores. It sells nothing. When the same error prevents both release shelves and the results grid from loading, one Try again action retries all three. A partial failure leaves the other results available. A new search supersedes any pending retry so a late response cannot replace the new results.
 
 ### 4.10 Achievements
 
@@ -139,7 +140,7 @@ A household's devices pair once and then keep in step directly, with no server a
 - **Copies**: a game installed on one device can be copied to another over the local network, as an independent install. A web game's offline copy arrives as that game's offline copy; one that plays from its page has nothing to copy. Downloads a nearby device already has come from it instead of the internet.
 - **Other devices' games** show on the game page, with copy and stream offers. Offline wakeable paired devices and sleeping streaming hosts can also be woken directly from **Settings → Devices** and **Settings → Streaming**.
 - **Backups kept on a paired device**, restorable on a fresh install.
-- **Set up from another device**: first-run setup can pair with an existing device, take its library, and offer its games to copy.
+- **Set up from another device**: choose a paired device or pair a new one. Setup distinguishes a fresh sync from a cached library and offers compatible games, including portable ROMs. It checks the space required on each disk and lets the user retry unqueued games.
 - **Emulators across devices**: a preferred emulator missing here is offered for install, and emulator configuration can follow.
 - Relays are used only when allowed and nothing direct works, and never for game files. Never use relays turns them off.
 
@@ -186,7 +187,7 @@ Settings → Backup (admins): back up now, daily or weekly automatic backups wit
 - **Startup** (Settings → General): Launch on system startup starts Caskade when you log in, Start minimized keeps that start in the tray with no window, and Open to picks the first view: Home (the default), Library, Collections or the view open when Caskade last quit. Console mode keeps its own start.
 - **Settings → Statistics**: CPU, GPU, memory, network and storage use, sampled only while you watch.
 - **Self-healing**: a lost web game or video webview reloads, the app restarts itself after a crash (with a cap), interrupted installs and updates finish or roll back at start, and failures say what happened and what to do.
-- **First-run setup**: language, where games and ROMs live, the first account, or setting up from another device.
+- **First-run setup**: choose the language, a writable games folder, sources, mode and account. Console mode uses the in-app picker throughout. Running setup again preserves discovery, play time and online choices. Automatic discovery waits for completion. Unfinished saves and failed discovery tasks are visible, including failures after opening the library.
 - **About**: version, build and renderer details, Open logs folder, Copy system info, terms, privacy policy and third-party licences.
 
 ## 5. Planned

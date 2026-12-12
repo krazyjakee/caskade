@@ -47,6 +47,7 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 minisign-verify = "0.3"
 base64 = "0.23"
 semver = "1"
+tempfile = "=3.27.0"
 
 # Offers Caskade for magnet links and torrent files (`torrent_links.rs`).
 [target.'cfg(windows)'.dependencies]
@@ -65,7 +66,6 @@ minisign = "=0.10.0"
 caskade-core = { path = "../caskade-core", features = ["test-utils"] }
 # Mints a share link for the deep-link tests.
 caskade-sync = { path = "../caskade-sync" }
-tempfile = "=3.27.0"
 # Catalogue package fixtures for the add-on package tests (#182); the core's pin.
 zip = { version = "=9.1.3", default-features = false, features = ["deflate"] }
 sha2 = "0.10"

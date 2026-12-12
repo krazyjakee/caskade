@@ -43,6 +43,25 @@ pub struct TransferView {
     pub state: TransferState,
 }
 
+/// Inspect only a registered root. The receiver repeats this with the actual
+/// hash, transfer size and any bytes it already has.
+pub async fn game_copy_space(
+    store: &LibraryStore,
+    transfers: &Transfers,
+    root_id: &str,
+) -> Result<caskade_core::transfer::CopySpace, CommandError> {
+    crate::permissions::enforce("game_copy_space", serde_json::Value::default)?;
+    let root = store
+        .get_root(root_id)
+        .await
+        .map_err(report)?
+        .ok_or_else(|| crate::error::refused(caskade_core::tr!("Location unavailable")))?;
+    let transfers = transfers.clone();
+    tokio::task::spawn_blocking(move || transfers.copy_space(&root.path))
+        .await
+        .map_err(crate::error::internal)
+}
+
 /// Copies `game_id` from `device_id` to this computer, into the storage
 /// root `root_id` (the default when absent), as an install job.
 pub async fn game_copy_here(
@@ -54,17 +73,56 @@ pub async fn game_copy_here(
     root_id: Option<String>,
 ) -> Result<JobSnapshot, CommandError> {
     crate::permissions::enforce("game_copy_here", serde_json::Value::default)?;
-    let copy = store
-        .sync_peer_copies(&game_id)
-        .await
-        .map_err(report)?
-        .into_iter()
-        .find(|copy| copy.device_id == device_id)
-        .ok_or_else(|| {
-            report(caskade_core::Error::Invalid(caskade_core::tr!(
-                "that device has no copy of the game"
-            )))
-        })?;
+    queue(install, store, devices, game_id, device_id, root_id, None).await
+}
+
+/// Revalidate a setup choice before creating an install job.
+pub async fn game_copy_offer(
+    install: &InstallService,
+    store: &LibraryStore,
+    devices: &Devices,
+    offer: &caskade_core::sync::offers::DeviceGame,
+    device_id: String,
+    root_id: String,
+) -> Result<JobSnapshot, CommandError> {
+    crate::permissions::enforce("game_copy_offer", serde_json::Value::default)?;
+    queue(
+        install,
+        store,
+        devices,
+        offer.game_id.clone(),
+        device_id,
+        Some(root_id),
+        Some(offer),
+    )
+    .await
+}
+
+async fn queue(
+    install: &InstallService,
+    store: &LibraryStore,
+    devices: &Devices,
+    game_id: String,
+    device_id: String,
+    root_id: Option<String>,
+    offer: Option<&caskade_core::sync::offers::DeviceGame>,
+) -> Result<JobSnapshot, CommandError> {
+    let records = store.sync_peer_copies(&game_id).await.map_err(report)?;
+    let copy = caskade_core::sync::copies::best_copy(records, &device_id).ok_or_else(|| {
+        report(caskade_core::Error::Invalid(caskade_core::tr!(
+            "that device has no copy of the game"
+        )))
+    })?;
+    if let Some(offer) = offer
+        && (offer.entry_id != copy.entry_id
+            || offer.size_bytes != copy.copy.size
+            || offer.through_proton
+                != (caskade_core::db::this_os() == "linux" && copy.copy.os == "windows"))
+    {
+        return Err(crate::error::refused(caskade_core::tr!(
+            "This copy has changed. Refresh the list and choose again."
+        )));
+    }
     let device_name = devices
         .status()
         .await
