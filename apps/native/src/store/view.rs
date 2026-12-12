@@ -8,6 +8,7 @@ use caskade_core::igdb::{
 };
 use caskade_ui_i18n::{t, tp};
 use caskade_ui_input::Action;
+use dioxus_native::prelude::dioxus_core::Task;
 use dioxus_native::prelude::*;
 
 use super::card::{CatalogCard, owned_copy};
@@ -479,18 +480,20 @@ impl PageList {
 fn use_pages(request: Request) -> PageList {
     let data = use_store_data();
     let mut state = use_signal(Pages::default);
+    let mut pending = use_signal(|| None::<Task>);
     let load = {
         let data = data.clone();
         use_callback(move |(request, offset): (Request, u32)| {
+            // A search can replace a shared retry or a page still loading.
+            // Neither its results nor its error belong to the new query.
+            if let Some(previous) = pending.write().take() {
+                previous.cancel();
+            }
             let data = data.clone();
             state.write().loading = true;
-            spawn(async move {
+            let task = spawn(async move {
                 let answer = request.at(offset).ask(&data).await;
                 let mut state = state.write();
-                // An answer for a request since replaced is dropped.
-                if offset > 0 && state.request.as_ref() != Some(&request) {
-                    return;
-                }
                 state.loading = false;
                 match answer {
                     Ok(page) => {
@@ -511,6 +514,7 @@ fn use_pages(request: Request) -> PageList {
                     }
                 }
             });
+            pending.set(Some(task));
         })
     };
     let mut asked = use_signal(|| None::<Request>);
@@ -557,7 +561,7 @@ fn Notices(state: Pages, current: bool, on_retry: EventHandler<()>) -> Element {
                         _ => t!("Could not load the game catalogue."),
                     }
                 }
-                Button { size: ButtonSize::Sm, on_press: move |_| on_retry.call(()), {t!("Try again")} }
+                Button { size: ButtonSize::Sm, disabled: state.loading, on_press: move |_| on_retry.call(()), {t!("Try again")} }
             }
         }
         if state.pages.iter().any(|page| page.stale) {
@@ -660,10 +664,12 @@ fn BrowseOverview(grid: PageList, heading: String, empty: String) -> Element {
         && recent.first_failure().as_ref() == Some(&reason)
         && upcoming.first_failure().as_ref() == Some(&reason)
     {
+        let mut notice = (grid.state)();
+        notice.loading |= recent.state.read().loading || upcoming.state.read().loading;
         return rsx! {
             div { class: "mt-6 rounded-panel border border-border bg-surface-raised p-6",
                 Notices {
-                    state: (grid.state)(),
+                    state: notice,
                     current: true,
                     on_retry: move |_| {
                         for retry in [recent.retry, upcoming.retry, grid.retry] {

@@ -122,7 +122,7 @@ Game pages show fan decompilations, recompilations and source ports of that game
 - **Steam, GOG and Epic accounts** import the complete owned library, including uninstalled games, which appear in Ready to Install. Install opens the store's launcher, and Caskade picks up the copy when it lands.
 - Play time the stores report is imported (never, for new games only, or always).
 - Sign-ins are kept encrypted on this device and never backed up or synced. Disconnect signs out and keeps the library; removing an account previews what goes and keeps anything installed or owned another way.
-- **The Store** browses IGDB's catalog and links to stores. It sells nothing. When the same error prevents both release shelves and the results grid from loading, one Try again action retries all three. A partial failure leaves the other results available.
+- **The Store** browses IGDB's catalog and links to stores. It sells nothing. When the same error prevents both release shelves and the results grid from loading, one Try again action retries all three. A partial failure leaves the other results available. A new search supersedes any pending retry so a late response cannot replace the new results.
 
 ### 4.10 Achievements
 

@@ -30,6 +30,60 @@ fn games() -> Element {
     rsx! { Games {} }
 }
 
+fn narrow_card() -> Element {
+    rsx! {
+        style { {include_str!("../../../assets/app.css")} }
+        InputRoot {
+            div { style: "width: 144px; height: 296px;",
+                GameCard {
+                    id: "restricted",
+                    game: CardGame {
+                        admin_pin_needed: true,
+                        storage_unavailable: true,
+                        ..card_game("g5", "Glasswing")
+                    },
+                    selected: Some(true),
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn simultaneous_card_badges_fit_above_the_title() {
+    let _one = one_window();
+    let window = Window::open(narrow_card);
+    let doc = window.doc.inner.borrow();
+    let rect = |name: &str, value: &str| {
+        let mut found = None;
+        doc.visit(|id, node| {
+            if node.attr(LocalName::from(name)) == Some(value) {
+                found = doc.get_client_bounding_rect(id);
+            }
+        });
+        found.unwrap_or_else(|| panic!("missing {name}={value}"))
+    };
+    let card = rect("id", "restricted");
+    let select = rect("data-part", "select");
+    let favourite = rect("data-part", "favorite");
+    let pin = rect("data-age-lock", "true");
+    let warning = rect("data-part", "storage-availability");
+    let title = rect("data-part", "title");
+    for item in [&select, &favourite, &pin, &warning] {
+        assert!(item.width > 0.0 && item.height > 0.0);
+        assert!(item.x >= card.x && item.x + item.width <= card.x + card.width);
+    }
+    assert!(select.x + select.width <= favourite.x);
+    assert!(select.y + select.height <= pin.y);
+    assert!(favourite.y + favourite.height <= pin.y);
+    assert!(pin.y + pin.height <= warning.y);
+    assert!(warning.y + warning.height <= title.y);
+    assert_eq!(
+        window.attr("restricted", "aria-label").as_deref(),
+        Some("Glasswing")
+    );
+}
+
 #[test]
 fn a_game_card_opens_by_mouse_enter_and_a_pad_and_reports_focus() {
     let _one = one_window();
