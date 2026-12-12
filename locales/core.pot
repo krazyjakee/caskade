@@ -254,6 +254,10 @@ msgstr ""
 msgid "Power controls aren't available on this device."
 msgstr ""
 
+#: crates/caskade-core/src/companion_control.rs
+msgid "couldn't save notes"
+msgstr ""
+
 #: crates/caskade-core/src/db/accounts.rs
 msgid "the last admin can't be removed or made standard"
 msgstr ""
@@ -288,6 +292,14 @@ msgstr ""
 
 #: crates/caskade-core/src/db/backup.rs
 msgid "the backup folder's path can't be used: {path}"
+msgstr ""
+
+#: crates/caskade-core/src/db/discovery_views.rs
+msgid "This device"
+msgstr ""
+
+#: crates/caskade-core/src/db/discovery_views.rs
+msgid "Another device"
 msgstr ""
 
 #: crates/caskade-core/src/db/emulation.rs
@@ -326,6 +338,10 @@ msgstr ""
 
 #: crates/caskade-core/src/db/game_edit.rs
 msgid "a bulk edit takes at most {limit} games"
+msgstr ""
+
+#: crates/caskade-core/src/db/game_notes.rs
+msgid "Notes can't be longer than 64 KB."
 msgstr ""
 
 #: crates/caskade-core/src/db/games.rs
@@ -589,6 +605,14 @@ msgstr ""
 
 #: crates/caskade-core/src/emulation/config.rs
 msgid "ROM path escapes its scanner folder"
+msgstr ""
+
+#: crates/caskade-core/src/emulation/dat.rs
+msgid "No ROM hash entries were found in that DAT file."
+msgstr ""
+
+#: crates/caskade-core/src/emulation/dat.rs
+msgid "DAT verification was cancelled."
 msgstr ""
 
 #: crates/caskade-core/src/emulation/mod.rs
@@ -5290,6 +5314,10 @@ msgstr ""
 
 #: crates/caskade-app/src/commands/emulation.rs
 msgid "choose a folder"
+msgstr ""
+
+#: crates/caskade-app/src/commands/game_edit.rs
+msgid "Sign in to an account to edit personal notes."
 msgstr ""
 
 #: crates/caskade-app/src/commands/game_edit.rs

@@ -86,10 +86,16 @@ pub enum Entity {
     /// `core.accounts`' rating board, when not the default. Key: the
     /// namespace; field: the setting's.
     AccountSettings,
+    /// Personal per-account, per-game notes (#225). Key: account|game.
+    GameNote,
+    /// Per-game controls-at-a-glance diagram & combos (#215). Key: game.
+    GameControls,
+    /// Per-game Libretro cheats selection (#216). Key: game.
+    GameCheats,
 }
 
 impl Entity {
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 24] = [
         Self::Game,
         Self::KeptApart,
         Self::IgdbMatch,
@@ -111,6 +117,9 @@ impl Entity {
         Self::PreferredEmulator,
         Self::Appearance,
         Self::AccountSettings,
+        Self::GameNote,
+        Self::GameControls,
+        Self::GameCheats,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -136,6 +145,9 @@ impl Entity {
             Self::PreferredEmulator => "preferredEmulator",
             Self::Appearance => "appearance",
             Self::AccountSettings => "accountSettings",
+            Self::GameNote => "gameNote",
+            Self::GameControls => "gameControls",
+            Self::GameCheats => "gameCheats",
         }
     }
 
@@ -146,9 +158,14 @@ impl Entity {
     /// The category whose choice (Sync or This device only) governs it.
     pub fn category(self) -> Category {
         match self {
-            Self::Game | Self::KeptApart | Self::IgdbMatch | Self::Collection | Self::Member => {
-                Category::Library
-            }
+            Self::Game
+            | Self::KeptApart
+            | Self::IgdbMatch
+            | Self::Collection
+            | Self::Member
+            | Self::GameNote
+            | Self::GameControls => Category::Library,
+            Self::GameCheats => Category::EmulatorConfig,
             Self::ArtworkChoice | Self::Artwork => Category::Artwork,
             Self::Session => Category::PlaySessions,
             Self::Account | Self::Approval => Category::Accounts,
@@ -176,8 +193,10 @@ impl Entity {
             | Self::GameScript
             | Self::Action
             | Self::ActionSettings
-            | Self::AchievementLink => &[0],
-            Self::Member | Self::Approval | Self::Copy => &[1],
+            | Self::AchievementLink
+            | Self::GameControls
+            | Self::GameCheats => &[0],
+            Self::Member | Self::Approval | Self::Copy | Self::GameNote => &[1],
             Self::Collection
             | Self::Session
             | Self::Account
@@ -227,6 +246,9 @@ impl Entity {
             Self::PreferredEmulator => &["preferred_emulators"],
             Self::Appearance => &["core.appearance"],
             Self::AccountSettings => &["core.accounts"],
+            Self::GameNote => &["game_notes"],
+            Self::GameControls => &["game_controls"],
+            Self::GameCheats => &["game_cheats"],
         }
     }
 }

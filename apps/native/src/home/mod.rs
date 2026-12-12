@@ -97,6 +97,56 @@ fn today() -> String {
     chrono::Local::now().format("%Y-%m-%d").to_string()
 }
 
+/// Optional shelf of library games released on today's calendar month & day in
+/// past years (#224). Hidden automatically when no games match today.
+#[component]
+fn OnThisDayShelf() -> Element {
+    use chrono::Datelike;
+    let now = chrono::Local::now();
+    let (month, day, year) = (now.month(), now.day(), now.year());
+    let query = use_query(DataKey::Games, move |library| async move {
+        library
+            .on_this_day(month, day, year, false, SHELF_SIZE)
+            .await
+    });
+    let hits = query
+        .read()
+        .as_ref()
+        .and_then(|res| res.as_ref().ok().cloned())
+        .unwrap_or_default();
+    if hits.is_empty() {
+        return rsx! {};
+    }
+    rsx! {
+        ShelfRow {
+            id: "on-this-day",
+            title: t!("On this day"),
+            icon: CALENDAR_DAYS,
+            view_all: rsx! {},
+            notice: rsx! {},
+            for (index, item) in hits.into_iter().enumerate() {
+                div {
+                    key: "{item.game.id}",
+                    class: "flex flex-col gap-1",
+                    LibraryCard {
+                        game: std::rc::Rc::new(item.game),
+                        index,
+                        show_played_on: false,
+                        focus_first: false,
+                    }
+                    p { class: "px-1 text-xs text-fg-subtle",
+                        if item.round_anniversary {
+                            {t!("{year} · {years} years ago", year = item.release_year, years = item.years_ago)}
+                        } else {
+                            {t!("{year}", year = item.release_year)}
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Of `games`, those released by `today`: pre-orders and announced games
 /// wait for their date, and undated ones stay off.
 pub fn released(games: &[GameSummary], today: &str) -> Vec<GameSummary> {
@@ -240,6 +290,7 @@ pub fn HomeView() -> Element {
                 sort: GameSort::Released,
                 released_only: true,
             }
+            OnThisDayShelf {}
             // Plugins' home.sections (#109).
             crate::plugins::HomeSections {}
         }

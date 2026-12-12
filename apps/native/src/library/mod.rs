@@ -12,6 +12,8 @@ pub mod collection_dialog;
 // The Emulated tab's breakdown by platform, and how platforms show (#99).
 mod platform_grid;
 pub mod platforms;
+// Library-wide random game picker (#223).
+pub mod random_picker;
 // The Web tab: its mosaic, Add web game and the web games' dialogs (#99).
 pub mod web;
 // Choosing several games, and the bar and dialogs that act on them (#99).

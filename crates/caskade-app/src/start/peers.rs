@@ -248,6 +248,12 @@ pub(super) fn start_peers(local: &LocalServices, events: Events, network: Networ
         local.install_requests.clone(),
         local.accounts.clone(),
     );
+    // Live second-screen enrichment while a game runs (#226).
+    crate::commands::companion::setup_second_screen(
+        &companion_control,
+        local.achievements.clone(),
+        local.accounts.clone(),
+    );
     crate::commands::saves::forward_changes(events, &local.save_versions);
     PeerServices {
         devices,

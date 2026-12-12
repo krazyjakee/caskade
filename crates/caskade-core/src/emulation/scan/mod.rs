@@ -9,7 +9,10 @@ mod playlists;
 use super::{GameRom, Platform, Region, RomScanner};
 pub use enumerate::{enumerate, scan_folder, scan_folder_with_progress};
 pub use exclusions::Exclusions;
-pub use names::{DiscPart, ParsedName, parse_name};
+pub use names::{
+    DiscPart, DumpFlags, ParsedName, RomFilterRules, RomVariant, RomVariantGroup,
+    group_rom_variants, parse_dump_flags, parse_name, parse_revision,
+};
 pub use pipeline::scan_files;
 pub use playlists::playlist_references;
 use serde::{Deserialize, Serialize};

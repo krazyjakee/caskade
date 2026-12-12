@@ -377,5 +377,50 @@ async fn accounts(conn: &mut SqliteConnection, snapshot: &mut Snapshot) -> Resul
             json!(true),
         );
     }
+    for (account, game, body, updated_at_ms) in sqlx::query_as::<_, (String, String, String, i64)>(
+        "SELECT account_id,game_id,body,updated_at_ms FROM game_notes",
+    )
+    .fetch_all(&mut *conn)
+    .await?
+    {
+        let key = join_key(&[&account, &game]);
+        snapshot.put(Entity::GameNote, key.clone(), EXISTS, json!(true));
+        snapshot.put(Entity::GameNote, key.clone(), "body", json!(body));
+        snapshot.put(Entity::GameNote, key, "updatedAtMs", json!(updated_at_ms));
+    }
+    for (game, record_json, updated_at_ms) in sqlx::query_as::<_, (String, String, i64)>(
+        "SELECT game_id,record_json,updated_at_ms FROM game_controls",
+    )
+    .fetch_all(&mut *conn)
+    .await?
+    {
+        snapshot.put(Entity::GameControls, game.clone(), EXISTS, json!(true));
+        if let Ok(parsed) = serde_json::from_str::<Value>(&record_json) {
+            snapshot.put(Entity::GameControls, game.clone(), "record", parsed);
+        }
+        snapshot.put(
+            Entity::GameControls,
+            game,
+            "updatedAtMs",
+            json!(updated_at_ms),
+        );
+    }
+    for (game, record_json, updated_at_ms) in sqlx::query_as::<_, (String, String, i64)>(
+        "SELECT game_id,record_json,updated_at_ms FROM game_cheats",
+    )
+    .fetch_all(&mut *conn)
+    .await?
+    {
+        snapshot.put(Entity::GameCheats, game.clone(), EXISTS, json!(true));
+        if let Ok(parsed) = serde_json::from_str::<Value>(&record_json) {
+            snapshot.put(Entity::GameCheats, game.clone(), "record", parsed);
+        }
+        snapshot.put(
+            Entity::GameCheats,
+            game,
+            "updatedAtMs",
+            json!(updated_at_ms),
+        );
+    }
     Ok(())
 }

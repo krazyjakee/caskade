@@ -685,6 +685,14 @@ msgstr ""
 msgid "Achievements unlocked"
 msgstr ""
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Action"
+msgstr ""
+
+#: apps/native/src/game/controls.rs
+msgid "Action for {button}…"
+msgstr ""
+
 #: apps/native/src/game/editor/mod.rs
 msgid "Actions"
 msgstr ""
@@ -698,6 +706,7 @@ msgstr ""
 msgid "Actions for {title}"
 msgstr ""
 
+#: apps/native/src/frame/command_palette.rs
 #: apps/native/src/frame/notifications.rs
 #: apps/native/src/game/back.rs
 msgid "Activity"
@@ -780,6 +789,10 @@ msgstr ""
 msgid "Add built-in profile"
 msgstr ""
 
+#: apps/native/src/game/controls.rs
+msgid "Add combo"
+msgstr ""
+
 #: apps/native/src/settings/emulation/emulators/profiles.rs
 msgid "Add custom profile"
 msgstr ""
@@ -834,6 +847,10 @@ msgstr ""
 
 #: apps/native/src/settings/storage.rs
 msgid "Add location"
+msgstr ""
+
+#: apps/native/src/game/notes.rs
+msgid "Add notes"
 msgstr ""
 
 #: apps/native/src/game/editor/actions.rs
@@ -1005,6 +1022,10 @@ msgstr ""
 
 #: apps/native/src/accounts/picker.rs
 msgid "All accounts"
+msgstr ""
+
+#: apps/native/src/library/random_picker.rs
+msgid "All games"
 msgstr ""
 
 #: apps/native/src/library/collection_dialog.rs
@@ -1301,6 +1322,10 @@ msgstr ""
 #: apps/native/src/settings/streaming/stream_from.rs
 msgctxt "streaming device"
 msgid "Asleep: it wakes when you stream"
+msgstr ""
+
+#: apps/native/src/game/controls.rs
+msgid "Assign your physical RetroPad buttons for this game. Written as a per-game RetroArch remap."
 msgstr ""
 
 #. A game release's region
@@ -2026,6 +2051,14 @@ msgstr ""
 msgid "Changes made on any device reach the others when they next connect. Where two devices changed the same thing, the later change wins. This device only keeps a kind out of sync here: this device neither sends its changes nor takes the others'."
 msgstr ""
 
+#: apps/native/src/game/cheats.rs
+msgid "Cheats"
+msgstr ""
+
+#: apps/native/src/game/cheats.rs
+msgid "Cheats are enabled for RetroArch. RetroAchievements hardcore mode will automatically switch to softcore for this session."
+msgstr ""
+
 #. Tests the RomM server
 #: apps/native/src/onboarding/questions.rs
 msgctxt "action"
@@ -2034,6 +2067,10 @@ msgstr ""
 
 #: apps/native/src/settings/backup.rs
 msgid "Check again"
+msgstr ""
+
+#: apps/native/src/settings/storage.rs
+msgid "Check artwork cache"
 msgstr ""
 
 #: apps/native/src/settings/general.rs
@@ -2065,6 +2102,7 @@ msgstr ""
 
 #: apps/native/src/game/entry_update.rs
 #: apps/native/src/settings/general.rs
+#: apps/native/src/settings/storage.rs
 msgid "Check now"
 msgstr ""
 
@@ -2129,6 +2167,7 @@ msgstr ""
 #: apps/native/src/settings/addons.rs
 #: apps/native/src/settings/emulation/setup.rs
 #: apps/native/src/settings/general.rs
+#: apps/native/src/settings/storage.rs
 #: apps/native/src/settings/streaming/hosting.rs
 msgid "Checking…"
 msgstr ""
@@ -2149,6 +2188,10 @@ msgstr ""
 
 #: apps/native/src/settings/backup/restore.rs
 msgid "Choose a Caskade backup"
+msgstr ""
+
+#: apps/native/src/game/cheats.rs
+msgid "Choose a Libretro cheat file"
 msgstr ""
 
 #: apps/native/src/settings/backup.rs
@@ -2235,6 +2278,10 @@ msgstr ""
 msgid "Choose folder"
 msgstr ""
 
+#: apps/native/src/settings/year_in_play.rs
+msgid "Choose folder for Year in play image"
+msgstr ""
+
 #: apps/native/src/library/selection_bar.rs
 msgid "Choose games: click them, Shift+click for a range."
 msgstr ""
@@ -2316,6 +2363,10 @@ msgstr ""
 msgid "Clear Cache"
 msgstr ""
 
+#: apps/native/src/library/view.rs
+msgid "Clear all"
+msgstr ""
+
 #: apps/native/src/flows/pairing.rs
 #: apps/native/src/game/editor/mod.rs
 #: apps/native/src/game/launch.rs
@@ -2361,6 +2412,7 @@ msgid "Code shown on {device}"
 msgstr ""
 
 #: apps/native/src/collections/list.rs
+#: apps/native/src/frame/command_palette.rs
 #: apps/native/src/frame/sidebar.rs
 #: apps/native/src/game/back.rs
 #: apps/native/src/settings/general.rs
@@ -2376,6 +2428,10 @@ msgstr ""
 msgid "Collections for {title}"
 msgstr ""
 
+#: apps/native/src/game/controls.rs
+msgid "Combo sequence"
+msgstr ""
+
 #: apps/native/src/settings/appearance/mod.rs
 msgctxt "density"
 msgid "Comfortable"
@@ -2388,6 +2444,10 @@ msgstr ""
 
 #: apps/native/src/settings/emulation/fields.rs
 msgid "Command line"
+msgstr ""
+
+#: apps/native/src/frame/command_palette.rs
+msgid "Command palette"
 msgstr ""
 
 #: apps/native/src/settings/scripts.rs
@@ -2426,6 +2486,10 @@ msgstr ""
 #. A background job's status
 #: apps/native/src/activity/labels.rs
 msgid "Completed"
+msgstr ""
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Computed locally from your recorded play sessions across paired devices."
 msgstr ""
 
 #: apps/native/src/settings/search/search_index.rs
@@ -2571,6 +2635,14 @@ msgstr ""
 #. The console hint bar's list of buttons and what they do
 #: apps/native/src/console/hint_bar.rs
 msgid "Controls"
+msgstr ""
+
+#: apps/native/src/game/controls.rs
+msgid "Controls & mapping"
+msgstr ""
+
+#: apps/native/src/game/controls.rs
+msgid "Controls at a glance"
 msgstr ""
 
 #: apps/native/src/flows/share_game.rs
@@ -2769,6 +2841,10 @@ msgstr ""
 msgid "Curated plugins and themes. Each says whether it fits this device."
 msgstr ""
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Current game"
+msgstr ""
+
 #: apps/native/src/game/igdb.rs
 msgid "Current match"
 msgstr ""
@@ -2895,6 +2971,7 @@ msgstr ""
 
 #: apps/native/src/collections/delete.rs
 #: apps/native/src/settings/accounts/mod.rs
+#: apps/native/src/settings/storage.rs
 msgid "Delete"
 msgstr ""
 
@@ -2907,6 +2984,10 @@ msgstr ""
 #: apps/native/src/input/keyboard.rs
 msgctxt "on-screen keyboard"
 msgid "Delete"
+msgstr ""
+
+#: apps/native/src/settings/storage.rs
+msgid "Delete unused cached media"
 msgstr ""
 
 #: apps/native/src/settings/accounts/mod.rs
@@ -2926,10 +3007,15 @@ msgstr ""
 msgid "Delete “{name}”?"
 msgstr ""
 
+#: apps/native/src/settings/storage.rs
+msgid "Deleted cache files can't be undone, though Caskade only removes files no game references."
+msgstr ""
+
 #: apps/native/src/collections/actions.rs
 #: apps/native/src/flows/scripts.rs
 #: apps/native/src/game/editor/actions.rs
 #: apps/native/src/settings/accounts/mod.rs
+#: apps/native/src/settings/storage.rs
 msgid "Delete…"
 msgstr ""
 
@@ -3097,7 +3183,9 @@ msgstr ""
 
 #. Drops a RomM server that isn't saved yet
 #. Leave a settings section without saving its changes
+#: apps/native/src/game/controls.rs
 #: apps/native/src/game/editor/mod.rs
+#: apps/native/src/game/notes.rs
 #: apps/native/src/settings/emulation/romm_editor.rs
 #: apps/native/src/settings/unsaved.rs
 msgid "Discard"
@@ -3326,8 +3414,16 @@ msgid_plural "Edit # games"
 msgstr[0] ""
 msgstr[1] ""
 
+#: apps/native/src/game/controls.rs
+msgid "Edit controls"
+msgstr ""
+
 #: apps/native/src/game/page.rs
 msgid "Edit details"
+msgstr ""
+
+#: apps/native/src/game/notes.rs
+msgid "Edit notes"
 msgstr ""
 
 #: apps/native/src/collections/page.rs
@@ -3367,6 +3463,10 @@ msgstr ""
 
 #: apps/native/src/game/editor/mod.rs
 msgid "Edit {title}"
+msgstr ""
+
+#: apps/native/src/frame/command_palette.rs
+msgid "Edit {title}…"
 msgstr ""
 
 #: apps/native/src/game/editor/mod.rs
@@ -3712,6 +3812,10 @@ msgctxt "library filter"
 msgid "Favorites"
 msgstr ""
 
+#: apps/native/src/library/random_picker.rs
+msgid "Favourites"
+msgstr ""
+
 #: apps/native/src/settings/general.rs
 #: apps/native/src/settings/search/search_index.rs
 msgid "Fetch artwork and game info online"
@@ -3743,12 +3847,20 @@ msgstr ""
 msgid "Files on disk are kept. Add this folder again and Caskade finds them, as new games: what left the library doesn't come back."
 msgstr ""
 
+#: apps/native/src/settings/storage.rs
+msgid "Files written in the last few minutes are left alone for safety."
+msgstr ""
+
 #: apps/native/src/settings/backup.rs
 msgid "Files your plugins keep."
 msgstr ""
 
 #: apps/native/src/settings/emulation/scanners/scanner_editor.rs
 msgid "Find ROMs inside zip and 7z files the profile can't open directly."
+msgstr ""
+
+#: apps/native/src/settings/storage.rs
+msgid "Find artwork cache files no game references any more and reclaim their space."
 msgstr ""
 
 #: apps/native/src/game/editor/saves.rs
@@ -3909,6 +4021,10 @@ msgctxt "theme source"
 msgid "From a plugin"
 msgstr ""
 
+#: apps/native/src/game/cheats.rs
+msgid "From file…"
+msgstr ""
+
 #: apps/native/src/plugins/mod.rs
 msgid "From plugins"
 msgstr ""
@@ -3947,6 +4063,10 @@ msgstr ""
 #: apps/native/src/settings/discovery.rs
 #: apps/native/src/settings/search/search_index.rs
 msgid "Full scan on startup"
+msgstr ""
+
+#: apps/native/src/game/controls.rs
+msgid "Full screen"
 msgstr ""
 
 #: apps/native/src/onboarding/questions.rs
@@ -4047,6 +4167,7 @@ msgid "Game updates, which has its own reset, settings on other pages and whethe
 msgstr ""
 
 #. ROM scanners table column
+#: apps/native/src/frame/command_palette.rs
 #: apps/native/src/settings/emulation/scanners.rs
 msgid "Games"
 msgstr ""
@@ -4125,6 +4246,10 @@ msgstr ""
 
 #: apps/native/src/flows/storage.rs
 msgid "Games owned by other launchers stay in their launcher locations."
+msgstr ""
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Games played"
 msgstr ""
 
 #: apps/native/src/settings/accounts/editor.rs
@@ -4360,6 +4485,10 @@ msgstr ""
 
 #: apps/native/src/settings/streaming.rs
 msgid "Higher looks sharper and needs a faster network."
+msgstr ""
+
+#: apps/native/src/frame/command_palette.rs
+msgid "Home"
 msgstr ""
 
 #. The sidebar link to the home view
@@ -5311,6 +5440,7 @@ msgctxt "on-screen keyboard"
 msgid "Letters"
 msgstr ""
 
+#: apps/native/src/frame/command_palette.rs
 #: apps/native/src/frame/sidebar.rs
 #: apps/native/src/game/back.rs
 #: apps/native/src/library/view.rs
@@ -5389,6 +5519,10 @@ msgstr ""
 
 #: apps/native/src/settings/statistics.rs
 msgid "Live: updates every {interval}, graphs show the last {span}."
+msgstr ""
+
+#: apps/native/src/game/cheats.rs
+msgid "Load a Libretro .cht file to toggle cheats before launching in RetroArch."
 msgstr ""
 
 #: apps/native/src/store/view.rs
@@ -5697,6 +5831,10 @@ msgstr ""
 msgid "Manual list or smart filter"
 msgstr ""
 
+#: apps/native/src/game/controls.rs
+msgid "Map buttons"
+msgstr ""
+
 #: apps/native/src/frame/notifications.rs
 msgid "Mark all read"
 msgstr ""
@@ -5861,12 +5999,20 @@ msgstr ""
 msgid "Modes"
 msgstr ""
 
+#: apps/native/src/game/related.rs
+msgid "More like this"
+msgstr ""
+
 #: apps/native/src/game/editor/saves.rs
 msgid "More than one manifest game matches: {titles}. Enter the right one's name below."
 msgstr ""
 
 #: apps/native/src/settings/appearance/mod.rs
 msgid "More themes in the plugin and theme catalogue"
+msgstr ""
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Most played"
 msgstr ""
 
 #: apps/native/src/store/view.rs
@@ -5985,6 +6131,10 @@ msgctxt "script"
 msgid "Name"
 msgstr ""
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Navigate"
+msgstr ""
+
 #: apps/native/src/onboarding/device.rs
 msgid "Nearby"
 msgstr ""
@@ -6032,6 +6182,7 @@ msgid "Never"
 msgstr ""
 
 #. A game's last play, before any
+#: apps/native/src/library/random_picker.rs
 #: crates/caskade-ui-i18n/src/format.rs
 msgid "Never played"
 msgstr ""
@@ -6235,6 +6386,10 @@ msgstr ""
 msgid "No games match these rules yet. They'll show up here as your library changes."
 msgstr ""
 
+#: apps/native/src/library/random_picker.rs
+msgid "No games match this choice. Try a wider scope."
+msgstr ""
+
 #: apps/native/src/library/view.rs
 msgid "No games match your search in this filter."
 msgstr ""
@@ -6277,6 +6432,10 @@ msgstr ""
 msgid "No matches. Search the library for “{query}”"
 msgstr ""
 
+#: apps/native/src/frame/command_palette.rs
+msgid "No matching commands or games."
+msgstr ""
+
 #: apps/native/src/settings/emulation/detection.rs
 msgid "No matching emulators found. Try a portable emulator folder."
 msgstr ""
@@ -6291,6 +6450,10 @@ msgstr ""
 
 #: apps/native/src/frame/notifications.rs
 msgid "No notifications yet. New games, failed jobs and updates show here."
+msgstr ""
+
+#: apps/native/src/game/notes.rs
+msgid "No personal notes yet. Notes follow your account across paired devices and show on the companion second screen."
 msgstr ""
 
 #: apps/native/src/game_menu/menu.rs
@@ -6315,6 +6478,10 @@ msgstr ""
 
 #: apps/native/src/store/view.rs
 msgid "No recent releases here."
+msgstr ""
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "No recorded play sessions yet. Play games from Caskade to build your annual recap."
 msgstr ""
 
 #: apps/native/src/game/ports.rs
@@ -6367,6 +6534,10 @@ msgstr ""
 
 #: apps/native/src/frame/notifications.rs
 msgid "No unread notifications."
+msgstr ""
+
+#: apps/native/src/settings/storage.rs
+msgid "No unused cached media found."
 msgstr ""
 
 #: apps/native/src/store/view.rs
@@ -6752,6 +6923,10 @@ msgstr ""
 msgid "Older ones are removed only after a new one has been checked. Backups you make yourself, and other files, are never removed."
 msgstr ""
 
+#: apps/native/src/settings/year_in_play.rs
+msgid "Oldest game played"
+msgstr ""
+
 #: apps/native/src/settings/plugins.rs
 msgctxt "plugin status"
 msgid "On"
@@ -6763,6 +6938,10 @@ msgstr ""
 
 #: apps/native/src/onboarding/device.rs
 msgid "On the other device, open Settings → Devices and copy a pairing link, then paste it here."
+msgstr ""
+
+#: apps/native/src/home/mod.rs
+msgid "On this day"
 msgstr ""
 
 #: apps/native/src/settings/devices/this_device.rs
@@ -6874,6 +7053,10 @@ msgstr ""
 msgid "Open game details"
 msgstr ""
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Open game details editor"
+msgstr ""
+
 #: apps/native/src/store/game.rs
 msgid "Open in library"
 msgstr ""
@@ -6900,6 +7083,10 @@ msgstr ""
 
 #: apps/native/src/onboarding/setup.rs
 msgid "Open my library"
+msgstr ""
+
+#: apps/native/src/library/random_picker.rs
+msgid "Open page"
 msgstr ""
 
 #: apps/native/src/frame/notifications.rs
@@ -7194,13 +7381,33 @@ msgstr ""
 msgid "Permissions"
 msgstr ""
 
+#: apps/native/src/game/notes.rs
+msgid "Personal notes"
+msgstr ""
+
 #: crates/caskade-ui-i18n/src/format.rs
 msgctxt "byte unit"
 msgid "PiB"
 msgstr ""
 
+#: apps/native/src/library/view.rs
+msgid "Pick a game"
+msgstr ""
+
+#: apps/native/src/library/random_picker.rs
+msgid "Pick again"
+msgstr ""
+
+#: apps/native/src/library/random_picker.rs
+msgid "Pick from"
+msgstr ""
+
 #: apps/native/src/settings/emulation/romm_editor.rs
 msgid "Pick up new and changed ROMs when Caskade opens."
+msgstr ""
+
+#: apps/native/src/library/random_picker.rs
+msgid "Picking a game…"
 msgstr ""
 
 #: apps/native/src/collections/actions.rs
@@ -7295,6 +7502,7 @@ msgstr ""
 #. Button: starts the game
 #: apps/native/src/game/page.rs
 #: apps/native/src/home/mod.rs
+#: apps/native/src/library/random_picker.rs
 msgid "Play"
 msgstr ""
 
@@ -7389,10 +7597,18 @@ msgstr ""
 msgid "Play {name}"
 msgstr ""
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Play {title}"
+msgstr ""
+
 #. Games that have been played
 #: apps/native/src/library/collection_dialog.rs
 msgctxt "library filter"
 msgid "Played"
+msgstr ""
+
+#: apps/native/src/library/random_picker.rs
+msgid "Played {time}"
 msgstr ""
 
 #: apps/native/src/onboarding/account.rs
@@ -7945,6 +8161,9 @@ msgstr ""
 
 #: apps/native/src/onboarding/questions.rs
 msgid "Reconnect this disk or choose another folder."
+
+#: apps/native/src/game/controls.rs
+msgid "Record what each button does or customise this game's RetroPad mapping."
 msgstr ""
 
 #: apps/native/src/settings/appearance/accent.rs
@@ -8145,6 +8364,7 @@ msgstr ""
 #. Removes a RomM server
 #. Confirms removing a ROM scanner
 #: apps/native/src/activity/card.rs
+#: apps/native/src/game/cheats.rs
 #: apps/native/src/library/bulk_edit.rs
 #: apps/native/src/settings/discovery.rs
 #: apps/native/src/settings/emulation/emulators.rs
@@ -8266,6 +8486,10 @@ msgstr ""
 
 #: apps/native/src/library/bulk_edit.rs
 msgid "Remove {value}"
+msgstr ""
+
+#: apps/native/src/settings/storage.rs
+msgid "Removed {count} unused items, freeing {size}."
 msgstr ""
 
 #. Asks before removing a RomM server
@@ -8705,6 +8929,10 @@ msgstr ""
 msgid "Same on your other devices"
 msgstr ""
 
+#: apps/native/src/game/related.rs
+msgid "Same series"
+msgstr ""
+
 #: apps/native/src/settings/emulation/fields.rs
 msgid "Sample ROM: {0}"
 msgstr ""
@@ -8738,12 +8966,20 @@ msgstr ""
 msgid "Save changes"
 msgstr ""
 
+#: apps/native/src/game/controls.rs
+msgid "Save controls"
+msgstr ""
+
 #: apps/native/src/settings/emulation/emulators/emulator_editor.rs
 msgid "Save emulator"
 msgstr ""
 
 #: apps/native/src/settings/about.rs
 msgid "Save file and registry locations come from the Ludusavi manifest, an MIT-licensed project."
+msgstr ""
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Save image…"
 msgstr ""
 
 #: apps/native/src/settings/storage.rs
@@ -8774,6 +9010,14 @@ msgstr ""
 
 #: apps/native/src/game/editor/saves.rs
 msgid "Save locations saved."
+msgstr ""
+
+#: apps/native/src/game/controls.rs
+msgid "Save mapping"
+msgstr ""
+
+#: apps/native/src/game/notes.rs
+msgid "Save notes"
 msgstr ""
 
 #: apps/native/src/settings/emulation/emulators/profile_editor.rs
@@ -8810,6 +9054,10 @@ msgstr ""
 
 #: apps/native/src/settings/devices/this_device.rs
 msgid "Saved when you leave the field or press Enter."
+msgstr ""
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Saved your {year} summary card."
 msgstr ""
 
 #: apps/native/src/settings/devices/this_device.rs
@@ -8864,6 +9112,7 @@ msgstr ""
 #: apps/native/src/game/editor/actions.rs
 #: apps/native/src/game/editor/mod.rs
 #: apps/native/src/game/editor/saves.rs
+#: apps/native/src/game/notes.rs
 #: apps/native/src/library/bulk_edit.rs
 #: apps/native/src/library/collection_dialog.rs
 #: apps/native/src/settings/accounts/editor.rs
@@ -9038,6 +9287,10 @@ msgstr ""
 msgid "Search games"
 msgstr ""
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Search games, views, settings, or actions"
+msgstr ""
+
 #: apps/native/src/settings/discovery.rs
 msgid "Search only the custom paths listed below."
 msgstr ""
@@ -9192,6 +9445,10 @@ msgstr ""
 msgid "Session history"
 msgstr ""
 
+#: apps/native/src/settings/year_in_play.rs
+msgid "Sessions"
+msgstr ""
+
 #: apps/native/src/library/bulk_edit.rs
 msgid "Set"
 msgstr ""
@@ -9259,6 +9516,7 @@ msgstr ""
 msgid "Setting up… The first time takes a few minutes."
 msgstr ""
 
+#: apps/native/src/frame/command_palette.rs
 #: apps/native/src/frame/sidebar.rs
 #: apps/native/src/settings/mod.rs
 msgid "Settings"
@@ -9287,6 +9545,10 @@ msgstr ""
 #. Over the Settings sections a standard account may change
 #: apps/native/src/settings/accounts/editor.rs
 msgid "Settings sections it can change"
+msgstr ""
+
+#: apps/native/src/frame/command_palette.rs
+msgid "Settings → {tab}"
 msgstr ""
 
 #: apps/native/src/settings/general.rs
@@ -9754,6 +10016,10 @@ msgstr ""
 msgid "Start minimized"
 msgstr ""
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Start this game"
+msgstr ""
+
 #: apps/native/src/game_menu/play.rs
 msgctxt "launch choice"
 msgid "Start with"
@@ -9966,6 +10232,7 @@ msgstr ""
 msgid "Storage service is unavailable"
 msgstr ""
 
+#: apps/native/src/frame/command_palette.rs
 #: apps/native/src/frame/sidebar.rs
 #: apps/native/src/game/back.rs
 #: apps/native/src/store/view.rs
@@ -10036,6 +10303,14 @@ msgstr ""
 #. View is a controller button
 #: apps/native/src/onboarding/questions.rs
 msgid "Switch any time with the button at the top, or View on a controller."
+msgstr ""
+
+#: apps/native/src/frame/command_palette.rs
+msgid "Switch to console mode"
+msgstr ""
+
+#: apps/native/src/frame/command_palette.rs
+msgid "Switch to desktop mode"
 msgstr ""
 
 #: apps/native/src/input/keyboard.rs
@@ -10702,6 +10977,10 @@ msgstr ""
 msgid "This torrent holds more than one game or installer. Choose the one to download and install."
 msgstr ""
 
+#: apps/native/src/library/random_picker.rs
+msgid "This view"
+msgstr ""
+
 #: apps/native/src/frame/error.rs
 msgid "This view couldn't be shown"
 msgstr ""
@@ -10786,6 +11065,10 @@ msgctxt "memory"
 msgid "Total"
 msgstr ""
 
+#: apps/native/src/settings/year_in_play.rs
+msgid "Total playtime"
+msgstr ""
+
 #: apps/native/src/settings/statistics/cards.rs
 msgid "Totals add up physical interfaces only, so traffic through a VPN, a container or loopback isn't counted twice. — means no rate yet."
 msgstr ""
@@ -10845,6 +11128,10 @@ msgctxt "on-screen keyboard"
 msgid "Type"
 msgstr ""
 
+#: apps/native/src/frame/command_palette.rs
+msgid "Type a game, setting, or command…"
+msgstr ""
+
 #: apps/native/src/settings/emulation/scanners/exclusions.rs
 msgid "Type a path to skip that folder or file. Start with > to skip a name wherever it turns up: >*.txt skips every text file."
 msgstr ""
@@ -10855,6 +11142,10 @@ msgstr ""
 
 #: apps/native/src/settings/accounts/editor.rs
 msgid "Under an age limit, games without a rating need an admin's PIN too."
+msgstr ""
+
+#: apps/native/src/library/view.rs
+msgid "Understood as: {summary}"
 msgstr ""
 
 #: apps/native/src/game_menu/dialogs.rs
@@ -10999,6 +11290,10 @@ msgstr ""
 msgid "Until I stop sharing"
 msgstr ""
 
+#: apps/native/src/settings/storage.rs
+msgid "Unused cached media"
+msgstr ""
+
 #: apps/native/src/flows/folder_browser.rs
 msgid "Up one folder"
 msgstr ""
@@ -11129,6 +11424,9 @@ msgstr ""
 #: apps/native/src/settings/streaming/hosting.rs
 msgid "Use it"
 msgstr ""
+
+#: apps/native/src/game/controls.rs
+msgid "Use system defaults"
 
 #: apps/native/src/onboarding/device.rs
 msgid "Use the last synced library"
@@ -11273,6 +11571,10 @@ msgstr ""
 
 #: apps/native/src/game/media.rs
 msgid "Videos"
+msgstr ""
+
+#: apps/native/src/frame/command_palette.rs
+msgid "View"
 msgstr ""
 
 #: apps/native/src/home/mod.rs
@@ -11447,6 +11749,7 @@ msgstr ""
 msgid "What it can do"
 msgstr ""
 
+#: apps/native/src/game/controls.rs
 #: apps/native/src/game/editor/action_form.rs
 msgid "What it does"
 msgstr ""
@@ -11465,6 +11768,10 @@ msgstr ""
 
 #: apps/native/src/onboarding/questions.rs
 msgid "What should Caskade look for?"
+msgstr ""
+
+#: apps/native/src/library/random_picker.rs
+msgid "What should I play?"
 msgstr ""
 
 #: apps/native/src/settings/devices/sync_choices.rs
@@ -11687,6 +11994,10 @@ msgstr ""
 msgid "Worldwide"
 msgstr ""
 
+#: apps/native/src/game/controls.rs
+msgid "Write controls"
+msgstr ""
+
 #: apps/native/src/settings/backup.rs
 msgid "Writing the backup…"
 msgstr ""
@@ -11712,6 +12023,10 @@ msgstr ""
 
 #: apps/native/src/library/bulk_edit.rs
 msgid "YYYY-MM-DD, or empty for none"
+msgstr ""
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Year"
 msgstr ""
 
 #: apps/native/src/settings/emulation/setup.rs
@@ -11832,6 +12147,10 @@ msgstr ""
 
 #: apps/native/src/game/editor/mod.rs
 msgid "Your unsaved changes to {title} will be lost."
+msgstr ""
+
+#: apps/native/src/settings/year_in_play.rs
+msgid "Your year in play"
 msgstr ""
 
 #: apps/native/src/game/editor/details.rs
@@ -12012,6 +12331,14 @@ msgstr ""
 
 #: apps/native/src/settings/search/search_index.rs
 msgid "drives, disks, folders"
+msgstr ""
+
+#: apps/native/src/game/controls.rs
+msgid "e.g. Hold Y + B"
+msgstr ""
+
+#: apps/native/src/game/controls.rs
+msgid "e.g. Running jump"
 msgstr ""
 
 #: apps/native/src/settings/plugins.rs
@@ -12664,8 +12991,16 @@ msgstr ""
 msgid "{count} in hardcore"
 msgstr ""
 
+#: apps/native/src/settings/storage.rs
+msgid "{count} unused cached items ({size})."
+msgstr ""
+
 #: apps/native/src/settings/devices/sync_choices.rs
 msgid "{count} versions"
+msgstr ""
+
+#: apps/native/src/game/related.rs
+msgid "{decade}s"
 msgstr ""
 
 #. The running task, then how many wait after it
@@ -13265,6 +13600,14 @@ msgstr ""
 #. {what} names a group of settings, such as Automatic backups
 #: apps/native/src/settings/state.rs
 msgid "{what}: your change didn't save"
+msgstr ""
+
+#: apps/native/src/home/mod.rs
+msgid "{year}"
+msgstr ""
+
+#: apps/native/src/home/mod.rs
+msgid "{year} · {years} years ago"
 msgstr ""
 
 #. A version, e.g. v1.2

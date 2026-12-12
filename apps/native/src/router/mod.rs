@@ -15,7 +15,6 @@ pub mod route;
 mod tests;
 
 pub use remembered::{Memory, start_href};
-#[cfg(any(test, feature = "shots"))]
 pub use route::SETTINGS_TABS;
 pub use route::{
     ActivityTab, CollectionFilter, LIBRARY_FILTERS, LibraryRoute, Route, StoreRoute, filter_name,

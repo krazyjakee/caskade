@@ -470,6 +470,18 @@ fn synced_fields_of_fixture_rows_never_include_paths_executables_or_credentials(
             json!({"account_id":"a","game_id":"g"}),
         ),
         (
+            "game_notes",
+            json!({"account_id":"a","game_id":"g","body":"Password: LARA","updated_at_ms":12345}),
+        ),
+        (
+            "game_controls",
+            json!({"game_id":"g","record_json":{"layout":"snes","buttons":[{"button":"b","label":"Jump"}],"combos":[{"sequence":"Y+B","description":"Run jump"}],"localPath":"/tmp/local"},"updated_at_ms":12345}),
+        ),
+        (
+            "game_cheats",
+            json!({"game_id":"g","record_json":{"sourceName":"smw.cht","cheats":[{"index":0,"description":"Infinite Lives","code":"7E0DBE09","enabled":true}],"filePath":"/tmp/local.cht"},"updated_at_ms":12345}),
+        ),
+        (
             "game_actions",
             json!({"id":"action","entry_id":"e","record_json":{"name":"Play","kind":"play","target":{"type":"executable","path":"C:\\Games\\game.exe","cwd":"/home/local","args":["/home/local/file"],"env":{"PASSWORD":"fixture-secret"}},"tracking":{"mode":"folder","folder":"/home/local"}}}),
         ),

@@ -201,7 +201,11 @@ fn entity_rank(entity: Entity) -> u8 {
         // After the actions its default names.
         Entity::ActionSettings => 3,
         Entity::Collection => 3,
-        Entity::Member | Entity::Approval => 4,
+        Entity::Member
+        | Entity::Approval
+        | Entity::GameNote
+        | Entity::GameControls
+        | Entity::GameCheats => 4,
         Entity::Session => 5,
         Entity::RommServer => 6,
         Entity::SaveVersion => 7,

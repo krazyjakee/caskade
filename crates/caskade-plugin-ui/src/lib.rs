@@ -192,6 +192,9 @@ pub struct Context {
     /// library access to name the game it's shown on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub game_title: Option<String>,
+    /// Selected game ids in a bulk selection slot (`library.selection.actions`, #232).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub game_ids: Vec<String>,
     /// What the plugin's last `act` returned as `state`, `null` before.
     #[serde(default)]
     pub state: Value,
@@ -739,6 +742,7 @@ mod tests {
             mode: Mode::Console,
             game_id: Some("g1".into()),
             game_title: None,
+            game_ids: Vec::new(),
             state: json!({"view": "table"}),
         };
         assert_eq!(

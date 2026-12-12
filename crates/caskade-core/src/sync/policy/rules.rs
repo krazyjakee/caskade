@@ -190,6 +190,43 @@ pub const TABLES: &[Rule] = &[
             &["account_id", "game_id"],
         )
     },
+    shared(
+        "game_notes",
+        Category::Library,
+        "personal per-account, per-game notes follow the player across devices",
+        &["account_id", "game_id", "body", "updated_at_ms"],
+    ),
+    shared(
+        "game_controls",
+        Category::Library,
+        "per-game button annotations and combos follow the library across devices",
+        &[
+            "game_id",
+            "record_json.layout",
+            "record_json.buttons.*",
+            "record_json.combos.*",
+            "updated_at_ms",
+        ],
+    ),
+    shared(
+        "game_cheats",
+        Category::EmulatorConfig,
+        "optional per-game Libretro cheat selections travel with emulator config; local paths never do",
+        &[
+            "game_id",
+            "record_json.sourceName",
+            "record_json.cheats.*",
+            "updated_at_ms",
+        ],
+    ),
+    local(
+        "controller_remaps",
+        "physical gamepad button remaps depend on the controllers attached to this device",
+    ),
+    local(
+        "dat_verifications",
+        "DAT file paths and local ROM hash checks belong to this device",
+    ),
     Rule {
         receive: Receive::BindLaunchLocally,
         ..shared(

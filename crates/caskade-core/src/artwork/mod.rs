@@ -1,12 +1,17 @@
 //! Content-addressed artwork, bounded off-thread decoding and cache-only URIs.
 mod asset;
 mod cache;
+pub mod cleanup;
 #[cfg(feature = "net")]
 mod download;
 #[cfg(test)]
 mod tests;
 pub use asset::{AssetResponse, serve};
 pub use cache::{ArtworkCache, MAX_INPUT_BYTES};
+pub use cleanup::{
+    DEFAULT_MIN_AGE_SECS, OrphanCleanupOutcome, OrphanMediaEntry, OrphanMediaReport,
+    delete_orphan_artwork, scan_orphan_artwork,
+};
 use serde::{Deserialize, Serialize};
 
 pub const THUMBNAIL_SIZES: [u32; 3] = [96, 320, 960];

@@ -3,6 +3,7 @@
 
 mod cache;
 mod dev;
+mod ecosystem;
 mod examples;
 mod hooks;
 mod host;

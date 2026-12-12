@@ -6,6 +6,7 @@
 //! (#106), plugins' links and slots #109.
 
 mod anatomy;
+pub(crate) mod command_palette;
 mod console;
 mod error;
 mod notifications;
@@ -65,7 +66,9 @@ pub fn Frame(
                                         crate::activity::InstallIngress {}
                                         crate::plugins::PluginRoot {
                                             crate::game_menu::GameMenuHost {
+                                                command_palette::CommandPaletteRoot {
                                                 Shell {}
+                                            }
                                             }
                                         }
                                     }

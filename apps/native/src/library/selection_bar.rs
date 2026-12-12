@@ -131,6 +131,10 @@ pub fn SelectionBar(
                 on_press: move |_| refreshing.set(Some(selection.ids())),
                 {t!("Refresh details…")}
             }
+            SelectionPluginActions {
+                game_ids: selection.ids(),
+                disabled: count == 0,
+            }
             Button {
                 "data-part": "done",
                 "data-spatial": "focusable",
@@ -144,6 +148,49 @@ pub fn SelectionBar(
             }
             if let Some(game_ids) = refreshing() {
                 RefreshDialog { game_ids, on_close: move |_| refreshing.set(None) }
+            }
+        }
+    }
+}
+
+/// Plugin actions declared for `library.selection.actions` (#232).
+#[component]
+fn SelectionPluginActions(game_ids: Vec<String>, disabled: bool) -> Element {
+    let actions = crate::plugins::use_slot("library.selection.actions");
+    if actions.is_empty() {
+        return rsx! {};
+    }
+    let handle = crate::plugins::use_plugin_ui();
+    let toasts = crate::ui::use_toasts();
+    rsx! {
+        for item in actions {
+            {
+                let handle = handle.clone();
+                let ids = game_ids.clone();
+                let label = item
+                    .title
+                    .clone()
+                    .unwrap_or_else(|| item.plugin_name.clone());
+                let key = format!("{}/{}", item.plugin, item.id);
+                rsx! {
+                    Button {
+                        key: "{key}",
+                        "data-part": "plugin-action",
+                        "data-spatial": "focusable",
+                        size: ButtonSize::Sm,
+                        variant: ButtonVariant::Ghost,
+                        disabled,
+                        on_press: move |_| {
+                            crate::plugins::run_selection_action(
+                                handle.clone(),
+                                item.clone(),
+                                ids.clone(),
+                                toasts,
+                            );
+                        },
+                        "{label}"
+                    }
+                }
             }
         }
     }

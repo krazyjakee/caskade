@@ -56,6 +56,7 @@ variant of the component, such as the library's card.
 - [`stream-host`](#stream-host): A device this one can stream from, in Settings → Streaming → Play from other devices: its name and state, then Pair… (not paired) or Forget…, which asks in its row. `data-status` is `ready`, `busy` (playing another game), `asleep` (it wakes when you stream) or `unreachable`.
 - [`pair-dialog`](#pair-dialog): Pair with a device to stream from (#265), from Pair… in Settings → Streaming: the code to enter on that device, until it answers. `data-status` is `asking`, `code` (waiting for the other device), then `paired`, `wrongCode`, `declined`, `expired` or `failed`; a wrong code, an expired request or a failure can be tried again.
 - [`streaming-program`](#streaming-program): One streaming program in Settings → Streaming → Streaming updates (#266): its name, its version and, for an admin when a newer one is ready, Update and Skip this version. `data-status` is `update` when a newer version is ready, else `current`.
+- [`year-in-play`](#year-in-play): Local annual play recap in Settings → Statistics (#224).
 - [`account-picker`](#account-picker): Who is playing: the accounts to sign in as, at start and after Switch account, and the PIN pad for a locked one. `data-step` is `accounts` or `pin`.
 - [`account-menu`](#account-menu): The head of the menu the topbar's avatar opens: who is signed in. Its actions are the `menu`'s items.
 - [`onboarding`](#onboarding): First-run setup, shown in place of the app shell: a welcome, the questions (`language`, `folder`, `sources`, `mode`, and `account`, the admin's name, avatar and PIN), then the work they start (`setup`). Things arriving use `animate-rise`; the running task's sweep pauses with `--cs-motion-ambient`.
@@ -85,6 +86,7 @@ variant of the component, such as the library's card.
 - [`console-topbar`](#console-topbar): Console mode's top bar: search, activity, account and power.
 - [`hint-bar`](#hint-bar): What each controller button does where focus is. `data-glyphs` is the last controller family used (`xbox`, `playstation`, `nintendo`, or `generic`). The bar starts with `generic`.
 - [`game-curtain`](#game-curtain): Console mode's black screen behind a running game: it fades in when a game starts, so the game's window takes over without Caskade minimizing, and fades out when the last game exits. Always present in console mode; `data-state` is `covered` while it is down.
+- [`command-palette`](#command-palette): Global Ctrl+K / Cmd+K command palette (#220) with context-first game actions, games, views, and settings.
 - [`manual-game`](#manual-game): Adds a game by hand from Add game: one on this computer or behind a URI, started where it is, or a title-only record; games that may be the same offer to join or keep apart.
 - [`folder-browser`](#folder-browser): Console mode's file and folder picker, in place of the native dialogs a controller can't drive. A opens a folder or picks a file, B cancels, LB/RB go to the previous and next place, LT/RT page through the folder, Start picks the folder shown. `data-kind` is what it picks.
 - [`share-game`](#share-game): Share with someone… (#247): how long the link works, then the link with Copy (and, in console mode, a QR code), what the share is doing, who received it, and Stop sharing.
@@ -125,6 +127,8 @@ variant of the component, such as the library's card.
 - [`alphabet-bar`](#alphabet-bar): The letters beside a long library sorted by title; each jumps to its games.
 - [`collection-dialog`](#collection-dialog): Makes a collection, or edits one's name, description and rules (#99): from New Collection in Collections, Save as collection in the library (a smart one with the view's rules) and a collection's Edit… or Edit rules…. A new one is Manual or Smart.
 - [`add-web-game`](#add-web-game): Add web game in the library's Web tab (#99): the address of the page the game plays on and, where Caskade can keep offline copies, Play offline; with it, Caskade then asks where to keep the copy and opens the guided capture.
+- [`random-picker`](#random-picker): Library-wide random game picker dialog (#223).
+- [`active-filters`](#active-filters): Dismissible strip of active library filters and lightweight phrase-search suggestions (#221).
 - [`screenshot-viewer`](#screenshot-viewer): A game's screenshots one at a time, filling the window, opened from its page; arrows, a swipe, a pad's left/right or LB/RB step through them.
 - [`videos`](#videos): A game's videos (IGDB's trailers) in a row on its page and its Store page; each plays in the video window.
 - [`achievements`](#achievements): A game page's achievements: one store account's set at a time, its counts and how its last fetch went, and every achievement with its state, progress, unlock time, rarity and points where the service gives them. Hidden achievements stay concealed until unlocked or revealed.
@@ -140,6 +144,10 @@ variant of the component, such as the library's card.
 - [`playing-elsewhere`](#playing-elsewhere): Asked at Play when the game is running on another device (#100): which devices play it and since when, that each device keeps its own save if it's played here too, then Cancel or Play anyway.
 - [`save-conflict`](#save-conflict): Choose which save to play with (#100): the game was played on more than one device since they last shared saves. Asked at Play, and from the Saves panel's Choose a save…; this device's save is chosen to begin with, and the one not chosen is kept as a version.
 - [`save-arriving`](#save-arriving): Shown at Play while another device's newer save is on its way (#100): the device it comes from, then Cancel or Skip.
+- [`game-notes`](#game-notes): Personal per-account, per-game notes on the game page (#225), synced across devices and shown on the companion second screen.
+- [`related-games`](#related-games): Offline 'More like this' shelf on the game page (#222).
+- [`game-controls`](#game-controls): Controls at a glance (#215) and per-game visual controller mapping (#214).
+- [`game-cheats`](#game-cheats): Libretro .cht cheats panel on the game page (#216).
 - [`shelf-row`](#shelf-row): A row of game cards that pages with LB/RB (Home's shelves).
 - [`store-links`](#store-links): Links to the stores that sell a game.
 - [`panel`](#panel): A framed panel inside a view.
@@ -784,6 +792,21 @@ State on the root:
 
 Contains: [`button`](#button)
 
+## `year-in-play`
+
+Local annual play recap in Settings → Statistics (#224). Rendered by YearInPlaySection (apps/native/src/settings/year_in_play.rs).
+
+Root: `[data-cs="year-in-play"]`
+
+| Part | Selector | What it is |
+| --- | --- | --- |
+| `export` | `[data-cs="year-in-play"] [data-part="export"]` | Saves the summary card as a local PNG (a `button`). |
+| `empty` | `[data-cs="year-in-play"] [data-part="empty"]` | Shown before any play sessions are recorded. |
+| `stats` | `[data-cs="year-in-play"] [data-part="stats"]` | Summary stat tiles for the selected year. |
+| `top-games` | `[data-cs="year-in-play"] [data-part="top-games"]` | Most played games of the selected year. |
+
+Contains: [`button`](#button), [`select`](#select)
+
 ## `account-picker`
 
 Who is playing: the accounts to sign in as, at start and after Switch account, and the PIN pad for a locked one. `data-step` is `accounts` or `pin`. Rendered by AccountPicker (apps/native/src/accounts/picker.rs).
@@ -1288,6 +1311,21 @@ Root: `[data-cs="game-curtain"]`
 State on the root:
 
 - `data-state`: `covered`, `open`
+
+## `command-palette`
+
+Global Ctrl+K / Cmd+K command palette (#220) with context-first game actions, games, views, and settings. Rendered by CommandPaletteDialog (apps/native/src/frame/command_palette.rs).
+
+Root: `[data-cs="command-palette"]`
+
+| Part | Selector | What it is |
+| --- | --- | --- |
+| `input` | `[data-cs="command-palette"] [data-part="input"]` | The palette's search box. |
+| `list` | `[data-cs="command-palette"] [data-part="list"]` | The ranked list of actions, games, views, and settings. |
+| `item` | `[data-cs="command-palette"] [data-part="item"]` | One selectable command row (`data-selected` when active). |
+| `empty` | `[data-cs="command-palette"] [data-part="empty"]` | Shown when no items match the query. |
+
+Contains: [`button`](#button), [`text-field`](#text-field)
 
 ## `manual-game`
 
@@ -1880,6 +1918,36 @@ Root: `[data-cs="add-web-game"]`
 
 Contains: [`text-field`](#text-field), [`checkbox`](#checkbox), [`button`](#button)
 
+## `random-picker`
+
+Library-wide random game picker dialog (#223). Rendered by RandomGameDialog (apps/native/src/library/random_picker.rs).
+
+Root: `[data-cs="random-picker"]`
+
+| Part | Selector | What it is |
+| --- | --- | --- |
+| `result` | `[data-cs="random-picker"] [data-part="result"]` | The chosen game card with art and playtime. |
+| `again` | `[data-cs="random-picker"] [data-part="again"]` | Picks another game in the same scope (a `button`). |
+| `open` | `[data-cs="random-picker"] [data-part="open"]` | Opens the chosen game's page (a `button`). |
+| `play` | `[data-cs="random-picker"] [data-part="play"]` | Starts the chosen game (a `button`). |
+| `empty` | `[data-cs="random-picker"] [data-part="empty"]` | Shown when no games match the chosen scope. |
+
+Contains: [`segmented`](#segmented), [`button`](#button)
+
+## `active-filters`
+
+Dismissible strip of active library filters and lightweight phrase-search suggestions (#221). Rendered by ActiveFiltersStrip (apps/native/src/library/view.rs).
+
+Root: `[data-cs="active-filters"]`
+
+| Part | Selector | What it is |
+| --- | --- | --- |
+| `chip` | `[data-cs="active-filters"] [data-part="chip"]` | One active narrowing constraint with a remove button. |
+| `understood` | `[data-cs="active-filters"] [data-part="understood"]` | Phrase-search interpretation chip that applies parsed narrowing. |
+| `clear-all` | `[data-cs="active-filters"] [data-part="clear-all"]` | Clears all active constraints in one action. |
+
+Contains: [`button`](#button)
+
 ## `screenshot-viewer`
 
 A game's screenshots one at a time, filling the window, opened from its page; arrows, a swipe, a pad's left/right or LB/RB step through them. Rendered by ScreenshotViewer (apps/native/src/game/media.rs).
@@ -2148,6 +2216,75 @@ Root: `[data-cs="save-arriving"]`
 | `skip` | `[data-cs="save-arriving"] [data-part="skip"]` | Plays with the save on this device instead of waiting (a `button`). |
 
 Contains: [`button`](#button)
+
+## `game-notes`
+
+Personal per-account, per-game notes on the game page (#225), synced across devices and shown on the companion second screen. Rendered by NotesPanel (apps/native/src/game/notes.rs).
+
+Root: `[data-cs="game-notes"]`
+
+| Part | Selector | What it is |
+| --- | --- | --- |
+| `edit` | `[data-cs="game-notes"] [data-part="edit"]` | Opens the inline notes editor (a `button`). |
+| `editor` | `[data-cs="game-notes"] [data-part="editor"]` | The notes editor panel. |
+| `discard` | `[data-cs="game-notes"] [data-part="discard"]` | Closes the editor without saving (a `button`). |
+| `save` | `[data-cs="game-notes"] [data-part="save"]` | Saves the active account's notes (a `button`). |
+| `body` | `[data-cs="game-notes"] [data-part="body"]` | The saved notes text. |
+| `empty` | `[data-cs="game-notes"] [data-part="empty"]` | Prompt shown before any notes are saved. |
+
+Contains: [`button`](#button)
+
+## `related-games`
+
+Offline 'More like this' shelf on the game page (#222). Rendered by RelatedGamesShelf (apps/native/src/game/related.rs).
+
+Root: `[data-cs="related-games"]`
+
+| Part | Selector | What it is |
+| --- | --- | --- |
+| `row` | `[data-cs="related-games"] [data-part="row"]` | Horizontal shelf of related games. |
+| `item` | `[data-cs="related-games"] [data-part="item"]` | One related game card with its match reason. |
+| `card-title` | `[data-cs="related-games"] [data-part="card-title"]` | Title of the related game. |
+| `reason` | `[data-cs="related-games"] [data-part="reason"]` | Short explanation of why the game matched. |
+
+Contains: [`game-art`](#game-art)
+
+## `game-controls`
+
+Controls at a glance (#215) and per-game visual controller mapping (#214). Rendered by ControlsPanel (apps/native/src/game/controls.rs).
+
+Root: `[data-cs="game-controls"]`
+
+| Part | Selector | What it is |
+| --- | --- | --- |
+| `fullscreen` | `[data-cs="game-controls"] [data-part="fullscreen"]` | Opens the full-screen controls card (a `button`). |
+| `edit` | `[data-cs="game-controls"] [data-part="edit"]` | Opens the controls editor (a `button`). |
+| `remap` | `[data-cs="game-controls"] [data-part="remap"]` | Opens the per-game button mapper (a `button`). |
+| `editor` | `[data-cs="game-controls"] [data-part="editor"]` | Inline controls-at-a-glance editor. |
+| `remap-editor` | `[data-cs="game-controls"] [data-part="remap-editor"]` | Per-game RetroPad mapping editor. |
+| `summary` | `[data-cs="game-controls"] [data-part="summary"]` | Saved controls diagram and combos. |
+| `diagram` | `[data-cs="game-controls"] [data-part="diagram"]` | Controller button layout grid. |
+| `button-cell` | `[data-cs="game-controls"] [data-part="button-cell"]` | One button tile on the controller diagram. |
+| `empty` | `[data-cs="game-controls"] [data-part="empty"]` | Prompt when no controls or remaps are saved. |
+
+Contains: [`button`](#button), [`text-field`](#text-field), [`select`](#select)
+
+## `game-cheats`
+
+Libretro .cht cheats panel on the game page (#216). Rendered by CheatsPanel (apps/native/src/game/cheats.rs).
+
+Root: `[data-cs="game-cheats"]`
+
+| Part | Selector | What it is |
+| --- | --- | --- |
+| `import` | `[data-cs="game-cheats"] [data-part="import"]` | Loads a Libretro .cht file (a `button`). |
+| `clear` | `[data-cs="game-cheats"] [data-part="clear"]` | Removes cheats for this game (a `button`). |
+| `softcore-notice` | `[data-cs="game-cheats"] [data-part="softcore-notice"]` | Notice explaining automatic RetroAchievements softcore fallback. |
+| `list` | `[data-cs="game-cheats"] [data-part="list"]` | List of cheats with toggle switches. |
+| `item` | `[data-cs="game-cheats"] [data-part="item"]` | One cheat entry. |
+| `empty` | `[data-cs="game-cheats"] [data-part="empty"]` | Prompt before any cheat file is loaded. |
+
+Contains: [`button`](#button), [`switch`](#switch)
 
 ## `shelf-row`
 

@@ -703,6 +703,9 @@
   .h-24 {
     height: calc(calc(0.25rem * var(--cs-density-scale)) * 24);
   }
+  .h-28 {
+    height: calc(calc(0.25rem * var(--cs-density-scale)) * 28);
+  }
   .h-36 {
     height: calc(calc(0.25rem * var(--cs-density-scale)) * 36);
   }
@@ -745,6 +748,9 @@
   .max-h-64 {
     max-height: calc(calc(0.25rem * var(--cs-density-scale)) * 64);
   }
+  .max-h-80 {
+    max-height: calc(calc(0.25rem * var(--cs-density-scale)) * 80);
+  }
   .max-h-\[28rem\] {
     max-height: 28rem;
   }
@@ -786,6 +792,9 @@
   }
   .min-h-12 {
     min-height: calc(calc(0.25rem * var(--cs-density-scale)) * 12);
+  }
+  .min-h-28 {
+    min-height: calc(calc(0.25rem * var(--cs-density-scale)) * 28);
   }
   .min-h-40 {
     min-height: calc(calc(0.25rem * var(--cs-density-scale)) * 40);
@@ -964,6 +973,12 @@
   .min-w-72 {
     min-width: calc(calc(0.25rem * var(--cs-density-scale)) * 72);
   }
+  .min-w-\[10rem\] {
+    min-width: 10rem;
+  }
+  .min-w-\[12rem\] {
+    min-width: 12rem;
+  }
   .flex-1 {
     flex: 1;
   }
@@ -1103,6 +1118,18 @@
   }
   .grid-cols-\[repeat\(auto-fill\,var\(--tile\)\)\] {
     grid-template-columns: repeat(auto-fill,var(--tile));
+  }
+  .grid-cols-\[repeat\(auto-fit\,minmax\(8\.5rem\,1fr\)\)\] {
+    grid-template-columns: repeat(auto-fit,minmax(8.5rem,1fr));
+  }
+  .grid-cols-\[repeat\(auto-fit\,minmax\(10rem\,1fr\)\)\] {
+    grid-template-columns: repeat(auto-fit,minmax(10rem,1fr));
+  }
+  .grid-cols-\[repeat\(auto-fit\,minmax\(12rem\,1fr\)\)\] {
+    grid-template-columns: repeat(auto-fit,minmax(12rem,1fr));
+  }
+  .grid-cols-\[repeat\(auto-fit\,minmax\(13rem\,1fr\)\)\] {
+    grid-template-columns: repeat(auto-fit,minmax(13rem,1fr));
   }
   .grid-cols-\[repeat\(auto-fit\,minmax\(min\(100\%\,18rem\)\,1fr\)\)\] {
     grid-template-columns: repeat(auto-fit,minmax(min(100%, 18rem),1fr));
@@ -1438,6 +1465,9 @@
   }
   .border-transparent {
     border-color: transparent;
+  }
+  .border-warning {
+    border-color: var(--cs-color-warning);
   }
   .border-warning\/40 {
     border-color: var(--cs-color-warning);
@@ -1954,6 +1984,9 @@
   }
   .py-6 {
     padding-block: calc(calc(0.25rem * var(--cs-density-scale)) * 6);
+  }
+  .py-8 {
+    padding-block: calc(calc(0.25rem * var(--cs-density-scale)) * 8);
   }
   .py-12 {
     padding-block: calc(calc(0.25rem * var(--cs-density-scale)) * 12);
@@ -2849,6 +2882,9 @@
     .hover\:underline:hover {
       text-decoration-line: underline;
     }
+  }
+  .focus\:border-accent-alt:focus {
+    border-color: var(--cs-color-accent-alt);
   }
   .focus\:outline-none:focus {
     --tw-outline-style: none;

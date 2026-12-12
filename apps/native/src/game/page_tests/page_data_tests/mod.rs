@@ -201,6 +201,16 @@ pub(crate) fn fake_data() -> PageData {
             page(|script| script.ports_installed.push(project));
             answer("job-port".to_owned())
         }),
+        notes: Rc::new(|_| answer(None)),
+        set_notes: Rc::new(|_, _| answer(None)),
+        controls: Rc::new(|_| answer(None)),
+        set_controls: Rc::new(|_, _| answer(None)),
+        cheats: Rc::new(|_| answer(None)),
+        import_cheats: Rc::new(|_, _| answer(caskade_core::emulation::GameCheats::default())),
+        set_cheats: Rc::new(|_, _| answer(None)),
+        remap: Rc::new(|_| answer(None)),
+        set_remap: Rc::new(|_| answer(None)),
+        reset_remap: Rc::new(|_| answer(())),
     }
 }
 

@@ -7,12 +7,14 @@ use caskade_app::commands::{collections, game_edit, library};
 use caskade_core::{
     accounts::AccountService,
     bus::Bus,
-    db::LibraryStore,
+    db::{LibraryStore, OnThisDayGame, RandomGameRequest, RelatedGame, YearInPlay},
     error::ErrorReport,
     launch::LaunchService,
+    library_phrase::ParsedSearchPhrase,
     model::{
         BulkGameResult, Collection, CollectionSummary, GameDetails, GameEdit, GameFilter, GamePage,
-        LibraryStats, ListGames, PlatformSummary, PlaySession, SaveCollection, TitleLetter,
+        GameSummary, LibraryStats, ListGames, PlatformSummary, PlaySession, SaveCollection,
+        TitleLetter,
     },
 };
 
@@ -219,5 +221,61 @@ impl Library {
         apply: bool,
     ) -> Result<Vec<BulkGameResult>> {
         game_edit::games_bulk_edit(&self.store, &self.bus, game_ids, edit, apply).await
+    }
+
+    /// Games related to `game_id` computed offline (#222).
+    pub async fn related(
+        &self,
+        game_id: &str,
+        local_only: bool,
+        limit: u32,
+    ) -> Result<Vec<RelatedGame>> {
+        library::related_games(&self.store, &self.accounts, game_id, local_only, limit).await
+    }
+
+    /// Picks a random visible game matching `request` (#223).
+    pub async fn pick_random(&self, request: &RandomGameRequest) -> Result<Option<GameSummary>> {
+        library::pick_random_game(&self.store, &self.accounts, request).await
+    }
+
+    /// Games released on `(month, day)` in earlier years (#224).
+    pub async fn on_this_day(
+        &self,
+        month: u32,
+        day: u32,
+        current_year: i32,
+        local_only: bool,
+        limit: u32,
+    ) -> Result<Vec<OnThisDayGame>> {
+        library::on_this_day(
+            &self.store,
+            &self.accounts,
+            month,
+            day,
+            current_year,
+            local_only,
+            limit,
+        )
+        .await
+    }
+
+    /// Distinct calendar years with recorded play sessions (#224).
+    pub async fn year_in_play_years(&self) -> Result<Vec<i32>> {
+        library::year_in_play_years(&self.store).await
+    }
+
+    /// Local annual play recap for `year` (#224).
+    pub async fn year_in_play(&self, year: i32) -> Result<YearInPlay> {
+        library::year_in_play(&self.store, &self.accounts, year).await
+    }
+
+    /// Saves a local PNG summary card for `year` (#224).
+    pub async fn year_in_play_export_png(&self, year: i32, path: std::path::PathBuf) -> Result<()> {
+        library::year_in_play_export_png(&self.store, &self.accounts, year, path).await
+    }
+
+    /// Parses a natural search phrase against library platforms/genres (#221).
+    pub async fn parse_phrase(&self, query: &str) -> Result<Option<ParsedSearchPhrase>> {
+        library::parse_search_phrase(&self.store, query).await
     }
 }

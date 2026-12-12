@@ -22,6 +22,7 @@ pub const ANATOMY: &[Entry] = &[
     CONSOLE_TOPBAR,
     HINT_BAR,
     GAME_CURTAIN,
+    COMMAND_PALETTE,
 ];
 
 pub const CONSOLE_SHELL: Entry = Entry {
@@ -424,5 +425,27 @@ pub const NOTIFICATION: Entry = Entry {
         "Item (apps/native/src/frame/notifications.rs)",
         Source::App,
         "One item of the notification feed. `data-category` is what it is about; `data-resolved` is set once its problem has cleared.",
+    )
+};
+
+pub const COMMAND_PALETTE: Entry = Entry {
+    parts: &[
+        ("input", "The palette's search box."),
+        (
+            "list",
+            "The ranked list of actions, games, views, and settings.",
+        ),
+        (
+            "item",
+            "One selectable command row (`data-selected` when active).",
+        ),
+        ("empty", "Shown when no items match the query."),
+    ],
+    contains: &["button", "text-field"],
+    ..Entry::new(
+        "command-palette",
+        "CommandPaletteDialog (apps/native/src/frame/command_palette.rs)",
+        Source::App,
+        "Global Ctrl+K / Cmd+K command palette (#220) with context-first game actions, games, views, and settings.",
     )
 };

@@ -255,6 +255,10 @@ msgstr "inget konto är inloggat på den här enheten"
 msgid "Power controls aren't available on this device."
 msgstr "Strömkontroller är inte tillgängliga på den här enheten."
 
+#: crates/caskade-core/src/companion_control.rs
+msgid "couldn't save notes"
+msgstr ""
+
 #: crates/caskade-core/src/db/accounts.rs
 msgid "the last admin can't be removed or made standard"
 msgstr "den sista administratören kan inte tas bort eller göras till standard"
@@ -290,6 +294,14 @@ msgstr "bilden är större än {mib} MiB"
 #: crates/caskade-core/src/db/backup.rs
 msgid "the backup folder's path can't be used: {path}"
 msgstr "sökvägen till mappen för säkerhetskopior kan inte användas: {path}"
+
+#: crates/caskade-core/src/db/discovery_views.rs
+msgid "This device"
+msgstr ""
+
+#: crates/caskade-core/src/db/discovery_views.rs
+msgid "Another device"
+msgstr ""
 
 #: crates/caskade-core/src/db/emulation.rs
 msgid "the ROM scanner {scanner} uses a profile being removed"
@@ -328,6 +340,10 @@ msgstr "ändrades sedan redigeraren öppnades"
 #: crates/caskade-core/src/db/game_edit.rs
 msgid "a bulk edit takes at most {limit} games"
 msgstr "en massredigering tar högst {limit} spel"
+
+#: crates/caskade-core/src/db/game_notes.rs
+msgid "Notes can't be longer than 64 KB."
+msgstr ""
 
 #: crates/caskade-core/src/db/games.rs
 msgid "entry {entry} is not one of game {id}'s"
@@ -591,6 +607,14 @@ msgstr "spelets ROM-skanner finns inte längre"
 #: crates/caskade-core/src/emulation/config.rs
 msgid "ROM path escapes its scanner folder"
 msgstr "ROM-sökvägen går utanför sin skannermapp"
+
+#: crates/caskade-core/src/emulation/dat.rs
+msgid "No ROM hash entries were found in that DAT file."
+msgstr ""
+
+#: crates/caskade-core/src/emulation/dat.rs
+msgid "DAT verification was cancelled."
+msgstr ""
 
 #: crates/caskade-core/src/emulation/mod.rs
 msgid "unknown variable `{variable}`"
@@ -5293,6 +5317,10 @@ msgstr "Den här emulatorn finns inte längre."
 #: crates/caskade-app/src/commands/emulation.rs
 msgid "choose a folder"
 msgstr "välj en mapp"
+
+#: crates/caskade-app/src/commands/game_edit.rs
+msgid "Sign in to an account to edit personal notes."
+msgstr ""
 
 #: crates/caskade-app/src/commands/game_edit.rs
 msgid "the artwork cache isn't available"

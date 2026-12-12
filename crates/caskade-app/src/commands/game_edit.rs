@@ -5,7 +5,7 @@ use caskade_core::{
     accounts::AccountService,
     artwork::ArtworkCache,
     bus::{Bus, Event},
-    db::LibraryStore,
+    db::{GameNote, LibraryStore},
     metadata::{Metadata, RefreshMode, RefreshStatus},
     model::{
         ArtworkKind, ArtworkSlot, BulkGameResult, BulkStatus, Game, GameEdit, GameEditOutcome,
@@ -16,6 +16,46 @@ use std::path::PathBuf;
 /// The artwork cache images the user imports go into; `None` when it
 /// couldn't open, and then imports fail.
 pub struct EditArtwork(pub Option<ArtworkCache>);
+
+/// The active account's personal notes for `game_id` (#225), or `None` when
+/// nobody is signed in or no note is saved.
+pub async fn game_notes_get(
+    store: &LibraryStore,
+    accounts: &AccountService,
+    game_id: String,
+) -> Result<Option<GameNote>, CommandError> {
+    let Some(account_id) = accounts.active_id() else {
+        return Ok(None);
+    };
+    store
+        .get_game_note(&account_id, &game_id)
+        .await
+        .map_err(report)
+}
+
+/// Saves or clears (when empty) the active account's personal notes for
+/// `game_id` (#225). Emits `LibraryGameUpdated` so open views and paired
+/// companions refresh.
+pub async fn game_notes_set(
+    store: &LibraryStore,
+    accounts: &AccountService,
+    bus: &Bus,
+    game_id: String,
+    body: String,
+) -> Result<Option<GameNote>, CommandError> {
+    crate::permissions::enforce("game_notes_set", serde_json::Value::default)?;
+    let Some(account_id) = accounts.active_id() else {
+        return Err(report(caskade_core::Error::Forbidden(caskade_core::tr!(
+            "Sign in to an account to edit personal notes."
+        ))));
+    };
+    let saved = store
+        .set_game_note(&account_id, &game_id, &body)
+        .await
+        .map_err(report)?;
+    bus.emit(Event::LibraryGameUpdated { game_id });
+    Ok(saved)
+}
 
 /// The game as the editor shows it: its values, the automatic values
 /// beneath, and which fields the user set. `null` when it is gone.

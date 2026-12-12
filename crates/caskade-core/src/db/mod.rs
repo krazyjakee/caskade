@@ -14,8 +14,16 @@ mod actions_tests;
 mod collation;
 pub(crate) use collation::title_key;
 mod compat;
+mod discovery_views;
+pub use discovery_views::{
+    OnThisDayGame, RandomGameRequest, RandomGameScope, RelatedGame, RelatedReason, YearDevice,
+    YearInPlay, YearOldestGame, YearPlatform, YearTopGame, render_year_in_play_png,
+};
 mod emulation;
+mod emulation_qol;
 mod game_edit;
+mod game_notes;
+pub use game_notes::{GameNote, MAX_NOTE_BYTES};
 mod games;
 mod icons;
 mod igdb;
