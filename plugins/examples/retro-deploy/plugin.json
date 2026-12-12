@@ -12,12 +12,8 @@
   },
   "activation": ["onView:deploy", "onRequest"],
   "contributes": {
-    "views": [
-      { "id": "deploy", "title": "Retro deploy", "modes": ["desktop", "console"] }
-    ],
-    "slots": [
-      { "slot": "game.actions", "id": "deploy-game", "title": "Stage for retro device" }
-    ],
+    "views": [{ "id": "deploy", "title": "Retro deploy", "modes": ["desktop", "console"] }],
+    "slots": [{ "slot": "game.actions", "id": "deploy-game", "title": "Stage for retro device" }],
     "settings": {
       "type": "object",
       "properties": {

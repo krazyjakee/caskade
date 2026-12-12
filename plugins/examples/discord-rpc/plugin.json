@@ -12,9 +12,7 @@
   },
   "activation": ["onView:discord", "onEvent:game.started", "onEvent:game.exited"],
   "contributes": {
-    "views": [
-      { "id": "discord", "title": "Discord status", "modes": ["desktop"] }
-    ],
+    "views": [{ "id": "discord", "title": "Discord status", "modes": ["desktop"] }],
     "hooks": ["game.started", "game.exited"],
     "settings": {
       "type": "object",

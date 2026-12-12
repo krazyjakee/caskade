@@ -12,9 +12,7 @@
   },
   "activation": ["onView:mcp"],
   "contributes": {
-    "views": [
-      { "id": "mcp", "title": "Local MCP", "modes": ["desktop"] }
-    ],
+    "views": [{ "id": "mcp", "title": "Local MCP", "modes": ["desktop"] }],
     "settings": {
       "type": "object",
       "properties": {
