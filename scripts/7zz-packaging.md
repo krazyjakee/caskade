@@ -40,10 +40,11 @@ Linux, Windows and macOS. Windows tests also require Python for fake utilities.
 ## In the app bundles
 
 `scripts/7zz-sidecar.py` stages the verified program for a target as ignored
-`apps/native/binaries/7zz-<target-triple>[.exe]`, with the upstream
+`apps/native/binaries/caskade-7zz-<target-triple>` on Linux or
+`apps/native/binaries/7zz-<target-triple>[.exe]` elsewhere, with the upstream
 License.txt as `7zip-License.txt` and, for Windows, the matching `7z.dll`.
-`apps/native/Tauri.toml` packages it (`bundle.externalBin = ["binaries/7zz"]`)
-next to the `caskade` executable: `/usr/bin/7zz` from the deb, `7zz.exe` with
+The Tauri bundle config (including `Tauri.linux.toml`) packages it
+next to the `caskade` executable: `/usr/bin/caskade-7zz` from the deb, `7zz.exe` with
 `7z.dll` beside it in the Windows install folder, and
 `Caskade.app/Contents/MacOS/7zz`. Every bundle carries the license under
 `licenses/`. The DLL is a resource, never in externalBin or launched.
@@ -68,7 +69,7 @@ loader. Keep installer library code independent of the packaging. App
 signing/notarization runs in the packaging workflow without changing the
 pinned executable's bytes before verification; a signing pipeline that changes
 them must explicitly update its verified artifact manifest. The AppImage's
-bundler (linuxdeploy) does: it gives `usr/bin/7zz` a RUNPATH, so the Linux
+bundler (linuxdeploy) does: it gives `usr/bin/caskade-7zz` a RUNPATH, so the Linux
 x86_64 program has a second pinned hash, the AppImage's, and the release's
 Linux build leg runs `scripts/check-bundled-7zz.py` on the deb and AppImage.
 macOS releases re-sign 7zz with Caskade's Developer ID (`scripts/macos/sign.sh`),

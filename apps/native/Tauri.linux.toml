@@ -1,0 +1,3 @@
+# Keep the distro's /usr/bin/7zz available (Debian 12).
+[bundle]
+externalBin = ["binaries/caskade-7zz"]

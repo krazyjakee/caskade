@@ -38,7 +38,8 @@ def prepare(target):
     binaries = BINARIES
     binaries.mkdir(parents=True, exist_ok=True)
     suffix = ".exe" if family == "windows" else ""
-    destination = binaries / f"7zz-{target}{suffix}"
+    name = "caskade-7zz" if family == "linux" else "7zz"
+    destination = binaries / f"{name}-{target}{suffix}"
     shutil.copy2(source, destination)
     shutil.copy2(source.with_name("License.txt"), binaries / "7zip-License.txt")
     if family == "windows":
@@ -54,7 +55,8 @@ def stage_dev(record, target_dir):
     destination = Path(target_dir) / "debug"
     destination.mkdir(parents=True, exist_ok=True)
     windows = "-windows-" in record["target"]
-    shutil.copy2(source, destination / ("7zz.exe" if windows else "7zz"))
+    name = "caskade-7zz" if "-linux-" in record["target"] else "7zz"
+    shutil.copy2(source, destination / (name + (".exe" if windows else "")))
     if windows:
         shutil.copy2(source.with_name("7z.dll"), destination / "7z.dll")
 

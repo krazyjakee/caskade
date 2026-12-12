@@ -6,6 +6,7 @@ Why it exists is in the [mission](MISSION.md). How it is built is in the [tech s
 
 ## 1. Status
 
+- [Installation and first launch](INSTALL.md) covers each package and platform.
 - **Released**: 0.2.x native-UI builds are published as GitHub releases (Linux `.deb` and `.AppImage`, Authenticode-signed Windows NSIS setup installer, and Developer ID signed and Apple-notarized Apple silicon and Intel macOS `.dmg` and updater tarballs) with `SHA256SUMS` and changelog-backed updater notes. Installed copies update themselves from them.
 - **Linux** (X11, including Cinnamon, GNOME and gamescope): the reference platform. Every feature runs and is tested here, with live checks under Xvfb.
 - **Windows**: Authenticode-signed releases build and pass lint. CI runs the launch channel, elevation, and signed silent-install checks natively, and streaming, sync and launches have been verified in Windows VMs. Remaining real-hardware checks are tracked in [#120](https://github.com/krazyjakee/caskade/issues/120).
