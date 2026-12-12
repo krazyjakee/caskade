@@ -30,6 +30,7 @@ const builtins = [
   "canonical",
   "english",
   "swedish",
+  "releaseVersion",
   ...Object.keys(downloads),
 ];
 const escapeHtml = (value) =>
@@ -75,6 +76,7 @@ for (const [index, language] of languages.entries()) {
     canonical: `https://caskade.app/${language === "sv" ? "sv/" : ""}`,
     english: "https://caskade.app/",
     swedish: "https://caskade.app/sv/",
+    releaseVersion: release.tag_name,
   };
   const html = template.replace(/\{\{(\w+)\}\}/g, (_, key) => escapeHtml(values[key]));
   const page = new URL(language === "en" ? "index.html" : "sv/index.html", output);

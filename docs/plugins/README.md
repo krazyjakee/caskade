@@ -17,8 +17,8 @@ dev.example.howlongtobeat/
 └── locales/             # optional: <lang>.po translations (#219)
 ```
 
-A 0.1 plugin may also have `dist/ui.js`, a JavaScript UI half (#127), now
-deprecated ([UI half (0.1)](#ui-half-01-deprecated)).
+A 0.1 plugin may also have `dist/ui.js`. The native app ignores this
+[legacy JavaScript UI](#ui-half-01-removed).
 
 Caskade looks for plugin folders in `<app data>/plugins/`. Each folder is
 validated on its own, so one broken plugin never hides the others. Reading
@@ -190,8 +190,9 @@ empty or fuzzy shows its English.
   messages. `host.locale()` answers the language itself.
 - **Extraction.** `create-caskade-plugin` gives every plugin an empty
   `locales/` and `scripts/extract-messages.mjs` (`npm run i18n:extract`).
-  It writes `locales/<plugin id>.pot` from `plugin.json`, the UI's `t()`,
-  `plural()` and `<Trans>`, and a backend's `tr("…")`, then merges it into
+  It writes `locales/<plugin id>.pot` from `plugin.json` and `backend/src/`'s
+  `t()`, `tf()`, `tc()`, `plural()`, `tr()` and `host::message()` calls (plus
+  legacy 0.1 `src/` calls), then merges it into
   each catalog without losing translations; `--add <lang>` starts one,
   `--check` fails when one is out of date.
 - **Problems.** A catalog that can't be read, isn't named after a
@@ -285,7 +286,7 @@ impl Plugin for Stats {
     fn intercept(point: &str, payload: &str) -> Result<Intercept, Error> {
         Ok(Intercept::Continue(payload.to_owned()))
     }
-    // Calls from the UI half: `ctx.backend.call(method, payload)`.
+    // Named requests to the backend.
     fn request(method: &str, payload: &str) -> Result<String, Error> {
         match method {
             "settings" => json::to_string(&host::settings::<serde_json::Value>()?),

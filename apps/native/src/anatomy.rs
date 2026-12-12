@@ -89,10 +89,14 @@ const WEBSITE: Entry = Entry {
             "button",
             "A link styled as a button; data-variant is primary or small when set.",
         ),
-        ("hero", "Introduction and desktop and console screenshots."),
-        ("hero-copy", "The main heading, introduction and actions."),
-        ("eyebrow", "A short section introduction."),
-        ("status-dot", "A decorative accent beside the introduction."),
+        (
+            "hero",
+            "Introduction, actions and desktop and console screenshots.",
+        ),
+        (
+            "hero-copy",
+            "The main heading, introduction, actions and summary note.",
+        ),
         ("intro", "The landing page introduction."),
         (
             "actions",
@@ -102,15 +106,15 @@ const WEBSITE: Entry = Entry {
         ("hero-note", "Free software and privacy summary."),
         (
             "screenshots",
-            "Actual app captures with a sample library, linking to the full images.",
+            "Actual app captures with a sample library, side by side at matched height, linking to the full images.",
         ),
         (
             "screenshot-main",
-            "The cropped desktop screenshot and its link to the full capture.",
+            "The desktop screenshot and its link to the full capture.",
         ),
         (
             "screenshot-console",
-            "The cropped console screenshot and its link to the full capture.",
+            "The console screenshot and its link to the full capture.",
         ),
         ("screenshot-label", "A mode label below a screenshot."),
         ("sources", "Examples of supported library sources."),
@@ -126,35 +130,37 @@ const WEBSITE: Entry = Entry {
             "features",
             "The library, household and emulation feature overview.",
         ),
-        ("section-heading", "A section's introduction and heading."),
+        ("section-heading", "A section's heading and introduction."),
         ("feature-grid", "The three feature descriptions."),
         (
             "feature",
             "One feature; data-feature is library, household or retro.",
         ),
-        ("feature-number", "A decorative feature index."),
         (
             "principles",
             "Local ownership, offline use, privacy and customisation.",
         ),
         ("principle-list", "The three product principles."),
-        ("downloads", "Platform status and download links."),
+        (
+            "downloads",
+            "Current release version, platform status and download links.",
+        ),
+        (
+            "release-version",
+            "The current published release tag read from release metadata.",
+        ),
         ("download-grid", "The three platform download panels."),
         (
             "platform",
             "A platform's status, formats and direct installer links.",
         ),
-        (
-            "platform-title",
-            "Platform name, icon and optional status badge.",
-        ),
+        ("platform-title", "Platform name and optional status badge."),
         ("badge", "The Linux reference-platform label."),
         (
             "release-note",
             "Download instructions and the release archive link.",
         ),
         ("faq", "Native details disclosures with common questions."),
-        ("closing", "The final download invitation."),
         ("footer", "Project documentation, source and licence links."),
     ],
     ..Entry::new(

@@ -33,7 +33,7 @@
     <a data-part="skip" href="#main">{{skip}}</a>
     <header data-part="header">
       <a data-part="brand" href="./" aria-label="{{home}}">
-        <img src="{{assets}}caskade.svg" alt="" width="34" height="34" />
+        <img src="{{assets}}caskade.svg" alt="" width="30" height="30" />
         <span>Caskade</span>
       </a>
       <nav data-part="main-nav" aria-label="{{navigation}}">
@@ -50,31 +50,34 @@
           <a href="{{englishPage}}" lang="en" hreflang="en" aria-current="{{englishCurrent}}"><img src="{{assets}}flag-en.svg" alt="" width="24" height="16" />English</a>
           <a href="{{swedishPage}}" lang="sv" hreflang="sv" aria-current="{{swedishCurrent}}"><img src="{{assets}}flag-sv.svg" alt="" width="24" height="16" />Svenska</a>
         </nav>
-        <a data-part="button" data-variant="small" href="#download">{{downloadNav}} <span aria-hidden="true">↗</span></a>
+        <a data-part="button" data-variant="small" href="#download">{{downloadNav}} <span aria-hidden="true">↓</span></a>
       </div>
     </header>
 
     <main id="main">
       <section data-part="hero" aria-labelledby="hero-title">
         <div data-part="hero-copy">
-          <p data-part="eyebrow"><span data-part="status-dot" aria-hidden="true"></span>{{eyebrow}}</p>
-          <h1 id="hero-title">{{heroOne}}<br /><span>{{heroTwo}}</span></h1>
-          <p data-part="intro">{{intro}}</p>
-          <div data-part="actions">
-            <a data-part="button" data-variant="primary" href="#download">{{downloadHero}} <span aria-hidden="true">↓</span></a>
-            <a data-part="text-link" href="https://github.com/krazyjakee/caskade">{{sourceHero}} <span aria-hidden="true">↗</span></a>
+          <div>
+            <h1 id="hero-title">{{heroHeading}}</h1>
+            <p data-part="intro">{{intro}}</p>
           </div>
-          <p data-part="hero-note">{{heroNote}}</p>
+          <div>
+            <div data-part="actions">
+              <a data-part="button" data-variant="primary" href="#download">{{downloadHero}} <span aria-hidden="true">↓</span></a>
+              <a data-part="text-link" href="https://github.com/krazyjakee/caskade">{{sourceHero}} <span aria-hidden="true">↗</span></a>
+            </div>
+            <p data-part="hero-note">{{heroNote}}</p>
+          </div>
         </div>
 
         <figure data-part="screenshots">
           <a data-part="screenshot-main" href="{{assets}}desktop-{{language}}.jpg" aria-label="{{desktopScreenshotLink}}">
             <img src="{{assets}}desktop-{{language}}.jpg" alt="{{desktopScreenshotAlt}}" width="1440" height="780" fetchpriority="high" />
-            <span data-part="screenshot-label">{{desktopLabel}} <span aria-hidden="true">↗</span></span>
+            <span data-part="screenshot-label"><span>{{desktopLabel}}</span><span aria-hidden="true">↗</span></span>
           </a>
           <a data-part="screenshot-console" href="{{assets}}console-{{language}}.jpg" aria-label="{{consoleScreenshotLink}}">
-            <img src="{{assets}}console-{{language}}.jpg" alt="{{consoleScreenshotAlt}}" width="1440" height="900" />
-            <span data-part="screenshot-label">{{consoleLabel}} <span aria-hidden="true">↗</span></span>
+            <img src="{{assets}}console-{{language}}.jpg" alt="{{consoleScreenshotAlt}}" width="1440" height="900" fetchpriority="high" />
+            <span data-part="screenshot-label"><span>{{consoleLabel}}</span><span aria-hidden="true">↗</span></span>
           </a>
           <figcaption>{{screenshotCaption}}</figcaption>
         </figure>
@@ -82,35 +85,88 @@
 
       <section data-part="sources" aria-label="{{sourcesLabel}}">
         <p>{{sourcesIntro}}</p>
-        <ul><li>Steam</li><li>GOG</li><li>Epic Games</li><li>itch.io</li><li>{{emulators}}</li><li>{{webGames}}</li><li>{{andMore}}</li></ul>
+        <ul>
+          <li>Steam</li>
+          <li>GOG</li>
+          <li>Epic Games</li>
+          <li>itch.io</li>
+          <li>Heroic</li>
+          <li>Lutris</li>
+          <li>{{emulators}}</li>
+          <li>{{webGames}}</li>
+          <li>{{andMore}}</li>
+        </ul>
       </section>
 
       <section id="video" data-part="video" aria-labelledby="video-title">
-        <div data-part="section-heading"><h2 id="video-title">{{videoHeading}}</h2></div>
+        <div data-part="section-heading">
+          <h2 id="video-title">{{videoHeading}}</h2>
+          <p><a data-part="text-link" href="https://youtu.be/vbaZU0kjwK4">{{videoLink}} <span aria-hidden="true">↗</span></a></p>
+        </div>
         <iframe data-part="video-player" src="https://www.youtube-nocookie.com/embed/vbaZU0kjwK4" title="{{videoTitle}}" width="1280" height="720" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-        <p><a data-part="text-link" href="https://youtu.be/vbaZU0kjwK4">{{videoLink}} <span aria-hidden="true">↗</span></a></p>
       </section>
 
       <section id="features" data-part="features" aria-labelledby="features-title">
-        <div data-part="section-heading"><p data-part="eyebrow">{{featuresEyebrow}}</p><h2 id="features-title">{{featuresTitle}}</h2><p>{{featuresIntro}}</p></div>
+        <div data-part="section-heading">
+          <h2 id="features-title">{{featuresTitle}}</h2>
+          <p>{{featuresIntro}}</p>
+        </div>
         <div data-part="feature-grid">
-          <article data-part="feature" data-feature="library"><span data-part="feature-number">01 /</span><h3>{{libraryHeading}}</h3><p>{{libraryBody}}</p><a data-part="text-link" href="https://github.com/krazyjakee/caskade/blob/master/docs/PRODUCT-SPEC.md#41-finding-games">{{libraryLink}} <span aria-hidden="true">↗</span></a></article>
-          <article data-part="feature" data-feature="household"><span data-part="feature-number">02 /</span><h3>{{householdHeading}}</h3><p>{{householdBody}}</p><a data-part="text-link" href="https://github.com/krazyjakee/caskade/blob/master/docs/PRODUCT-SPEC.md#411-devices-and-sync">{{householdLink}} <span aria-hidden="true">↗</span></a></article>
-          <article data-part="feature" data-feature="retro"><span data-part="feature-number">03 /</span><h3>{{retroHeading}}</h3><p>{{retroBody}}</p><a data-part="text-link" href="https://github.com/krazyjakee/caskade/blob/master/docs/PRODUCT-SPEC.md#46-emulation">{{retroLink}} <span aria-hidden="true">↗</span></a></article>
+          <article data-part="feature" data-feature="library">
+            <h3>{{libraryHeading}}</h3>
+            <p>{{libraryBody}}</p>
+            <a data-part="text-link" href="https://github.com/krazyjakee/caskade/blob/master/docs/PRODUCT-SPEC.md#41-finding-games">{{libraryLink}} <span aria-hidden="true">↗</span></a>
+          </article>
+          <article data-part="feature" data-feature="household">
+            <h3>{{householdHeading}}</h3>
+            <p>{{householdBody}}</p>
+            <a data-part="text-link" href="https://github.com/krazyjakee/caskade/blob/master/docs/PRODUCT-SPEC.md#411-devices-and-sync">{{householdLink}} <span aria-hidden="true">↗</span></a>
+          </article>
+          <article data-part="feature" data-feature="retro">
+            <h3>{{retroHeading}}</h3>
+            <p>{{retroBody}}</p>
+            <a data-part="text-link" href="https://github.com/krazyjakee/caskade/blob/master/docs/PRODUCT-SPEC.md#46-emulation">{{retroLink}} <span aria-hidden="true">↗</span></a>
+          </article>
         </div>
       </section>
 
       <section data-part="principles" aria-labelledby="principles-title">
-        <div><p data-part="eyebrow">{{principlesEyebrow}}</p><h2 id="principles-title">{{principlesTitle}}</h2><p>{{principlesIntro}}</p><a data-part="text-link" href="https://github.com/krazyjakee/caskade/blob/master/docs/MISSION.md">{{missionLink}} <span aria-hidden="true">↗</span></a></div>
-        <ul data-part="principle-list"><li><span aria-hidden="true">✓</span><div><h3>{{offlineHeading}}</h3><p>{{offlineBody}}</p></div></li><li><span aria-hidden="true">✓</span><div><h3>{{privacyHeading}}</h3><p>{{privacyBody}}</p></div></li><li><span aria-hidden="true">✓</span><div><h3>{{customHeading}}</h3><p>{{customBody}}</p></div></li></ul>
+        <div data-part="section-heading">
+          <h2 id="principles-title">{{principlesTitle}}</h2>
+          <p>{{principlesIntro}}</p>
+          <a data-part="text-link" href="https://github.com/krazyjakee/caskade/blob/master/docs/MISSION.md">{{missionLink}} <span aria-hidden="true">↗</span></a>
+        </div>
+        <ul data-part="principle-list">
+          <li>
+            <h3>{{offlineHeading}}</h3>
+            <p>{{offlineBody}}</p>
+          </li>
+          <li>
+            <h3>{{privacyHeading}}</h3>
+            <p>{{privacyBody}}</p>
+          </li>
+          <li>
+            <h3>{{customHeading}}</h3>
+            <p>{{customBody}}</p>
+          </li>
+        </ul>
       </section>
 
       <section id="download" data-part="downloads" aria-labelledby="download-title">
-        <div data-part="section-heading"><p data-part="eyebrow">{{downloadEyebrow}}</p><h2 id="download-title">{{downloadTitle}}</h2><p>{{downloadIntro}}</p></div>
+        <div data-part="section-heading">
+          <div>
+            <h2 id="download-title">{{downloadTitle}}</h2>
+            <span data-part="release-version">{{releaseVersion}}</span>
+          </div>
+          <p>{{downloadIntro}}</p>
+        </div>
         <p><a href="https://github.com/krazyjakee/caskade/blob/master/docs/INSTALL.md">{{installGuide}}</a></p>
         <div data-part="download-grid">
           <article data-part="platform">
-            <div data-part="platform-title"><span aria-hidden="true">◈</span><h3>Linux</h3><span data-part="badge">{{linuxBadge}}</span></div>
+            <div data-part="platform-title">
+              <h3>Linux</h3>
+              <span data-part="badge">{{linuxBadge}}</span>
+            </div>
             <p>{{linuxBody}}</p>
             <div data-part="actions">
               <a data-part="button" href="{{linuxAppImageUrl}}">{{linuxDownload}} <span aria-hidden="true">↓</span></a>
@@ -119,7 +175,9 @@
             <small>{{linuxFormats}}</small>
           </article>
           <article data-part="platform">
-            <div data-part="platform-title"><span aria-hidden="true">⊞</span><h3>Windows</h3></div>
+            <div data-part="platform-title">
+              <h3>Windows</h3>
+            </div>
             <p>{{windowsBody}}</p>
             <div data-part="actions">
               <a data-part="button" href="{{windowsSetupUrl}}">{{windowsDownload}} <span aria-hidden="true">↓</span></a>
@@ -127,7 +185,9 @@
             <small>{{windowsFormats}}</small>
           </article>
           <article data-part="platform">
-            <div data-part="platform-title"><span aria-hidden="true">⌘</span><h3>macOS</h3></div>
+            <div data-part="platform-title">
+              <h3>macOS</h3>
+            </div>
             <p>{{macBody}}</p>
             <div data-part="actions">
               <a data-part="button" href="{{macArmUrl}}">{{macDownload}} <span aria-hidden="true">↓</span></a>
@@ -141,11 +201,42 @@
 
       <section data-part="faq" aria-labelledby="faq-title">
         <h2 id="faq-title">{{faqTitle}}</h2>
-        <div><details><summary>{{faqAccount}}</summary><p>{{faqAccountAnswer}}</p></details><details><summary>{{faqStores}}</summary><p>{{faqStoresAnswer}}</p></details><details><summary>{{faqController}}</summary><p>{{faqControllerAnswer}}</p></details><details><summary>{{faqContribute}}</summary><p>{{faqContributeAnswer}} <a href="https://github.com/krazyjakee/caskade/issues">{{issuesLink}}</a></p></details></div>
+        <div>
+          <details>
+            <summary>{{faqAccount}}</summary>
+            <p>{{faqAccountAnswer}}</p>
+          </details>
+          <details>
+            <summary>{{faqStores}}</summary>
+            <p>{{faqStoresAnswer}}</p>
+          </details>
+          <details>
+            <summary>{{faqController}}</summary>
+            <p>{{faqControllerAnswer}}</p>
+          </details>
+          <details>
+            <summary>{{faqContribute}}</summary>
+            <p>{{faqContributeAnswer}} <a href="https://github.com/krazyjakee/caskade/issues">{{issuesLink}}</a></p>
+          </details>
+        </div>
       </section>
-      <section data-part="closing"><img src="{{assets}}caskade.svg" alt="" width="44" height="44" loading="lazy" /><h2>{{closingTitle}}</h2><a data-part="button" data-variant="primary" href="#download">{{downloadHero}} <span aria-hidden="true">↓</span></a></section>
     </main>
 
-    <footer data-part="footer"><a data-part="brand" href="./"><img src="{{assets}}caskade.svg" alt="" width="26" height="26" /><span>Caskade</span></a><p>{{footerNote}}</p><nav aria-label="{{footerNavigation}}"><a href="https://github.com/krazyjakee/caskade">GitHub</a><a href="https://discord.gg/3bRsXswsfv">Discord</a><a href="https://github.com/krazyjakee/caskade/tree/master/docs">{{docsNav}}</a><a href="https://github.com/krazyjakee/caskade/releases">{{releasesNav}}</a><a href="https://github.com/krazyjakee/caskade/blob/master/docs/legal/PRIVACY.md">{{privacyNav}}</a><a href="https://github.com/krazyjakee/caskade/blob/master/SECURITY.md">{{securityNav}}</a><a href="https://github.com/krazyjakee/caskade/blob/master/LICENSE">{{licence}}</a></nav></footer>
+    <footer data-part="footer">
+      <a data-part="brand" href="./">
+        <img src="{{assets}}caskade.svg" alt="" width="24" height="24" />
+        <span>Caskade</span>
+      </a>
+      <p>{{footerNote}}</p>
+      <nav aria-label="{{footerNavigation}}">
+        <a href="https://github.com/krazyjakee/caskade">GitHub</a>
+        <a href="https://discord.gg/3bRsXswsfv">Discord</a>
+        <a href="https://github.com/krazyjakee/caskade/tree/master/docs">{{docsNav}}</a>
+        <a href="https://github.com/krazyjakee/caskade/releases">{{releasesNav}}</a>
+        <a href="https://github.com/krazyjakee/caskade/blob/master/docs/legal/PRIVACY.md">{{privacyNav}}</a>
+        <a href="https://github.com/krazyjakee/caskade/blob/master/SECURITY.md">{{securityNav}}</a>
+        <a href="https://github.com/krazyjakee/caskade/blob/master/LICENSE">{{licence}}</a>
+      </nav>
+    </footer>
   </body>
 </html>

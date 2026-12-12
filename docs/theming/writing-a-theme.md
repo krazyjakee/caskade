@@ -688,8 +688,8 @@ in console mode. Then try the user's settings against the theme:
 Paper's backdrop is still, so `theme.css` draws it. A theme whose backdrop
 moves gives the native app a `backdrop.json` too, which it draws on the GPU
 without repainting the window: gradients, a grid, images or a shader of the
-theme's own, in its tokens' colours. Keep the `theme.css` backdrop as the
-same look at the start of its motion: the webview and a window without a GPU
-show that. Start from `themes/default/backdrop.json`; the fields are in
+theme's own, in its tokens' colours. Match the static backdrop in `theme.css` to the
+first frame of the animation. Start from `themes/default/backdrop.json`.
+The fields are in
 [backdrop.md](backdrop.md) and how it fits with the rest in
 [the theming contract](README.md#backdrops-149).

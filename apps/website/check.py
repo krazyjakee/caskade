@@ -16,6 +16,8 @@ class Page(HTMLParser):
         self.ids = set()
         self.links = []
         self.downloads = []
+        self.release = None
+        self.in_release = False
         self.headings = 0
         self.language = None
         self.parts = set()
@@ -23,6 +25,7 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        self.in_release = attrs.get("data-part") == "release-version"
         if "data-part" in attrs:
             self.parts.add(attrs["data-part"])
         if "id" in attrs:
@@ -42,6 +45,11 @@ class Page(HTMLParser):
         if "popovertarget" in attrs:
             self.links.append("#" + attrs["popovertarget"])
 
+    def handle_data(self, data):
+        if self.in_release:
+            self.release = data.strip()
+            self.in_release = False
+
 
 pages = {path.resolve(): Page(path) for path in ROOT.rglob("*.html")}
 anatomy = json.loads((ROOT.parents[2] / "crates/caskade-theme/anatomy.json").read_text())
@@ -52,6 +60,9 @@ for path, page in pages.items():
     assert len(page.downloads) == len(suffixes), f"Expected five direct installer links in {path}"
     for suffix in suffixes:
         assert sum(link.endswith(suffix) for link in page.downloads) == 1, f"Missing or duplicate installer: {suffix}"
+    for link in page.downloads:
+        tag = unquote(urlsplit(link).path.split("/")[-2])
+        assert page.release == tag, f"Displayed version differs from {link} in {path}"
     assert page.headings == 1, f"Expected one main heading in {path}"
     assert page.parts == parts, f"Website anatomy differs: {page.parts ^ parts}"
     assert "{{" not in path.read_text(), f"Unresolved template in {path}"

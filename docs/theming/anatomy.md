@@ -177,36 +177,33 @@ Root: `[data-cs="website"]`
 | `language-options` | `[data-cs="website"] [data-part="language-options"]` | Language links with flags; aria-current marks the current page. |
 | `brand` | `[data-cs="website"] [data-part="brand"]` | Caskade's mark and name. |
 | `button` | `[data-cs="website"] [data-part="button"]` | A link styled as a button; data-variant is primary or small when set. |
-| `hero` | `[data-cs="website"] [data-part="hero"]` | Introduction and desktop and console screenshots. |
-| `hero-copy` | `[data-cs="website"] [data-part="hero-copy"]` | The main heading, introduction and actions. |
-| `eyebrow` | `[data-cs="website"] [data-part="eyebrow"]` | A short section introduction. |
-| `status-dot` | `[data-cs="website"] [data-part="status-dot"]` | A decorative accent beside the introduction. |
+| `hero` | `[data-cs="website"] [data-part="hero"]` | Introduction, actions and desktop and console screenshots. |
+| `hero-copy` | `[data-cs="website"] [data-part="hero-copy"]` | The main heading, introduction, actions and summary note. |
 | `intro` | `[data-cs="website"] [data-part="intro"]` | The landing page introduction. |
 | `actions` | `[data-cs="website"] [data-part="actions"]` | Download and source link groups, including platform installer choices. |
 | `text-link` | `[data-cs="website"] [data-part="text-link"]` | A text link to a project resource. |
 | `hero-note` | `[data-cs="website"] [data-part="hero-note"]` | Free software and privacy summary. |
-| `screenshots` | `[data-cs="website"] [data-part="screenshots"]` | Actual app captures with a sample library, linking to the full images. |
-| `screenshot-main` | `[data-cs="website"] [data-part="screenshot-main"]` | The cropped desktop screenshot and its link to the full capture. |
-| `screenshot-console` | `[data-cs="website"] [data-part="screenshot-console"]` | The cropped console screenshot and its link to the full capture. |
+| `screenshots` | `[data-cs="website"] [data-part="screenshots"]` | Actual app captures with a sample library, side by side at matched height, linking to the full images. |
+| `screenshot-main` | `[data-cs="website"] [data-part="screenshot-main"]` | The desktop screenshot and its link to the full capture. |
+| `screenshot-console` | `[data-cs="website"] [data-part="screenshot-console"]` | The console screenshot and its link to the full capture. |
 | `screenshot-label` | `[data-cs="website"] [data-part="screenshot-label"]` | A mode label below a screenshot. |
 | `sources` | `[data-cs="website"] [data-part="sources"]` | Examples of supported library sources. |
 | `video` | `[data-cs="website"] [data-part="video"]` | The introductory video and its direct YouTube link. |
 | `video-player` | `[data-cs="website"] [data-part="video-player"]` | A responsive, lazy-loaded YouTube privacy-enhanced embed. |
 | `features` | `[data-cs="website"] [data-part="features"]` | The library, household and emulation feature overview. |
-| `section-heading` | `[data-cs="website"] [data-part="section-heading"]` | A section's introduction and heading. |
+| `section-heading` | `[data-cs="website"] [data-part="section-heading"]` | A section's heading and introduction. |
 | `feature-grid` | `[data-cs="website"] [data-part="feature-grid"]` | The three feature descriptions. |
 | `feature` | `[data-cs="website"] [data-part="feature"]` | One feature; data-feature is library, household or retro. |
-| `feature-number` | `[data-cs="website"] [data-part="feature-number"]` | A decorative feature index. |
 | `principles` | `[data-cs="website"] [data-part="principles"]` | Local ownership, offline use, privacy and customisation. |
 | `principle-list` | `[data-cs="website"] [data-part="principle-list"]` | The three product principles. |
-| `downloads` | `[data-cs="website"] [data-part="downloads"]` | Platform status and download links. |
+| `downloads` | `[data-cs="website"] [data-part="downloads"]` | Current release version, platform status and download links. |
+| `release-version` | `[data-cs="website"] [data-part="release-version"]` | The current published release tag read from release metadata. |
 | `download-grid` | `[data-cs="website"] [data-part="download-grid"]` | The three platform download panels. |
 | `platform` | `[data-cs="website"] [data-part="platform"]` | A platform's status, formats and direct installer links. |
-| `platform-title` | `[data-cs="website"] [data-part="platform-title"]` | Platform name, icon and optional status badge. |
+| `platform-title` | `[data-cs="website"] [data-part="platform-title"]` | Platform name and optional status badge. |
 | `badge` | `[data-cs="website"] [data-part="badge"]` | The Linux reference-platform label. |
 | `release-note` | `[data-cs="website"] [data-part="release-note"]` | Download instructions and the release archive link. |
 | `faq` | `[data-cs="website"] [data-part="faq"]` | Native details disclosures with common questions. |
-| `closing` | `[data-cs="website"] [data-part="closing"]` | The final download invitation. |
 | `footer` | `[data-cs="website"] [data-part="footer"]` | Project documentation, source and licence links. |
 
 ## `avatar`

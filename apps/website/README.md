@@ -1,13 +1,12 @@
 # Caskade website
 
-The public landing page at <https://krazyjakee.github.io/caskade/>. This is a
-static website hosted by GitHub Pages, separate from the desktop app.
-It needs Node 22 and Python 3 for building and checking; no package installation,
-network access, backend or external font service is required to build or check it.
-The page has no first-party runtime JavaScript; its embedded YouTube player loads
-third-party content when viewed.
+The public landing page at <https://caskade.app/>, hosted by GitHub Pages
+separately from the desktop app. Building and checking require Node 22 and
+Python 3 only — no package installation, network access, backend or external
+font service. The page ships no first-party runtime JavaScript; its embedded
+YouTube player loads third-party content when viewed.
 
-From the repository root:
+Build, check and preview from the repository root:
 
 ```sh
 node apps/website/build.mjs
@@ -16,7 +15,7 @@ python3 -m http.server 1431 --directory apps/website/dist
 ```
 
 Open <http://localhost:1431/> for English and <http://localhost:1431/sv/> for
-Swedish. The generated `dist/` directory is ignored by Git.
+Swedish. Git ignores `apps/website/dist/`.
 
 ## Editing
 
@@ -36,11 +35,13 @@ Swedish. The generated `dist/` directory is ignored by Git.
   licences when replacing font files.
 - `desktop-en.jpg`, `desktop-sv.jpg`, `console-en.jpg` and `console-sv.jpg` are
   captures of the native app's Home view (generated with `just website-shots`),
-  using a sample library. The page crops the images with CSS and links to the complete captures.
+  using a sample library. The page links to both full images and shows them
+  uncropped, side by side on wide screens and stacked on narrow screens.
   The sample artwork comes from Steam's public artwork CDN; game artwork belongs
   to its respective owners. No personal library, account or device data is used.
 - Download buttons link directly to the published AppImage, Debian package,
-  Windows setup and Apple silicon / Intel disk images. `downloads.mjs` selects
+  Windows setup and Apple silicon / Intel disk images, and the download heading
+  displays `tag_name` from the release metadata. `downloads.mjs` selects
   exactly one asset per format from GitHub release metadata and rejects missing,
   ambiguous or unexpected URLs. Keep platform caveats aligned with
   `docs/PRODUCT-SPEC.md`.
@@ -58,9 +59,9 @@ Swedish. The generated `dist/` directory is ignored by Git.
 The offline checker verifies both languages, headings, image alternatives,
 local assets, section anchors, CSS asset URLs and the website anatomy. All local
 URLs are relative, including Swedish's parent-directory asset links. The output
-works both below `/caskade/` on project Pages and at the root of a local server.
-If moving to a custom domain, update the canonical and alternate URL base in
-`build.mjs` too.
+works at the root of `caskade.app`, below `/caskade/` on project Pages and at
+the root of a local server. If the domain changes, update the canonical,
+alternate and social-image URLs in `build.mjs` and `index.html`.
 
 ## Refreshing screenshots
 
