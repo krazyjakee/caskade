@@ -15,17 +15,40 @@ pub fn ask(title: &str, text: &str, buttons: &[String]) -> Option<usize> {
 
 /// Picks one file, of `filter` (a name and its extensions) when given.
 pub fn pick_file(title: &str, filter: Option<(&str, &[&str])>) -> Option<PathBuf> {
-    platform::pick(title, filter, Pick::File).into_iter().next()
+    platform::pick(title, filter, Pick::File, None)
+        .into_iter()
+        .next()
 }
 
 /// Picks any number of files.
 pub fn pick_files(title: &str) -> Vec<PathBuf> {
-    platform::pick(title, None, Pick::Files)
+    platform::pick(title, None, Pick::Files, None)
 }
 
-/// Picks one folder.
-pub fn pick_folder(title: &str) -> Option<PathBuf> {
-    platform::pick(title, None, Pick::Folder).into_iter().next()
+/// Use an existing directory, falling back to the dialog default when a
+/// remembered location is unavailable.
+pub fn pick_at(
+    title: &str,
+    folder: bool,
+    extensions: &[String],
+    start: Option<String>,
+) -> Option<PathBuf> {
+    let directory = start.map(PathBuf::from).and_then(|mut path| {
+        if path.is_file() {
+            path.pop();
+        }
+        path.is_dir().then_some(path)
+    });
+    let extensions: Vec<_> = extensions.iter().map(String::as_str).collect();
+    let filter = (!folder && !extensions.is_empty()).then_some((title, extensions.as_slice()));
+    platform::pick(
+        title,
+        filter,
+        if folder { Pick::Folder } else { Pick::File },
+        directory,
+    )
+    .into_iter()
+    .next()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,9 +83,14 @@ pub fn install_picker() -> caskade_app::commands::install_picker::InstallPicker 
         folder: Arc::new(|| {
             Box::pin(async {
                 caskade_app::runtime::spawn_blocking(|| {
-                    pick_folder(&caskade_core::tr!("Choose game folder to install"))
-                        .map(utf8)
-                        .transpose()
+                    pick_at(
+                        &caskade_core::tr!("Choose game folder to install"),
+                        true,
+                        &[],
+                        None,
+                    )
+                    .map(utf8)
+                    .transpose()
                 })
                 .await
                 .map_err(|error| error.to_string())?
@@ -102,7 +130,12 @@ mod platform {
         .flatten()
     }
 
-    pub fn pick(title: &str, filter: Option<(&str, &[&str])>, pick: Pick) -> Vec<PathBuf> {
+    pub fn pick(
+        title: &str,
+        filter: Option<(&str, &[&str])>,
+        pick: Pick,
+        directory: Option<PathBuf>,
+    ) -> Vec<PathBuf> {
         let title = title.to_owned();
         let filter = filter.map(|(name, extensions)| {
             (
@@ -127,6 +160,9 @@ mod platform {
                 Some(&accept),
                 Some(&cancel),
             );
+            if let Some(dir) = directory {
+                dialog.set_current_folder(dir);
+            }
             dialog.set_select_multiple(pick == Pick::Files);
             if let Some((name, patterns)) = &filter {
                 let gtk_filter = gtk::FileFilter::new();
@@ -177,8 +213,16 @@ mod platform {
         }
     }
 
-    pub fn pick(title: &str, filter: Option<(&str, &[&str])>, pick: Pick) -> Vec<PathBuf> {
+    pub fn pick(
+        title: &str,
+        filter: Option<(&str, &[&str])>,
+        pick: Pick,
+        directory: Option<PathBuf>,
+    ) -> Vec<PathBuf> {
         let mut dialog = rfd::FileDialog::new().set_title(title);
+        if let Some(dir) = directory {
+            dialog = dialog.set_directory(dir);
+        }
         if let Some((name, extensions)) = filter {
             dialog = dialog.add_filter(name, extensions);
         }

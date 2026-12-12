@@ -440,24 +440,87 @@ pub fn readable_size(bytes: u64) -> String {
     }
 }
 
-/// How many more bytes a copy of `size`, `have` of them already in
-/// `incoming`, needs to arrive there and be installed under `root`: what's
-/// still to come in the cache and the install in the root, twice the game
-/// where both are on one disk. 0 when there's room.
-pub fn shortfall(incoming: &Path, root: &Path, size: u64, have: u64) -> u64 {
-    let _ = std::fs::create_dir_all(incoming);
-    let cache_free = fs2::available_space(incoming).unwrap_or(u64::MAX);
-    let root_free = fs2::available_space(root).unwrap_or(u64::MAX);
-    let to_come = size.saturating_sub(have);
-    let same_disk =
-        fs2::total_space(incoming).ok() == fs2::total_space(root).ok() && cache_free == root_free;
-    if same_disk {
-        to_come.saturating_add(size).saturating_sub(root_free)
-    } else {
-        to_come
-            .saturating_sub(cache_free)
-            .max(size.saturating_sub(root_free))
+/// Space checked on the two volumes used by incoming copies.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CopySpace {
+    pub cache: Option<u64>,
+    pub destination: Option<u64>,
+    pub shared: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Shortage {
+    Cache(u64),
+    Destination(u64),
+    Shared(u64),
+}
+
+impl CopySpace {
+    fn read(incoming: &Path, root: &Path) -> Self {
+        let _ = std::fs::create_dir_all(incoming);
+        #[cfg(unix)]
+        let shared = {
+            use std::os::unix::fs::MetadataExt;
+            matches!((incoming.metadata(),root.metadata()),(Ok(a),Ok(b)) if a.dev()==b.dev())
+        };
+        #[cfg(windows)]
+        let shared = caskade_windows_drives::same_volume(incoming, root);
+        Self {
+            cache: fs2::available_space(incoming).ok(),
+            destination: fs2::available_space(root).ok(),
+            shared,
+        }
     }
+
+    /// Jobs run concurrently. Use the sum of incoming sizes for a batch.
+    /// Only the receiver knows the reusable bytes after the hash arrives.
+    pub fn shortage(self, size: u64, have: u64) -> Option<Shortage> {
+        let remaining = size.saturating_sub(have);
+        if self.shared {
+            let free = self.destination.or(self.cache)?;
+            let need = remaining.saturating_add(size);
+            return (need > free).then(|| Shortage::Shared(need - free));
+        }
+        let cache = remaining.saturating_sub(self.cache.unwrap_or(u64::MAX));
+        let root = size.saturating_sub(self.destination.unwrap_or(u64::MAX));
+        if cache > root {
+            Some(Shortage::Cache(cache))
+        } else if root > 0 {
+            Some(Shortage::Destination(root))
+        } else {
+            None
+        }
+    }
+}
+
+impl Transfers {
+    pub fn copy_space(&self, root: &Path) -> CopySpace {
+        CopySpace::read(&self.inner.incoming_dir, root)
+    }
+}
+
+pub fn shortfall(incoming: &Path, root: &Path, size: u64, have: u64) -> u64 {
+    match CopySpace::read(incoming, root).shortage(size, have) {
+        None => 0,
+        Some(Shortage::Cache(n) | Shortage::Destination(n) | Shortage::Shared(n)) => n,
+    }
+}
+
+#[test]
+fn copy_space_checks_both_volumes_and_counts_reusable_data_once() {
+    let mut space = CopySpace {
+        cache: Some(12),
+        destination: Some(12),
+        shared: false,
+    };
+    assert_eq!(space.shortage(10, 0), None);
+    space.cache = Some(3);
+    assert_eq!(space.shortage(10, 0), Some(Shortage::Cache(7)));
+    assert_eq!(space.shortage(10, 7), None);
+    space.shared = true;
+    space.cache = Some(12);
+    assert_eq!(space.shortage(10, 0), Some(Shortage::Shared(8)));
+    assert_eq!(space.shortage(10, 8), None);
 }
 
 #[cfg(test)]

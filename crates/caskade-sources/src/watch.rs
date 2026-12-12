@@ -31,6 +31,16 @@ impl DiscoveryService {
         options: ImportOptions,
         watch_options: WatchOptions,
     ) -> Result<DiscoveryWatch> {
+        self.watch_from(config, options, watch_options, None).await
+    }
+
+    pub async fn watch_from(
+        &self,
+        config: Config,
+        options: ImportOptions,
+        watch_options: WatchOptions,
+        baseline: Option<caskade_discovery::ScanReport>,
+    ) -> Result<DiscoveryWatch> {
         let (sender, mut receiver) = mpsc::channel(64);
         let (status, updates) = watch::channel(None);
         let service = self.clone();
@@ -45,11 +55,12 @@ impl DiscoveryService {
         });
         let (env, sources) = (self.env.clone(), self.sources.clone());
         let watcher = caskade_jobs::blocking("Starting library watch", move || {
-            caskade_discovery::watch::watch_with_sources(
+            caskade_discovery::watch::watch_from(
                 env,
                 config,
                 watch_options,
                 sources,
+                baseline,
                 move |delta| {
                     let _ = sender.blocking_send(delta);
                 },

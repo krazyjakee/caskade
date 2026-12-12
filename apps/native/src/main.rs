@@ -59,6 +59,10 @@ const ASYNC_WORKERS: usize = 4;
 /// The main window's state keeper, for the root component and the exit.
 static KEEPER: OnceLock<shell::Keeper> = OnceLock::new();
 
+// Save this before dpkg or the macOS updater can unlink the running binary.
+// An AppImage restarts from the outer image, never its transient mount.
+static PROGRAM: OnceLock<std::path::PathBuf> = OnceLock::new();
+
 fn main() {
     // LaunchServices starts macOS GUI apps with a 256 soft FD limit; raise it
     // before SQLite pools, fonts, sockets and file watchers open files.
@@ -133,7 +137,12 @@ fn main() {
         eprintln!("this build has no gallery: build with --features gallery");
         std::process::exit(2);
     }
+    if let Ok(path) = caskade_core::program::current() {
+        let _ = PROGRAM.set(path);
+    }
     let paths = caskade_app::recovery::prepare_paths();
+    #[cfg(windows)]
+    caskade_app::self_update::cleanup_installers(&paths.cache);
     // One Caskade per user: a second start hands its arguments (links,
     // `--console`, a torrent file) to the running one and ends.
     let instance = match caskade_app::runtime::block_on(caskade_app::single_instance::claim(
@@ -178,6 +187,8 @@ fn main() {
         tracing::info!("started at login: Caskade stays in the tray");
     }
     // Created hidden either way: it shows with its first content (#165).
+    #[cfg(target_os = "macos")]
+    caskade_macos_links::install(forwarded::open_url);
     let window = attributes(restored).with_visible(!hidden);
     if let Some(listener) = instance {
         caskade_app::single_instance::serve(listener, forwarded::take);
@@ -258,18 +269,7 @@ fn restart_after_panic(restarts: &caskade_player::recovery::Restarts) -> ! {
         std::process::exit(1);
     }
     tracing::warn!("restarting after the window failed");
-    let started = std::env::current_exe().and_then(|program| {
-        std::process::Command::new(program)
-            .args(std::env::args_os().skip(1))
-            .spawn()
-    });
-    match started {
-        Ok(_) => std::process::exit(0),
-        Err(error) => {
-            tracing::error!(%error, "Caskade couldn't restart");
-            std::process::exit(1)
-        }
-    }
+    restart()
 }
 
 /// What closing the main window does: hide it to the tray when the
@@ -431,12 +431,16 @@ impl caskade_app::recovery::StartupDialogs for StartupDialogs {
         updater::unavailable()
     }
 
-    fn update(&self) -> Result<Option<String>, String> {
+    fn update(&self) -> Result<Option<caskade_app::self_update::Bundle>, String> {
         caskade_app::runtime::block_on(updater::install_now())
     }
 
     fn restart(&self) {
         restart()
+    }
+
+    fn installer_started(&self) {
+        std::process::exit(0)
     }
 
     fn quit(&self) {
@@ -446,18 +450,28 @@ impl caskade_app::recovery::StartupDialogs for StartupDialogs {
 
 /// Starts Caskade again with this start's arguments, and ends this one.
 fn restart() -> ! {
-    let started = std::env::current_exe().and_then(|program| {
-        std::process::Command::new(program)
-            .args(std::env::args_os().skip(1))
-            .spawn()
-    });
-    match started {
-        Ok(_) => std::process::exit(0),
-        Err(error) => {
-            tracing::error!(%error, "Caskade couldn't restart");
-            std::process::exit(1)
+    let program = PROGRAM
+        .get()
+        .cloned()
+        .map_or_else(caskade_core::program::current, Ok);
+    let error = program.and_then(|program| {
+        let mut command = std::process::Command::new(program);
+        command.args(std::env::args_os().skip(1));
+        caskade_core::managed::outside_own_appimage(&mut command);
+        // Release the single-instance socket before the new copy can claim it.
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            Err::<(), _>(command.exec())
         }
+        #[cfg(not(unix))]
+        command.spawn().map(|_| ())
+    });
+    if let Err(error) = error {
+        tracing::error!(%error, "Caskade couldn't restart");
+        std::process::exit(1)
     }
+    std::process::exit(0)
 }
 
 /// macOS LaunchServices gives GUI apps a soft `RLIMIT_NOFILE` of 256, which

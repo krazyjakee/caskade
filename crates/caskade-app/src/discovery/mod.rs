@@ -63,6 +63,7 @@ struct State {
     cancel: Option<Cancel>,
     /// What the running scan scans with: a settings change cancels it only
     /// when this is out of date.
+    baseline: Option<(Config, ImportOptions, ScanReport)>,
     scanning_with: Option<(Config, ImportOptions)>,
 }
 struct Inner {
@@ -107,6 +108,7 @@ impl DiscoveryController {
                 review: BTreeMap::new(),
                 next_review: 0,
                 cancel: None,
+                baseline: None,
                 scanning_with: None,
             }),
             operation: Mutex::new(()),
@@ -198,6 +200,7 @@ impl DiscoveryController {
             )));
         }
         let cancel = Cancel::new();
+        state.baseline = None;
         state.cancel = Some(cancel.clone());
         state.scanning_with = Some((config.clone(), options.clone()));
         state.snapshot.phase = "scanning".into();
@@ -269,7 +272,7 @@ impl DiscoveryController {
                     .remove_unscanned(&config, &cancel)
                     .await
                     .map_err(failure)?;
-                controller.authorize_reviews(import, &cancel).await
+                controller.authorize_reviews(import, &cancel).await.map(|result| (result, scan))
             }
             .await;
             let mut state = controller.0.state.lock().await;
@@ -277,7 +280,10 @@ impl DiscoveryController {
             state.snapshot.active_sources.clear();
             state.scanning_with = None;
             match result {
-                Ok(import) => {
+                Ok((import, scan)) => {
+                    if preferences.watch_folders && !state.snapshot.watching {
+                        state.baseline = Some((config, options, scan));
+                    }
                     state.review.clear();
                     controller.apply_import(&mut state, import);
                     state.snapshot.phase = "complete".into();

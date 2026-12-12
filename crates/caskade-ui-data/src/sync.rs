@@ -165,3 +165,60 @@ impl PartialEq for DeviceSync {
         true
     }
 }
+
+/// The selected peer's offers and the location used for this batch.
+pub struct SetupCopies {
+    pub name: String,
+    pub games: Vec<caskade_core::sync::offers::DeviceGame>,
+    pub root: caskade_core::storage::RootSummary,
+    pub space: caskade_core::transfer::CopySpace,
+}
+
+impl SetupCopies {
+    pub async fn load(app: &caskade_app::start::Services, id: &str) -> Result<Self> {
+        let unavailable = || {
+            ErrorReport::from(caskade_core::tr!(
+                "This part of Caskade didn't start this session. Restarting Caskade may fix it."
+            ))
+        };
+        let device = sync::devices_status(&app.devices)
+            .await?
+            .devices
+            .into_iter()
+            .find(|peer| peer.id == id)
+            .ok_or_else(|| ErrorReport::from(caskade_core::tr!("that device isn't paired")))?;
+        let storage = app.storage.as_ref().ok_or_else(unavailable)?;
+        let transfers = app.transfers.as_ref().ok_or_else(unavailable)?;
+        app.install.as_ref().ok_or_else(unavailable)?;
+        let root = caskade_app::commands::storage::storage_list(storage)
+            .await?
+            .into_iter()
+            .find(|row| row.root.is_default)
+            .ok_or_else(|| ErrorReport::from(caskade_core::tr!("Location unavailable")))?;
+        let space = copies::game_copy_space(&app.store, transfers, &root.root.id).await?;
+        let games =
+            caskade_app::commands::addon_offers::device_games(&app.store, &app.devices, id).await?;
+        Ok(Self {
+            name: device.name,
+            games,
+            root,
+            space,
+        })
+    }
+
+    pub async fn queue(
+        app: &caskade_app::start::Services,
+        game: caskade_core::sync::offers::DeviceGame,
+        device: String,
+        root: String,
+    ) -> Result<()> {
+        let install = app.install.as_ref().ok_or_else(|| {
+            ErrorReport::from(caskade_core::tr!(
+                "This part of Caskade didn't start this session. Restarting Caskade may fix it."
+            ))
+        })?;
+        copies::game_copy_offer(install, &app.store, &app.devices, &game, device, root)
+            .await
+            .map(drop)
+    }
+}

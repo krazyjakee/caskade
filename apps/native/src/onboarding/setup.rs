@@ -155,6 +155,8 @@ impl Report for Progress {
 #[component]
 pub fn SetupStep(choices: Choices, sounds: Sounds, on_done: EventHandler<()>) -> Element {
     let settings = crate::data::use_settings();
+    let toasts = try_use_context::<crate::ui::Toasts>();
+    let continuing = use_signal(|| false);
     let discovery = crate::data::try_use_discovery();
     let emulation =
         try_use_context::<Emulation>().or_else(|| crate::shell::services().map(Emulation::of));
@@ -221,11 +223,24 @@ pub fn SetupStep(choices: Choices, sounds: Sounds, on_done: EventHandler<()>) ->
             spawn_forever(async move {
                 let ran = run_setup(&parts, &choices, &progress).await;
                 if !progress.active() {
+                    if let (Some(toasts), Ok(tasks)) = (toasts, ran) {
+                        for task in tasks.iter().filter(|task| {
+                            task.state == TaskState::Failed || !task.warnings.is_empty()
+                        }) {
+                            let detail = std::iter::once(task.detail.clone())
+                                .chain(task.warnings.iter().take(3).cloned())
+                                .collect::<Vec<_>>()
+                                .join(" · ");
+                            toasts.show(format!("{} · {} · {}",task.label,detail,t!("Retry discovery in Settings → Library, ROM folders in Settings → Emulation, or RomM in Settings → RomM.")),true,None);
+                        }
+                    }
                     return;
                 }
                 match ran {
-                    Ok(_) => {
-                        sounds.play(Cue::Done);
+                    Ok(result) => {
+                        if !result.iter().any(|task| task.state == TaskState::Failed) {
+                            sounds.play(Cue::Done);
+                        }
                         finished.set(true);
                     }
                     Err(report) => {
@@ -323,7 +338,11 @@ pub fn SetupStep(choices: Choices, sounds: Sounds, on_done: EventHandler<()>) ->
     let failed = shown_tasks
         .iter()
         .any(|(_, _, task)| matches!(task.state, TaskState::Failed | TaskState::Warning));
-    let heading = if failure.is_some() {
+    let partial = is_finished
+        && shown_tasks
+            .iter()
+            .any(|(_, _, task)| task.state == TaskState::Failed);
+    let heading = if failure.is_some() || partial {
         t!("Setup needs attention")
     } else if is_finished {
         t!("You're all set")
@@ -360,14 +379,14 @@ pub fn SetupStep(choices: Choices, sounds: Sounds, on_done: EventHandler<()>) ->
         )
     } else {
         t!(
-            "Saving is taking longer than expected. Continue with your current settings, or wait. You can run setup again from Settings → General."
+            "Saving is taking longer than expected. Wait for the changes to finish before opening your library."
         )
     };
 
     rsx! {
         section {
             "data-part": "setup",
-            "data-status": if failure.is_some() { "failed" } else if is_finished { "done" } else { "running" },
+            "data-status": if failure.is_some() || partial { "failed" } else if is_finished { "done" } else { "running" },
             class: "relative",
             div {
                 "data-part": "covers",
@@ -446,16 +465,11 @@ pub fn SetupStep(choices: Choices, sounds: Sounds, on_done: EventHandler<()>) ->
                     class: "mt-4",
                 }
             }
-            if !is_ready && (failure.is_some() || slow) {
-                Button {
-                    id: "onboarding-continue-current",
-                    on_press: move |_| on_done.call(()),
-                    {t!("Continue with current settings")}
-                }
-            }
             if failure.is_some() && !is_ready {
+                super::FinishSetup { on_done, pending: continuing, skip:false }
                 Button {
                     id: "onboarding-setup-retry",
+                    disabled: continuing(),
                     on_press: move |_| *attempt.write() += 1,
                     {t!("Try again")}
                 }

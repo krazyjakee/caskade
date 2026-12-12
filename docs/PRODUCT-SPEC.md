@@ -137,7 +137,7 @@ A household's devices pair once and then keep in step directly, with no server a
 - **Copies**: a game installed on one device can be copied to another over the local network, as an independent install. A web game's offline copy arrives as that game's offline copy; one that plays from its page has nothing to copy. Downloads a nearby device already has come from it instead of the internet.
 - **Other devices' games** show on the game page, with copy and stream offers. Offline wakeable paired devices and sleeping streaming hosts can also be woken directly from **Settings → Devices** and **Settings → Streaming**.
 - **Backups kept on a paired device**, restorable on a fresh install.
-- **Set up from another device**: first-run setup can pair with an existing device, take its library, and offer its games to copy.
+- **Set up from another device**: choose a paired device or pair a new one. Setup distinguishes a fresh sync from a cached library and offers compatible games, including portable ROMs. It checks the space required on each disk and lets the user retry unqueued games.
 - **Emulators across devices**: a preferred emulator missing here is offered for install, and emulator configuration can follow.
 - Relays are used only when allowed and nothing direct works, and never for game files. Never use relays turns them off.
 
@@ -184,7 +184,7 @@ Settings → Backup (admins): back up now, daily or weekly automatic backups wit
 - **Startup** (Settings → General): Launch on system startup starts Caskade when you log in, Start minimized keeps that start in the tray with no window, and Open to picks the first view: Home (the default), Library, Collections or the view open when Caskade last quit. Console mode keeps its own start.
 - **Settings → Statistics**: CPU, GPU, memory, network and storage use, sampled only while you watch.
 - **Self-healing**: a lost web game or video webview reloads, the app restarts itself after a crash (with a cap), interrupted installs and updates finish or roll back at start, and failures say what happened and what to do.
-- **First-run setup**: language, where games and ROMs live, the first account, or setting up from another device.
+- **First-run setup**: choose the language, a writable games folder, sources, mode and account. Console mode uses the in-app picker throughout. Running setup again preserves discovery, play time and online choices. Automatic discovery waits for completion. Unfinished saves and failed discovery tasks are visible, including failures after opening the library.
 - **About**: version, build and renderer details, Open logs folder, Copy system info, terms, privacy policy and third-party licences.
 
 ## 5. Planned

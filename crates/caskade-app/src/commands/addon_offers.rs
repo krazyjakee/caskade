@@ -144,6 +144,7 @@ pub async fn device_games(
     devices: &Devices,
     device_id: &str,
 ) -> Result<Vec<caskade_core::sync::offers::DeviceGame>, CommandError> {
+    crate::permissions::enforce("device_games", serde_json::Value::default)?;
     caskade_core::sync::offers::device_games(store, devices, device_id)
         .await
         .map_err(report)

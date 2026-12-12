@@ -352,6 +352,12 @@ requires = ["{cores}/snes9x_libretro{lib}"]
         emulation_detect_latest(&service).map(|job| job.id),
         Some(id.clone())
     );
+    // Another library scan starts before onboarding polls its completed job.
+    let other = emulation_detect_start(&service, None).await.unwrap();
+    assert_ne!(other.id, id);
+    assert_eq!(emulation_detect_latest(&service).unwrap().id, other.id);
+    assert_eq!(emulation_detect_get(&service, &id).unwrap().id, id);
+    assert!(emulation_detect_get(&service, "unknown").is_none());
 
     let revision = u32::try_from(job["revision"].as_u64().unwrap()).unwrap();
     let keys = vec![results[0]["key"].as_str().unwrap().to_owned()];

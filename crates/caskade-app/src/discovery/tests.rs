@@ -12,7 +12,7 @@ use caskade_discovery::{
 };
 use std::path::PathBuf;
 
-struct Desktop;
+struct Desktop(Arc<std::sync::atomic::AtomicUsize>);
 impl Source for Desktop {
     fn id(&self) -> SourceId {
         SourceId::new("desktop")
@@ -24,6 +24,7 @@ impl Source for Desktop {
         vec![LauncherStatus::not_found(self.id())]
     }
     fn scan(&self, _: &HostEnv, ctx: &ScanCtx) -> Result<Vec<DetectedGame>, SourceError> {
+        self.0.fetch_add(1, Ordering::Relaxed);
         ctx.check()?;
         let mut game = DetectedGame::new(self.id(), "fixture.desktop", "Review Fixture Game");
         game.confidence = Confidence::Maybe;
@@ -41,6 +42,11 @@ impl Source for Desktop {
     }
 }
 async fn controller() -> (DiscoveryController, LibraryStore) {
+    counted_controller(Arc::default()).await
+}
+async fn counted_controller(
+    calls: Arc<std::sync::atomic::AtomicUsize>,
+) -> (DiscoveryController, LibraryStore) {
     let store = LibraryStore::in_memory().await.unwrap();
     let bus = Bus::default();
     let settings = SettingsService::new(store.clone());
@@ -53,7 +59,8 @@ async fn controller() -> (DiscoveryController, LibraryStore) {
             .join("../caskade-discovery/tests/fixtures/machines/linux-integration"),
     )
     .unwrap();
-    let service = DiscoveryService::with_sources(store.clone(), bus, env, vec![Arc::new(Desktop)]);
+    let service =
+        DiscoveryService::with_sources(store.clone(), bus, env, vec![Arc::new(Desktop(calls))]);
     (DiscoveryController::new(service, settings), store)
 }
 async fn completed(controller: &DiscoveryController) -> DiscoverySnapshot {
@@ -147,6 +154,10 @@ async fn explicit_review_imports_retained_groups_and_never_marks_unrelated_entri
 #[tokio::test]
 async fn lifecycle_starts_once_and_stops_its_watcher() {
     let (controller, _) = controller().await;
+    let settings = &controller.0.settings;
+    let mut value = settings.get("core.onboarding").await.unwrap().value;
+    value["completed"] = true.into();
+    settings.set("core.onboarding", value, None).await.unwrap();
     controller.start();
     controller.start();
     let mut updates = controller.subscribe();
@@ -169,10 +180,15 @@ async fn lifecycle_starts_once_and_stops_its_watcher() {
 
 #[tokio::test]
 async fn the_startup_scan_waits_for_first_run_setup() {
-    let (controller, _) = controller().await;
+    let calls = Arc::default();
+    let (controller, store) = counted_controller(Arc::clone(&calls)).await;
     controller.start();
     tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     assert_eq!(controller.snapshot().await.phase, "idle");
+    assert_eq!(calls.load(Ordering::Relaxed), 0);
+    assert_eq!(store.library_stats().await.unwrap().total, 0);
+    assert!(!controller.snapshot().await.watching);
+    assert!(controller.snapshot().await.review.is_empty());
     let settings = &controller.0.settings;
     let mut onboarding = settings.get("core.onboarding").await.unwrap().value;
     onboarding["completed"] = true.into();
@@ -181,6 +197,34 @@ async fn the_startup_scan_waits_for_first_run_setup() {
         .await
         .unwrap();
     assert_eq!(completed(&controller).await.phase, "complete");
+    let mut updates = controller.subscribe();
+    tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        updates.wait_for(|s| s.watching),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert_eq!(calls.load(Ordering::Relaxed), 1);
+    controller.stop().await;
+}
+
+#[tokio::test]
+async fn disabling_discovery_in_setup_prevents_every_automatic_scan() {
+    let calls = Arc::default();
+    let (controller, store) = counted_controller(Arc::clone(&calls)).await;
+    controller.start();
+    let settings = &controller.0.settings;
+    let mut value = settings.get("core.discovery").await.unwrap().value;
+    value["enabled"] = false.into();
+    settings.set("core.discovery", value, None).await.unwrap();
+    let mut marker = settings.get("core.onboarding").await.unwrap().value;
+    marker["completed"] = true.into();
+    settings.set("core.onboarding", marker, None).await.unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    assert_eq!(calls.load(Ordering::Relaxed), 0);
+    assert!(!controller.snapshot().await.watching);
+    assert_eq!(store.library_stats().await.unwrap().total, 0);
     controller.stop().await;
 }
 

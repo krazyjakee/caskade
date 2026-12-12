@@ -44,9 +44,13 @@ impl PathRequest {
 /// cancelled. The dialog runs off the UI's thread, as `dialogs` needs.
 pub async fn pick_native(request: PathRequest) -> Option<String> {
     caskade_app::runtime::spawn(async move {
-        tokio::task::spawn_blocking(move || match request.kind {
-            PickKind::File => crate::dialogs::pick_file(&request.title, None),
-            PickKind::Folder => crate::dialogs::pick_folder(&request.title),
+        tokio::task::spawn_blocking(move || {
+            crate::dialogs::pick_at(
+                &request.title,
+                matches!(request.kind, PickKind::Folder),
+                &request.extensions,
+                request.start_at,
+            )
         })
         .await
         .ok()

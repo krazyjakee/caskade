@@ -199,11 +199,27 @@ fn an_appimage_is_replaced_in_place_and_keeps_running_mode() {
     let appimage = temp.path().join("Caskade.AppImage");
     std::fs::write(&appimage, b"\x7fELF the old one").unwrap();
     std::fs::set_permissions(&appimage, std::fs::Permissions::from_mode(0o750)).unwrap();
+    let sentinel = appimage.with_extension("update-partial");
+    std::fs::write(&sentinel, b"mine").unwrap();
     replace_appimage(&appimage, BUNDLE).unwrap();
+    assert_eq!(std::fs::read(&sentinel).unwrap(), b"mine");
     assert_eq!(std::fs::read(&appimage).unwrap(), BUNDLE);
     let mode = std::fs::metadata(&appimage).unwrap().permissions().mode();
     assert_eq!(mode & 0o777, 0o751);
     // Not an AppImage: the old one stays.
     assert!(replace_appimage(&appimage, b"<html>").is_err());
     assert_eq!(std::fs::read(&appimage).unwrap(), BUNDLE);
+}
+
+#[test]
+fn only_installer_files_are_cleaned() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path().join("app-updates/nsis-fixture");
+    std::fs::create_dir_all(&dir).unwrap();
+    for name in ["caskade-setup.exe", "sentinel"] {
+        std::fs::write(dir.join(name), b"test").unwrap();
+    }
+    cleanup_installers(temp.path());
+    assert!(dir.join("sentinel").exists());
+    assert!(!dir.join("caskade-setup.exe").exists());
 }

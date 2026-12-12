@@ -64,6 +64,21 @@ pub fn watch_with_sources<F>(
     config: Config,
     options: WatchOptions,
     sources: Vec<Arc<dyn Source>>,
+    on_delta: F,
+) -> crate::Result<Watcher>
+where
+    F: FnMut(ScanDelta) + Send + 'static,
+{
+    watch_from(env, config, options, sources, None, on_delta)
+}
+
+/// Resume from a full scan imported with the same configuration.
+pub fn watch_from<F>(
+    env: HostEnv,
+    config: Config,
+    options: WatchOptions,
+    sources: Vec<Arc<dyn Source>>,
+    baseline: Option<crate::ScanReport>,
     mut on_delta: F,
 ) -> crate::Result<Watcher>
 where
@@ -89,10 +104,31 @@ where
         .map_err(|error| Error::Watch(error.to_string()))?;
 
     let mut library = Library::with_sources(env, config, sources);
-    let initial =
-        caskade_jobs::global().sync("Scanning library", || library.scan(&Cancel::new()))?;
-    if !initial.is_empty() {
-        on_delta(initial);
+    if let Some(report) = baseline {
+        library.groups = report.groups;
+        for entry in library.groups.iter().flat_map(|group| &group.entries) {
+            library
+                .entries
+                .entry(entry.source.clone())
+                .or_default()
+                .push(entry.clone());
+        }
+        for launcher in report.launchers {
+            library
+                .launchers
+                .entry(launcher.source.clone())
+                .or_default()
+                .push(launcher);
+        }
+        for source in report.sources {
+            library.reports.insert(source.source.clone(), source);
+        }
+    } else {
+        let initial =
+            caskade_jobs::global().sync("Scanning library", || library.scan(&Cancel::new()))?;
+        if !initial.is_empty() {
+            on_delta(initial);
+        }
     }
     let mut registrations = Registrations::default();
     registrations.update(&mut os, plan(&library, &options));

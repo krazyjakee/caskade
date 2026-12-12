@@ -42,9 +42,18 @@ impl DiscoveryController {
         let mut changes = self.0.settings.subscribe();
         let mut first = true;
         let mut stop = self.0.stop.subscribe();
-        loop {
+        'lifecycle: loop {
+            // The watcher also scans and imports, even without filesystem
+            // events. Read all preferences only after setup has saved them.
+            changes = changes.resubscribe();
             if *stop.borrow_and_update() {
                 break;
+            }
+            if !crate::onboarding::completed(&self.0.settings).await {
+                tokio::select! {
+                    _ = stop.changed() => break,
+                    _ = changes.recv() => continue,
+                }
             }
             let preferences = config::preferences(&self.0.settings).await;
             let (preferences, launchers) = match preferences {
@@ -59,27 +68,49 @@ impl DiscoveryController {
             };
             // The first scan waits for first-run setup, which may have run
             // one itself by the time it is done.
-            let ready = crate::onboarding::completed(&self.0.settings).await;
-            if first
-                && ready
-                && preferences.enabled
-                && preferences.scan_on_startup
-                && self.idle().await
-            {
+            if first && preferences.enabled && preferences.scan_on_startup && self.idle().await {
                 self.background_scan().await;
             }
-            first &= !ready;
+            first = false;
             let mut watcher = None;
             if preferences.enabled && preferences.watch_folders {
+                let mut progress = self.subscribe();
+                while matches!(
+                    progress.borrow_and_update().phase.as_str(),
+                    "scanning" | "importing"
+                ) {
+                    tokio::select! {
+                        _ = progress.changed() => {},
+                        _ = stop.changed() => break,
+                        change = changes.recv() => {
+                            if matches!(change, Ok(ref c) if matches!(c.namespace.as_str(), "core.discovery"|"core.launchers"|"discovery.import"|"core.onboarding")) || change.is_err() {
+                                self.cancel_if_outdated().await;
+                                continue 'lifecycle;
+                            }
+                        }
+                    }
+                }
+                if *stop.borrow() {
+                    break;
+                }
                 match async {
                     let config =
                         config::scan_config(&preferences, &launchers, self.0.service.env().os())?;
                     let options = caskade_sources::import_options(&self.0.settings)
                         .await
                         .map_err(failure)?;
+                    let baseline = self
+                        .0
+                        .state
+                        .lock()
+                        .await
+                        .baseline
+                        .take()
+                        .filter(|(previous, import, _)| previous == &config && import == &options)
+                        .map(|(_, _, report)| report);
                     self.0
                         .service
-                        .watch(config, options, WatchOptions::default())
+                        .watch_from(config, options, WatchOptions::default(), baseline)
                         .await
                         .map_err(failure)
                 }

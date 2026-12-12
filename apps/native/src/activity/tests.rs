@@ -543,6 +543,25 @@ fn a_link_pasted_outside_a_field_asks_to_install_it() {
 }
 
 #[test]
+fn confirmation_shows_familiar_windows_paths() {
+    let _one = caskade_core::lock(&ONE);
+    let _runtime = caskade_app::runtime::handle().enter();
+    let _clean = Clean;
+    let mut window = activity();
+    inbox().offer(request(
+        "path-1",
+        json!({"kind":"path","value":r"\\?\C:\Games\demo.zip"}),
+    ));
+    window.settle_until("path confirmation", |window| {
+        window.find("data-cs", "install-confirmation").is_some()
+    });
+    assert_eq!(
+        window.text(window.get("data-part", "source")).trim(),
+        r"C:\Games\demo.zip"
+    );
+}
+
+#[test]
 fn a_deep_link_waits_until_confirmed_and_its_job_shows() {
     let _one = caskade_core::lock(&ONE);
     let _runtime = caskade_app::runtime::handle().enter();

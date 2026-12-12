@@ -82,6 +82,7 @@ pub fn access(command: &str) -> Option<Access> {
         | "args_split"
         | "emulation_platforms"
         | "emulation_detect_latest"
+        | "emulation_detect_get"
         | "emulation_game"
         | "emulator_setup_installable"
         | "emulator_setup_missing"
@@ -301,6 +302,8 @@ pub fn access(command: &str) -> Option<Access> {
         // Installing an owned game through its launcher (#170).
         | "owned_install"
         // Copying a game from another of the user's devices (#233).
+        | "game_copy_space"
+        | "game_copy_offer"
         | "game_copy_here"
         // Sending one there: it's confirmed on that device (#235).
         | "game_send_to"

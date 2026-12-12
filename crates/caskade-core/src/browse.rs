@@ -240,16 +240,28 @@ fn home_place() -> Vec<Place> {
 
 #[cfg(windows)]
 fn roots() -> Vec<Place> {
-    let links = Instant::now() + LINKS_WAIT;
+    drive_places(caskade_windows_drives::logical_drives())
+}
+
+#[cfg(any(test, windows))]
+fn drive_places(mask: u32) -> Vec<Place> {
     (b'A'..=b'Z')
+        .filter(|letter| mask & (1 << (letter - b'A')) != 0)
         .map(|letter| format!("{}:\\", letter as char))
-        // A mapped drive whose server has gone doesn't answer.
-        .filter(|root| follow(root.into(), links) == Some(true))
         .map(|root| Place {
             label: root.trim_end_matches('\\').into(),
             path: root,
         })
         .collect()
+}
+
+#[test]
+fn mapped_drives_do_not_hide_later_letters() {
+    let roots = drive_places(1 << 2 | 1 << 12 | 1 << 25);
+    assert_eq!(
+        roots.iter().map(|p| p.label.as_str()).collect::<Vec<_>>(),
+        ["C:", "M:", "Z:"]
+    );
 }
 
 #[cfg(not(windows))]

@@ -127,6 +127,7 @@ rfd = { version = "0.18", default-features = false, features = ["common-controls
 # macOS: raise LaunchServices' default 256 soft RLIMIT_NOFILE at startup.
 [target.'cfg(target_os = "macos")'.dependencies]
 rustix = { version = "1", features = ["process"] }
+caskade-macos-links = { path = "../../crates/caskade-macos-links" }
 
 # Windows: whether the OS asks for less motion (`theme.rs`), as caskade-app
 # reads the registry.

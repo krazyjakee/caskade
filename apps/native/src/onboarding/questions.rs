@@ -90,9 +90,20 @@ pub fn LanguageStep(on_next: EventHandler<()>) -> Element {
     }
 }
 
+pub(super) fn folder_problem(root: &caskade_core::storage::RootSummary) -> Option<String> {
+    use caskade_core::storage::RootStatus;
+    match root.status {
+        RootStatus::IdentityMismatch => Some(t!(
+            "This is a different disk. Reconnect the original disk or choose another folder."
+        )),
+        RootStatus::Offline => Some(t!("Reconnect this disk or choose another folder.")),
+        _ => crate::flows::storage::block_reason(root, &Default::default()),
+    }
+}
+
 /// Where new games go: the default storage location, and choosing another.
 #[component]
-pub fn FolderStep(on_next: EventHandler<()>) -> Element {
+pub fn FolderStep(mut pending: Signal<bool>, on_next: EventHandler<()>) -> Element {
     let storage = crate::flows::storage::use_storage().filter(Storage::manages_locations);
     let picker = use_path_picker();
     let lister = storage.clone();
@@ -105,18 +116,11 @@ pub fn FolderStep(on_next: EventHandler<()>) -> Element {
             }
         }
     });
-    let mut pending = use_signal(|| false);
     let mut failed = use_signal(|| None::<ErrorReport>);
     let read = roots.read().clone();
-    let checking = read.is_none();
+    let checking = read.is_none() || roots.pending();
     let (current, load_error) = match read {
-        Some(Ok(list)) => (
-            list.iter()
-                .find(|root| root.root.is_default)
-                .or(list.first())
-                .cloned(),
-            None,
-        ),
+        Some(Ok(list)) => (list.iter().find(|root| root.root.is_default).cloned(), None),
         Some(Err(error)) => (None, Some(error)),
         None => (None, None),
     };
@@ -172,7 +176,9 @@ pub fn FolderStep(on_next: EventHandler<()>) -> Element {
         let used = total.map(|total| (100.0 - free as f64 / total as f64 * 100.0).max(2.0));
         Some((text, used))
     });
+    let blocked = current.as_ref().and_then(folder_problem);
     let has_current = current.is_some();
+    let ready = has_current && blocked.is_none() && !pending() && !checking;
     rsx! {
         section { "data-part": "question", "data-question": "folder",
             StepHeading {
@@ -220,10 +226,23 @@ pub fn FolderStep(on_next: EventHandler<()>) -> Element {
                     }
                 }
             }
+            if (error.is_some() || blocked.is_some()) && !pending() && !checking {
+                Button { on_press:move |_|{ failed.set(None);roots.restart(); },{t!("Try again")} }
+            }
             if let Some(error) = error {
                 p { role: "alert", class: "mt-3 text-center text-sm text-danger", "{error.summary}" }
             }
-            Continue { on_press: move |_| on_next.call(()), disabled: !has_current }
+            if let Some(reason) = blocked {
+                p { role: "alert", class: "mt-3 text-center text-sm text-danger", "{reason}" }
+            } else if let Some(root) = current {
+                if !root.capabilities.executable {
+                    p { class: "text-sm text-fg-muted", {t!("Cannot run executables here")} }
+                }
+                for warning in root.capabilities.warnings.iter() {
+                    p { class: "text-sm text-fg-muted", "{warning}" }
+                }
+            }
+            Continue { on_press: move |_| on_next.call(()), disabled: !ready }
         }
     }
 }
@@ -319,15 +338,22 @@ pub fn SourcesStep(
         spawn(async move {
             let outcome = match romm {
                 Some(romm) => {
-                    let secret = Some(choice.secret.trim().to_owned()).filter(|s| !s.is_empty());
-                    let config = romm_server(&choice, &[]);
-                    change(async move { romm.test(config, secret).await }).await
+                    let input = choice.clone();
+                    change(async move {
+                        let overview = romm.overview().await?;
+                        let config = romm_server(&input, &overview.settings.servers);
+                        romm.test(config, input.credential()).await
+                    })
+                    .await
                 }
                 None => Err(ErrorReport::from(t!(
                     "This part of Caskade didn't start this session. Restarting Caskade may fix it."
                 ))),
             };
             checking.set(false);
+            if *server.peek() != choice {
+                return;
+            }
             match outcome {
                 Ok(found) => checked.set(Some(found)),
                 Err(error) => {
@@ -350,6 +376,7 @@ pub fn SourcesStep(
     };
     let mut edit = move |apply: fn(&mut RommChoice, String), value: String| {
         checked.set(None);
+        check_error.set(None);
         apply(&mut server.write(), value);
     };
 
@@ -358,7 +385,7 @@ pub fn SourcesStep(
     // A token server can't sign in without its token.
     let romm_ready =
         !current.url.trim().is_empty() && (!token || !current.secret.trim().is_empty());
-    let ready = (!retro() || folder().is_some()) && (!use_romm() || romm_ready);
+    let ready = (!retro() || folder().is_some()) && (!use_romm() || (romm_ready && !checking()));
     let auths = vec![
         Segment::new("password", t!("Username & password")),
         Segment::new("token", t!("API token")),
@@ -407,6 +434,7 @@ pub fn SourcesStep(
             class: "self-start",
             on_change: move |auth: String| {
                 checked.set(None);
+                check_error.set(None);
                 // A password isn't a token: the other one starts empty.
                 let mut server = server.write();
                 server.auth = if auth == "token" { RommAuth::Token } else { RommAuth::Password };

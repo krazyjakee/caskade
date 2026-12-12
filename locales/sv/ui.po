@@ -310,6 +310,9 @@ msgstr "Startar…"
 #: apps/native/src/game/page.rs
 #: apps/native/src/library/bulk_edit.rs
 #: apps/native/src/library/view.rs
+#: apps/native/src/onboarding/device.rs
+#: apps/native/src/onboarding/mod.rs
+#: apps/native/src/onboarding/questions.rs
 #: apps/native/src/onboarding/setup.rs
 #: apps/native/src/settings/addons/addon_details.rs
 #: apps/native/src/settings/devices/this_device.rs
