@@ -12,11 +12,7 @@
   },
   "activation": ["onView:compare", "onRequest"],
   "contributes": {
-    "views": [
-      { "id": "compare", "title": "Compare games", "modes": ["desktop", "console"] }
-    ],
-    "slots": [
-      { "slot": "library.selection.actions", "id": "compare", "title": "Compare" }
-    ]
+    "views": [{ "id": "compare", "title": "Compare games", "modes": ["desktop", "console"] }],
+    "slots": [{ "slot": "library.selection.actions", "id": "compare", "title": "Compare" }]
   }
 }

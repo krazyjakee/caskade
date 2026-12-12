@@ -52,7 +52,16 @@ fn narrow_card() -> Element {
 #[test]
 fn simultaneous_card_badges_fit_above_the_title() {
     let _one = one_window();
-    let window = Window::open(narrow_card);
+    check_badges(Window::open(narrow_card));
+    check_badges(Window::open(|| {
+        rsx! {
+            style { "html {{ --cs-ui-scale: 1.25; }}" }
+            {narrow_card()}
+        }
+    }));
+}
+
+fn check_badges(window: Window) {
     let doc = window.doc.inner.borrow();
     let rect = |name: &str, value: &str| {
         let mut found = None;
@@ -69,9 +78,21 @@ fn simultaneous_card_badges_fit_above_the_title() {
     let pin = rect("data-age-lock", "true");
     let warning = rect("data-part", "storage-availability");
     let title = rect("data-part", "title");
-    for item in [&select, &favourite, &pin, &warning] {
+    for (name, item) in [
+        ("select", &select),
+        ("favourite", &favourite),
+        ("pin", &pin),
+        ("warning", &warning),
+    ] {
         assert!(item.width > 0.0 && item.height > 0.0);
-        assert!(item.x >= card.x && item.x + item.width <= card.x + card.width);
+        assert!(
+            item.x >= card.x && item.x + item.width <= card.x + card.width,
+            "{name} at {} + {} exceeds card at {} + {}",
+            item.x,
+            item.width,
+            card.x,
+            card.width
+        );
     }
     assert!(select.x + select.width <= favourite.x);
     assert!(select.y + select.height <= pin.y);

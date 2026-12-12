@@ -15,8 +15,6 @@
     "views": [
       { "id": "magazines", "title": "Manuals & magazines", "modes": ["desktop", "console"] }
     ],
-    "slots": [
-      { "slot": "game.details.tabs", "id": "manuals", "title": "Manuals" }
-    ]
+    "slots": [{ "slot": "game.details.tabs", "id": "manuals", "title": "Manuals" }]
   }
 }
