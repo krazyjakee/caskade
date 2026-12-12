@@ -342,6 +342,19 @@ fn run_installer(bytes: &[u8]) -> Result<(), String> {
     let cache = caskade_core::AppPaths::standard()
         .map_err(|error| error.to_string())?
         .cache;
+    stage_installer(&cache, bytes, |installer| {
+        std::process::Command::new(installer)
+            .args(["/P", "/UPDATE", "/R"])
+            .spawn()
+            .map(|_| ())
+    })
+}
+
+fn stage_installer(
+    cache: &Path,
+    bytes: &[u8],
+    start: impl FnOnce(&Path) -> std::io::Result<()>,
+) -> Result<(), String> {
     let root = cache.join("app-updates");
     std::fs::create_dir_all(&root).map_err(|error| error.to_string())?;
     let folder = tempfile::Builder::new()
@@ -350,10 +363,7 @@ fn run_installer(bytes: &[u8]) -> Result<(), String> {
         .map_err(|error| error.to_string())?;
     let installer = folder.path().join("caskade-setup.exe");
     std::fs::write(&installer, bytes).map_err(|error| error.to_string())?;
-    std::process::Command::new(&installer)
-        .args(["/P", "/UPDATE", "/R"])
-        .spawn()
-        .map_err(|error| error.to_string())?;
+    start(&installer).map_err(|error| error.to_string())?;
     // The new version cleans up after NSIS has finished reading the file.
     let _ = folder.keep();
     Ok(())
@@ -383,25 +393,29 @@ pub fn can_replace_app() -> bool {
 /// and swaps it in.
 #[cfg(target_os = "macos")]
 fn replace_app(bytes: &[u8]) -> Result<(), String> {
-    let app = app_path()?;
+    swap_app(&app_path()?, |staging| {
+        tar::Archive::new(flate2::read::GzDecoder::new(bytes)).unpack(staging)
+    })
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn swap_app(app: &Path, unpack: impl FnOnce(&Path) -> std::io::Result<()>) -> Result<(), String> {
     let parent = app.parent().ok_or_else(|| "no parent".to_owned())?;
     let staging = tempfile::Builder::new()
         .prefix(".caskade-update-")
         .tempdir_in(parent)
         .map_err(|error| error.to_string())?;
-    tar::Archive::new(flate2::read::GzDecoder::new(bytes))
-        .unpack(&staging)
-        .map_err(|error| error.to_string())?;
+    unpack(staging.path()).map_err(|error| error.to_string())?;
     let unpacked = std::fs::read_dir(&staging)
         .map_err(|error| error.to_string())?
         .flatten()
         .map(|entry| entry.path())
-        .find(|path| path.extension().is_some_and(|extension| extension == "app"))
+        .find(|path| path.extension().is_some_and(|extension| extension == "app") && path.is_dir())
         .ok_or_else(|| caskade_core::tr!("The update has no app in it."))?;
     let old = staging.path().join("previous");
-    std::fs::rename(&app, &old).map_err(|error| error.to_string())?;
-    if let Err(error) = std::fs::rename(&unpacked, &app) {
-        if std::fs::rename(&old, &app).is_err() {
+    std::fs::rename(app, &old).map_err(|error| error.to_string())?;
+    if let Err(error) = std::fs::rename(&unpacked, app) {
+        if std::fs::rename(&old, app).is_err() {
             let _ = staging.keep();
             return Err(caskade_core::tr!(
                 "Couldn't restore the old app. It is still at {path}.",

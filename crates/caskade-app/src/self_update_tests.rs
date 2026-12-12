@@ -234,3 +234,48 @@ fn only_installer_files_are_cleaned() {
     assert!(dir.join("sentinel").exists());
     assert!(!dir.join("caskade-setup.exe").exists());
 }
+
+#[test]
+fn installer_staging_survives_only_a_successful_handoff() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("app-updates");
+    let install = |ok: bool| {
+        stage_installer(temp.path(), b"MZ fixture", |exe| {
+            assert_eq!(std::fs::read(exe)?, b"MZ fixture");
+            if ok {
+                Ok(())
+            } else {
+                Err(std::io::Error::other("installer launch failed"))
+            }
+        })
+    };
+    assert!(install(false).is_err());
+    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 0);
+    install(true).unwrap();
+    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 1);
+    cleanup_installers(temp.path());
+    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 0);
+}
+
+#[test]
+fn an_interrupted_app_unpack_keeps_the_original_and_allows_retry() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = temp.path().join("Caskade.app");
+    std::fs::create_dir(&app).unwrap();
+    std::fs::write(app.join("version"), b"old").unwrap();
+    let unpack = |dir: &Path| {
+        let bundle = dir.join("Caskade.app");
+        std::fs::create_dir(&bundle)?;
+        std::fs::write(bundle.join("version"), b"new")
+    };
+    let result = swap_app(&app, |dir| {
+        unpack(dir)?;
+        Err(std::io::Error::other("incomplete archive"))
+    });
+    assert!(result.is_err());
+    assert_eq!(std::fs::read(app.join("version")).unwrap(), b"old");
+    assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 1);
+    swap_app(&app, unpack).unwrap();
+    assert_eq!(std::fs::read(app.join("version")).unwrap(), b"new");
+    assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 1);
+}

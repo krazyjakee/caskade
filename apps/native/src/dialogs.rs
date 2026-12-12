@@ -20,6 +20,11 @@ pub fn pick_file(title: &str, filter: Option<(&str, &[&str])>) -> Option<PathBuf
         .next()
 }
 
+/// Pick a folder without a preferred starting directory.
+pub fn pick_folder(title: &str) -> Option<PathBuf> {
+    pick_at(title, true, &[], None)
+}
+
 /// Picks any number of files.
 pub fn pick_files(title: &str) -> Vec<PathBuf> {
     platform::pick(title, None, Pick::Files, None)
@@ -83,14 +88,9 @@ pub fn install_picker() -> caskade_app::commands::install_picker::InstallPicker 
         folder: Arc::new(|| {
             Box::pin(async {
                 caskade_app::runtime::spawn_blocking(|| {
-                    pick_at(
-                        &caskade_core::tr!("Choose game folder to install"),
-                        true,
-                        &[],
-                        None,
-                    )
-                    .map(utf8)
-                    .transpose()
+                    pick_folder(&caskade_core::tr!("Choose game folder to install"))
+                        .map(utf8)
+                        .transpose()
                 })
                 .await
                 .map_err(|error| error.to_string())?
