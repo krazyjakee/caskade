@@ -1,8 +1,8 @@
 # Contributing to Caskade
 
-Thank you for your interest in contributing to Caskade! By participating in this project, you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md).
+By participating in this project, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-If you discover a security vulnerability, please do not open a public issue or pull request — follow the private reporting process in [SECURITY.md](SECURITY.md).
+Report security vulnerabilities privately through [SECURITY.md](SECURITY.md) rather than opening a public issue or pull request.
 
 ## Before you start
 
