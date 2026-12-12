@@ -9,7 +9,7 @@ The catalogue offers plugins and themes only. A plugin whose release says it `pr
 | | |
 |---|---|
 | Origin | `https://github.com/krazyjakee/caskade/releases/download/catalogue/catalogue.json`: the `catalogue.json` asset of a release tagged `catalogue` on Caskade's public repo. Reading it needs no account or token. |
-| Signature | `catalogue.json.sig` beside it: a minisign signature made with **Caskade's release key**, the key that signs updates (`~/.tauri/caskade-updater.key`; public half in `tauri.conf.json` → `plugins.updater.pubkey`). The app refuses a catalogue that doesn't verify, and keeps the last one that did. |
+| Signature | `catalogue.json.sig` beside it: a minisign signature made with **Caskade's release key**, the key that signs updates (`~/.tauri/caskade-updater.key`; public half in `crates/caskade-app/updater.pub`, referenced by `apps/native/Tauri.toml`). The app refuses a catalogue that doesn't verify, and keeps the last one that did. |
 | Artifacts | Each release names its archive by URL, **SHA-256** and **size**. An install (#182) refuses an archive that doesn't match, whoever served it. |
 | Addresses | Archive, image and homepage addresses must be HTTPS. Relative addresses resolve against the catalogue's own address, so artifacts can sit beside it as release assets. Plain HTTP is accepted only on the catalogue's own scheme and host, which means a local server while developing. Addresses with credentials are refused. |
 | Privacy | A refresh is two GETs: the catalogue and its signature. Nothing about the user, their library or their installed add-ons is sent. Compatibility is worked out on the device. |
@@ -167,10 +167,10 @@ Each failure has a `kind`. Integrity, unsafe, identity, incompatible and activat
 
 ## Browsing and managing (#183)
 
-The catalogue sits in Settings → Plugins, above the installed plugins (`components/addons/AddonCatalogue.tsx`). Settings → Appearance links to it for more themes. The webview reaches the commands through `AddonsApi` (`src/api/addons.ts`); `VITE_CASKADE_FIXTURES=1` browses a fixture catalogue (`addonsFixtures.ts`).
+The catalogue sits in Settings → Plugins, above the installed plugins (`apps/native/src/settings/addons.rs`). Settings → Appearance links to it for more themes. The native UI reaches the commands through `caskade-ui-data` (`apps/native/src/data/`).
 
 - **The list:** each add-on with its kind, author, summary and what it means here: available, installed, an update or not compatible. It is searchable by name, summary, author and category, and filtered by kind. The status line says when the catalogue was fetched, that it is offline or why the last check failed, and how many updates wait. Check for updates fetches again. When the update preference is `notify`, opening Settings fetches a catalogue older than a day.
-- **Details** (`AddonDetails.tsx`):
+- **Details** (`apps/native/src/settings/addons/addon_details.rs`):
   - screenshots through `addons_media`, with a placeholder when one can't load, and the description as text
   - why it doesn't fit, and what it lacks in the current mode
   - the release an install gets: version, date, size, OSes, modes and what it asks for
@@ -198,7 +198,8 @@ The maintainer's steps; nothing in the repo does these on its own. [publishing.m
 
 - **Playtime stats:** UI only, no permissions.
 - **GameMode:** Linux only. It needs Feral GameMode installed and asks for `process` and three read-only folders.
-- **Ember:** a theme. Default (Nexus) and Paper are built into the app, so they aren't catalogue packages; Ember extends the default with warm accents.
+- **Ember:** a dark theme extending the default Nexus theme with warm accents.
+- **Paper:** a light, printed theme with warm paper surfaces and a serif display face. (Default Nexus, Cobalt, Emerald and Engage are built into the app.)
 
 Each package has two screenshots (`scripts/addons/media/`). They were taken in the app itself, under Xvfb, with a clean profile: a fake Steam library in an isolated HOME and the packages installed from the starter catalogue on a local server.
 
