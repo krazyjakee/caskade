@@ -211,6 +211,20 @@ pub fn platform_line(platforms: &[String]) -> Option<String> {
     }
 }
 
+/// A short mark for a missing cover. Include the last word so sequels
+/// and titles that start with the same article are easier to tell apart.
+fn cover_mark(title: &str) -> String {
+    let mut words = title
+        .split_whitespace()
+        .filter_map(|word| word.chars().find(|c| c.is_alphanumeric()));
+    let first = words.next();
+    first
+        .into_iter()
+        .chain(words.next_back())
+        .flat_map(char::to_uppercase)
+        .collect()
+}
+
 #[component]
 pub fn GameCard(
     game: CardGame,
@@ -275,13 +289,51 @@ pub fn GameCard(
             ..attributes,
             div { class: "relative min-h-0 flex-1",
                 GameArt { part: "art", image: game.cover.clone(), class: if offline { "size-full grayscale opacity-70" } else { "size-full" } }
-                if variant != CardVariant::Library {
-                    div { class: "absolute top-2 left-2",
-                        StatusBadge { part: "badge", status: game.status }
+                if game.cover.is_none() {
+                    span {
+                        "aria-hidden": "true",
+                        class: "pointer-events-none absolute inset-0 grid place-items-center bg-linear-to-br from-accent/15 via-transparent to-accent-alt/5 font-display text-4xl font-semibold tracking-wide text-fg-muted/60",
+                        {cover_mark(&game.title)}
                     }
-                } else if game.admin_pin_needed {
-                    span { class: "absolute top-2 left-2 rounded-control bg-surface-base/90 px-2 py-1",
-                        super::AgeLockLabel {}
+                }
+                if selected.is_some() || game.favorite || game.admin_pin_needed || game.storage_unavailable || variant != CardVariant::Library {
+                    div { class: "absolute inset-x-2 top-2 flex flex-col items-start gap-1",
+                        div { class: "flex w-full items-center gap-1",
+                            if variant != CardVariant::Library {
+                                StatusBadge { part: "badge", status: game.status }
+                            }
+                            if let Some(selected) = selected {
+                                span {
+                                    "data-part": "select",
+                                    "aria-hidden": "true",
+                                    class: if selected { "grid size-6 place-items-center rounded-full border-2 border-accent-alt bg-accent text-accent-fg" } else { "grid size-6 place-items-center rounded-full border-2 border-fg-subtle bg-surface-base/80" },
+                                    if selected {
+                                        Svg { icon: CHECK, stroke_width: 3.0, class: "size-4" }
+                                    }
+                                }
+                            }
+                            if game.favorite {
+                                span {
+                                    "data-part": "favorite",
+                                    role: "img",
+                                    "aria-label": t!(note = "A heart on a favourite game's card", "Favorite"),
+                                    class: "ml-auto grid size-7 place-items-center rounded-full border border-border/60 bg-surface-base/75 text-accent-alt",
+                                    Svg { icon: HEART, class: "size-3.5 fill-accent-alt" }
+                                }
+                            }
+                        }
+                        if variant == CardVariant::Library && game.admin_pin_needed {
+                            span { class: "max-w-full rounded-control bg-surface-base/90 px-2 py-1",
+                                super::AgeLockLabel {}
+                            }
+                        }
+                        if game.storage_unavailable {
+                            span {
+                                "data-part": "storage-availability",
+                                class: "max-w-full rounded-control border border-warning/40 bg-surface-base/90 px-2 py-1 text-[10px] text-warning",
+                                {t!("Managed copy unavailable")}
+                            }
+                        }
                     }
                 }
                 if starting {
@@ -307,7 +359,7 @@ pub fn GameCard(
                     p { "data-part": "subtitle", class: "truncate text-xs text-fg-subtle", "{subtitle}" }
                 }
                 if variant != CardVariant::Library && variant != CardVariant::Web {
-                    div { "data-part": "meta", class: "flex items-center justify-between font-mono text-[11px] text-fg-muted",
+                    div { "data-part": "meta", class: "flex flex-wrap items-center justify-between gap-x-2 font-mono text-[11px] text-fg-muted",
                         if variant == CardVariant::Store {
                             {
                                 let size = game
@@ -360,27 +412,10 @@ pub fn GameCard(
                                         Svg { icon: CLOCK, class: "size-3.5" }
                                         "{playtime}"
                                     }
-                                    span { "data-part": "last-played", "{last_played}" }
+                                    span { "data-part": "last-played", class: "min-w-0 truncate", title: "{last_played}", "{last_played}" }
                                 }
                             }
                         }
-                    }
-                }
-            }
-            if game.storage_unavailable {
-                span {
-                    "data-part": "storage-availability",
-                    class: "absolute top-2 left-2 rounded-control border border-warning/40 bg-surface-base/90 px-2 py-1 text-[10px] text-warning",
-                    {t!("Managed copy unavailable")}
-                }
-            }
-            if let Some(selected) = selected {
-                span {
-                    "data-part": "select",
-                    "aria-hidden": "true",
-                    class: if selected { "absolute top-2 left-2 grid size-6 place-items-center rounded-full border-2 border-accent-alt bg-accent text-accent-fg" } else { "absolute top-2 left-2 grid size-6 place-items-center rounded-full border-2 border-fg-subtle bg-surface-base/80" },
-                    if selected {
-                        Svg { icon: CHECK, stroke_width: 3.0, class: "size-4" }
                     }
                 }
             }
@@ -388,19 +423,18 @@ pub fn GameCard(
             if variant == CardVariant::Library {
                 crate::game::PlayingElsewhereMark { game_id: game.id.clone() }
             }
-            if game.favorite {
-                span {
-                    "data-part": "favorite",
-                    role: "img",
-                    "aria-label": t!(note = "A heart on a favourite game's card", "Favorite"),
-                    class: "absolute top-2 right-2 grid size-7 place-items-center rounded-full border border-border/60 bg-surface-base/75 text-accent-alt",
-                    Svg { icon: HEART, class: "size-3.5 fill-accent-alt" }
-                }
-            }
             div { "data-part": "plugins", class: "contents",
                 // Plugins' badges and overlays (#109).
                 crate::plugins::CardExtras { game_id: game.id.clone() }
             }
         }
     }
+}
+
+#[test]
+fn missing_cover_uses_the_title_and_keeps_a_sequel_number() {
+    assert_eq!(cover_mark("Hollow Pines"), "HP");
+    assert_eq!(cover_mark("Star Courier 2"), "S2");
+    assert_eq!(cover_mark("  «élan»  "), "É");
+    assert_eq!(cover_mark("..."), "");
 }

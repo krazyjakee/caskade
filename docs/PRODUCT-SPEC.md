@@ -62,7 +62,7 @@ Choosing a game opens its quick look: a side panel in desktop mode, the page its
 - **Hasheous** data dumps identify ROMs and games by hash and title, offline.
 - **Games from your other devices** are matched and filled in on each device, with its own downloads, as soon as they arrive, while online lookups are on there. A match you chose by hand travels with the game.
 - **The IGDB panel** on a game page shows the match and changes it: search by title, type an id, mark "not on IGDB", rematch or refresh. While online lookups are off on this device it says so, and turns them on.
-- **Artwork**: covers, backgrounds and icons from IGDB, RomM and stores, each replaceable by the user's own image (a file or a drop), hidden or reset. Screenshots and the hero download only when the page first opens.
+- **Artwork**: covers, backgrounds and icons from IGDB, RomM and stores, each replaceable by the user's own image (a file or a drop), hidden or reset. Library and Home cards without a cover show initials from the title. Screenshots and the hero download only when the page first opens.
 - **Videos** play in a dedicated video window over Caskade.
 - **Age ratings** from every rating board give each game a minimum age, which account age limits use.
 - **Popularity**: daily IGDB scores sort the Library, smart collections and the Store by Popular, from the last scores when offline.
@@ -72,7 +72,7 @@ Choosing a game opens its quick look: a side panel in desktop mode, the page its
 - Favourites, hidden games, search (the topbar search, typing anywhere, or the `Ctrl+K` / `Cmd+K` **Command palette** with context-first game actions, #220), lightweight phrase suggestions (*"Understood as…"* with a dismissible active-filter strip, #221), a library-wide **Pick a game** randomizer (#223), filters, sorts and platform views.
 - **Personal notes**: per-account, per-game notes on the game page (#225), synced across paired household devices, backed up, and editable from the mobile companion second screen (#226).
 - **Offline rediscovery**: **More like this** on the game page computed locally from cached metadata (#222), **On this day** anniversary shelf on Home, and a private local **Your year in play** recap (with PNG card export) in Settings → Statistics (#224).
-- **Collections**, manual and smart, belonging to the local account that made them.
+- **Collections**, manual and smart, belong to the local account that made them. The first visit offers one New collection action. Counts and filters appear once the account has a collection.
 - **Editing**: the game editor changes title, sort title, description, dates, genres, tags, platforms, artwork, actions, scripts and save locations. A field you set stays set: background refreshes never undo it, including an intentional clear, and Reset to automatic gives it back.
 - **Selection mode** picks games by click, Shift+click or pad, or all of them, then bulk-edits them with a preview, or refreshes their details from IGDB as a job you can follow, cancel and retry.
 
@@ -122,7 +122,7 @@ Game pages show fan decompilations, recompilations and source ports of that game
 - **Steam, GOG and Epic accounts** import the complete owned library, including uninstalled games, which appear in Ready to Install. Install opens the store's launcher, and Caskade picks up the copy when it lands.
 - Play time the stores report is imported (never, for new games only, or always).
 - Sign-ins are kept encrypted on this device and never backed up or synced. Disconnect signs out and keeps the library; removing an account previews what goes and keeps anything installed or owned another way.
-- **The Store** browses IGDB's catalog and links to stores. It sells nothing.
+- **The Store** browses IGDB's catalog and links to stores. It sells nothing. When the same error prevents both release shelves and the results grid from loading, one Try again action retries all three. A partial failure leaves the other results available.
 
 ### 4.10 Achievements
 

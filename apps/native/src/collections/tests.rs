@@ -213,8 +213,17 @@ fn makes_a_manual_collection_and_adds_games_to_it() {
     let mut window = Window::open();
     window.go("/collections");
     window.settle_until("the collections", |window| {
-        window.find("data-part", "primary-action").is_some()
+        window.view_text().contains("Make your first one")
     });
+    assert_eq!(window.view_text().matches("New collection").count(), 1);
+    assert!(window.find("role", "tablist").is_none());
+    window.pad(Action::TabNext);
+    assert_eq!(
+        window.route(),
+        Route::Collections {
+            filter: CollectionFilter::All
+        }
+    );
     let primary = window.get("data-part", "primary-action");
     let new = button(&window, Some(primary), "New collection");
     window.click(new);

@@ -86,6 +86,37 @@ fn browse_lists_the_past_years_most_rated_beside_the_shelves_a_page_at_a_time() 
 }
 
 #[test]
+fn one_catalogue_outage_has_one_retry_and_preserves_partial_recovery() {
+    let _one = caskade_core::lock(&ONE);
+    let _runtime = caskade_app::runtime::handle().enter();
+    let _script = store_script(StoreScript::default());
+    let mut window = open("/store");
+    window.settle_until("one catalogue failure", |window| {
+        let text = window.view_text();
+        text.matches("Try again").count() == 1 && !text.contains("Most rated this past year")
+    });
+    assert_eq!(
+        window
+            .view_text()
+            .matches("The metadata server didn't answer")
+            .count(),
+        1
+    );
+    store(|script| {
+        script.recent = Some(page(games(10..12)));
+        script.search = Some(page(games(1..3)));
+    });
+    let retry = button(&window, "Try again").unwrap();
+    window.click(retry);
+    window.settle_until("the grid and recent releases", |window| {
+        results(window).len() == 2 && window.view_text().contains("Catalog Game 10")
+    });
+    assert_eq!(store(|script| script.releases.len()), 4);
+    assert_eq!(store(|script| script.searches.len()), 2);
+    assert_eq!(window.view_text().matches("Try again").count(), 1);
+}
+
+#[test]
 fn search_waits_for_typing_to_stop_and_keeps_the_text_in_the_route() {
     let _one = caskade_core::lock(&ONE);
     let _runtime = caskade_app::runtime::handle().enter();
