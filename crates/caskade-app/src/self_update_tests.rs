@@ -212,6 +212,17 @@ fn an_appimage_is_replaced_in_place_and_keeps_running_mode() {
 }
 
 #[test]
+fn a_failed_appimage_swap_removes_the_staged_download() {
+    let temp = tempfile::tempdir().unwrap();
+    let target = temp.path().join("Caskade.AppImage");
+    // A directory forces the final rename to fail, even as root.
+    std::fs::create_dir(&target).unwrap();
+    assert!(replace_appimage(&target, BUNDLE).is_err());
+    assert!(target.is_dir());
+    assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 1);
+}
+
+#[test]
 fn only_installer_files_are_cleaned() {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path().join("app-updates/nsis-fixture");

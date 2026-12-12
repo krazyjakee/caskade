@@ -8161,6 +8161,7 @@ msgstr ""
 
 #: apps/native/src/onboarding/questions.rs
 msgid "Reconnect this disk or choose another folder."
+msgstr ""
 
 #: apps/native/src/game/controls.rs
 msgid "Record what each button does or customise this game's RetroPad mapping."
@@ -11427,6 +11428,7 @@ msgstr ""
 
 #: apps/native/src/game/controls.rs
 msgid "Use system defaults"
+msgstr ""
 
 #: apps/native/src/onboarding/device.rs
 msgid "Use the last synced library"
