@@ -217,9 +217,11 @@ fn cover_mark(title: &str) -> String {
     let mut words = title
         .split_whitespace()
         .filter_map(|word| word.chars().find(|c| c.is_alphanumeric()));
-    let first = words.next();
-    first
-        .into_iter()
+    let Some(first) = words.next() else {
+        // Symbol-only titles still need an identifier.
+        return title.trim().chars().take(1).collect();
+    };
+    std::iter::once(first)
         .chain(words.next_back())
         .flat_map(char::to_uppercase)
         .collect()
@@ -298,7 +300,7 @@ pub fn GameCard(
                 }
                 if selected.is_some() || game.favorite || game.admin_pin_needed || game.storage_unavailable || variant != CardVariant::Library {
                     div { class: "absolute inset-x-2 top-2 flex flex-col items-start gap-1",
-                        div { class: "flex w-full items-center gap-1",
+                        div { class: "flex w-full flex-wrap items-center gap-1",
                             if variant != CardVariant::Library {
                                 StatusBadge { part: "badge", status: game.status }
                             }
@@ -323,14 +325,14 @@ pub fn GameCard(
                             }
                         }
                         if variant == CardVariant::Library && game.admin_pin_needed {
-                            span { class: "max-w-full rounded-control bg-surface-base/90 px-2 py-1",
+                            span { class: "max-w-full rounded-control bg-surface-base/90 px-2 py-1 break-words",
                                 super::AgeLockLabel {}
                             }
                         }
                         if game.storage_unavailable {
                             span {
                                 "data-part": "storage-availability",
-                                class: "max-w-full rounded-control border border-warning/40 bg-surface-base/90 px-2 py-1 text-[10px] text-warning",
+                                class: "max-w-full rounded-control border border-warning/40 bg-surface-base/90 px-2 py-1 text-[10px] break-words text-warning",
                                 {t!("Managed copy unavailable")}
                             }
                         }
@@ -436,5 +438,6 @@ fn missing_cover_uses_the_title_and_keeps_a_sequel_number() {
     assert_eq!(cover_mark("Hollow Pines"), "HP");
     assert_eq!(cover_mark("Star Courier 2"), "S2");
     assert_eq!(cover_mark("  «élan»  "), "É");
-    assert_eq!(cover_mark("..."), "");
+    assert_eq!(cover_mark("  ★★★"), "★");
+    assert_eq!(cover_mark("   "), "");
 }

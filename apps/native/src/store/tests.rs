@@ -47,6 +47,40 @@ fn button(window: &Window, label: &str) -> Option<blitz_dom::NodeId> {
 }
 
 #[test]
+fn browse_controls_fit_the_reference_width_and_wrap_in_order() {
+    use blitz_traits::shell::{ColorScheme, Viewport};
+    let _one = caskade_core::lock(&ONE);
+    let _runtime = caskade_app::runtime::handle().enter();
+    let _script = store_script(StoreScript::default());
+    let mut window = open("/store");
+    for width in [1280, 900] {
+        window.doc.inner.borrow_mut().set_viewport(Viewport::new(
+            width,
+            800,
+            1.0,
+            ColorScheme::Dark,
+        ));
+        window.settle();
+        let view = window.get("data-view", "store");
+        let search = window.find_in(view, "data-cs", "text-field").unwrap();
+        let filters = window.find_all_in(view, "data-cs", "select");
+        assert_eq!(filters.len(), 4);
+        let doc = window.doc.inner.borrow();
+        let field = doc.get_client_bounding_rect(search).unwrap();
+        let mut previous = field;
+        for filter in filters {
+            let rect = doc.get_client_bounding_rect(filter).unwrap();
+            assert!(rect.width > 0.0 && rect.x + rect.width <= f64::from(width));
+            assert!(
+                rect.y >= previous.y + previous.height || rect.x >= previous.x + previous.width
+            );
+            previous = rect;
+        }
+        assert_eq!(previous.y > field.y, width == 900);
+    }
+}
+
+#[test]
 fn browse_lists_the_past_years_most_rated_beside_the_shelves_a_page_at_a_time() {
     let _one = caskade_core::lock(&ONE);
     let _runtime = caskade_app::runtime::handle().enter();
@@ -114,6 +148,34 @@ fn one_catalogue_outage_has_one_retry_and_preserves_partial_recovery() {
     assert_eq!(store(|script| script.releases.len()), 4);
     assert_eq!(store(|script| script.searches.len()), 2);
     assert_eq!(window.view_text().matches("Try again").count(), 1);
+}
+
+#[test]
+fn a_late_catalogue_retry_cannot_replace_a_new_search() {
+    let _one = caskade_core::lock(&ONE);
+    let _runtime = caskade_app::runtime::handle().enter();
+    let _script = store_script(StoreScript::default());
+    let mut window = open("/store");
+    window.settle_until("the shared retry", |window| {
+        button(window, "Try again").is_some()
+            && !window.view_text().contains("Most rated this past year")
+    });
+    let (release, hold) = tokio::sync::oneshot::channel();
+    store(|script| script.hold_search = Some(hold));
+    let retry = button(&window, "Try again").unwrap();
+    window.click(retry);
+    window.settle_until("retry in progress", |_| {
+        store(|script| script.searches.len() == 2)
+    });
+    store(|script| script.search = Some(page(games(8..9))));
+    window.go("/store?tab=browse&q=eight");
+    window.settle_until("new results", |window| {
+        results(window) == ["Catalog Game 8"]
+    });
+    let _ = release.send(());
+    window.settle();
+    assert_eq!(results(&window), ["Catalog Game 8"]);
+    assert!(button(&window, "Try again").is_none());
 }
 
 #[test]
