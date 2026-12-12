@@ -42,6 +42,7 @@ device() {
   CASKADE_LAN_ME=$1 CASKADE_LAN_OTHER=$2 CASKADE_LAN_NOTES=$notes \
     CASKADE_LAN_SECONDS=${seconds:-240} \
     unshare -n sh -c '
+      : >"$1.ready"
       read _ <"$1"
       ip link set lo up
       ip addr add "192.168.77.$2/24" dev eth0
@@ -54,6 +55,12 @@ device() {
       exec timeout "$CASKADE_LAN_SECONDS" "$3" --exact --ignored --nocapture "$4"
     ' sh "$gate" "$3" "$binary" "$4" &
   local pid=$!
+  # $! exists before unshare enters the new network namespace. Attaching
+  # eth0 then can leave it on the router and break both devices.
+  until [ -e "$gate.ready" ]; do
+    kill -0 "$pid" 2>/dev/null || return 1
+    sleep 0.01
+  done
   ip link add "v$3" type veth peer name eth0 netns "$pid"
   ip link set "v$3" master br0 up
   [ -z "$rate" ] || tc qdisc add dev "v$3" root tbf rate "$rate" burst 1mb latency 20ms
