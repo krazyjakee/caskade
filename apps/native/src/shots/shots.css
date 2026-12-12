@@ -253,6 +253,9 @@
   .inset-x-0 {
     inset-inline: 0px;
   }
+  .inset-x-2 {
+    inset-inline: calc(calc(0.25rem * var(--cs-density-scale)) * 2);
+  }
   .inset-x-6 {
     inset-inline: calc(calc(0.25rem * var(--cs-density-scale)) * 6);
   }
@@ -975,9 +978,6 @@
   }
   .flex-\[1_1_16rem\] {
     flex: 1 1 16rem;
-  }
-  .flex-\[1_1_20rem\] {
-    flex: 1 1 20rem;
   }
   .flex-\[1_1_28rem\] {
     flex: 1 1 28rem;
@@ -1757,6 +1757,13 @@
     --tw-gradient-from: var(--cs-color-accent-strong);
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
+  .from-accent\/15 {
+    --tw-gradient-from: var(--cs-color-accent);
+    @supports (color: color-mix(in lab, red, red)) {
+      --tw-gradient-from: color-mix(in oklab, var(--cs-color-accent) 15%, transparent);
+    }
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
   .from-border-strong {
     --tw-gradient-from: var(--cs-color-border-strong);
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
@@ -1820,6 +1827,13 @@
   }
   .to-accent-alt {
     --tw-gradient-to: var(--cs-color-accent-alt);
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+  .to-accent-alt\/5 {
+    --tw-gradient-to: var(--cs-color-accent-alt);
+    @supports (color: color-mix(in lab, red, red)) {
+      --tw-gradient-to: color-mix(in oklab, var(--cs-color-accent-alt) 5%, transparent);
+    }
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
   .to-accent-strong {
@@ -2225,6 +2239,12 @@
   }
   .text-fg-muted {
     color: var(--cs-color-fg-muted);
+  }
+  .text-fg-muted\/60 {
+    color: var(--cs-color-fg-muted);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--cs-color-fg-muted) 60%, transparent);
+    }
   }
   .text-fg-subtle {
     color: var(--cs-color-fg-subtle);

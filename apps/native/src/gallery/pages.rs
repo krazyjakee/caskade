@@ -571,7 +571,7 @@ pub fn Cards() -> Element {
                 div { class: CARD, GameCard { game: library.clone() } }
             }
             Specimen { label: "Selected",
-                div { class: CARD, GameCard { game: library.clone(), selected: Some(true) } }
+                div { class: CARD, GameCard { game: CardGame { admin_pin_needed: true, ..library.clone() }, selected: Some(true) } }
             }
             Specimen { label: "Not selected",
                 div { class: CARD, GameCard { game: library.clone(), selected: Some(false) } }
