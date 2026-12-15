@@ -6,6 +6,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-15
+
+### Added
+
+- Open the command palette with **Cmd+K** on macOS or **Ctrl+K** on Windows and Linux to find games and actions.
+- Keep personal notes on each game and edit them from a paired companion. Notes sync across paired devices for the same account.
+- Rediscover games offline with **More like this**, the optional **On this day** shelf and **Your year in play** in Settings → Statistics.
+- View controls, remap RetroPad buttons, manage Libretro cheats and verify ROMs against local DAT files.
+
+### Changed
+
+- Setup can transfer compatible ROMs from a paired device and checks available space on each drive before installing.
+- The Store now offers one retry when the same error affects several sections. Collections and theme previews are easier to browse.
+- Updated Wasmtime and serde_json to address security advisories.
+
+### Fixed
+
+- Reduced file descriptor usage on macOS during startup and folder monitoring. Discovery now skips Caskade itself and background-only apps.
+- Running setup again preserves your discovery, play time and online preferences.
+- Fixed restart handling after updates on Linux and Windows and improved recovery when an update fails.
+- Kept the admin PIN badge inside narrow game cards at larger text sizes.
+
 ## [0.2.5] - 2026-12-08
 
 ### Added
