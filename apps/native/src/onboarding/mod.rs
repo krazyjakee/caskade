@@ -207,6 +207,9 @@ pub fn Continue(
 
 #[component]
 fn Onboarding(on_done: EventHandler<()>) -> Element {
+    // Setup replaces the desktop shell, including its window handlers.
+    let drag = crate::frame::window::use_drag();
+    let console = crate::console::is_console();
     let prefs = use_settings_section("core.onboarding");
     // Local too, so the toggle works when the setting can't be saved.
     let mut muted = use_signal(|| None::<bool>);
@@ -342,6 +345,14 @@ fn Onboarding(on_done: EventHandler<()>) -> Element {
             "data-cs": "onboarding",
             "data-step": current.name(),
             class: "relative flex h-screen flex-col overflow-clip",
+            onmounted: move |event| drag.mounted(&event),
+            onmousedown: move |event| {
+                if !console {
+                    drag.down(&event);
+                }
+            },
+            onmousemove: move |event| drag.moved(&event),
+            onmouseup: move |_| drag.up(),
             crate::backdrop::Backdrop {}
             header {
                 "data-part": "titlebar",
@@ -445,6 +456,9 @@ fn Onboarding(on_done: EventHandler<()>) -> Element {
                         },
                     } }
                 }
+            }
+            if !console {
+                crate::frame::window::ResizeEdges {}
             }
         }
     }

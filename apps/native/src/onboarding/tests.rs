@@ -73,11 +73,15 @@ fn app() -> Element {
 
 /// The frame on the welcome.
 fn open(storage: Option<Storage>) -> Window {
+    open_at(storage, Viewport::new(1280, 800, 1.0, ColorScheme::Dark))
+}
+
+fn open_at(storage: Option<Storage>, viewport: Viewport) -> Window {
     *caskade_core::lock(&STORAGE) = storage;
     let mut doc = DioxusDocument::new(
         VirtualDom::new(app),
         DocumentConfig {
-            viewport: Some(Viewport::new(1280, 800, 1.0, ColorScheme::Dark)),
+            viewport: Some(viewport),
             ..Default::default()
         },
     );
@@ -134,6 +138,43 @@ fn press(window: &mut Window, id: &str) {
     });
     let node = window.get("id", id);
     window.click(node);
+}
+
+#[test]
+fn setup_fits_a_scaled_desktop_and_drags_only_from_the_title_bar() {
+    use crate::frame::tests::{DRAG_REQUESTED, pointer};
+    use blitz_traits::events::UiEvent;
+
+    let _one = caskade_core::lock(&ONE);
+    let _run = first_run();
+    // 1280 × 720 at 125%, with 60 physical pixels taken by the taskbar.
+    let mut window = open_at(None, Viewport::new(1280, 660, 1.25, ColorScheme::Dark));
+    let start = window.get("id", "onboarding-start");
+    let rect = window
+        .doc
+        .inner
+        .borrow()
+        .get_client_bounding_rect(start)
+        .unwrap();
+    assert!((rect.x + rect.width / 2.0 - 512.0).abs() < 2.0, "{rect:?}");
+    assert!(rect.y > 0.0 && rect.y + rect.height <= 528.0, "{rect:?}");
+
+    let (x, y) = window.middle(window.get("id", "onboarding-sound"));
+    let mut drag = |x, y| {
+        DRAG_REQUESTED.set(false);
+        for event in [
+            UiEvent::PointerMove(pointer(x, y, false)),
+            UiEvent::PointerDown(pointer(x, y, true)),
+            UiEvent::PointerMove(pointer(x + 8.0, y, true)),
+            UiEvent::PointerUp(pointer(x + 8.0, y, false)),
+        ] {
+            blitz_dom::Document::handle_ui_event(&mut window.doc, event);
+        }
+        DRAG_REQUESTED.get()
+    };
+    assert!(drag(100.0, 24.0));
+    assert!(!drag(100.0, 200.0));
+    assert!(!drag(x, y));
 }
 
 #[test]
@@ -239,7 +280,12 @@ fn the_choices_and_the_admins_account_are_saved() {
     });
     let name = window.get("id", "onboarding-name");
     window.focus(name);
-    window.key_with(Key::Character("a".into()), Modifiers::CONTROL);
+    let select_all = if cfg!(target_os = "macos") {
+        Modifiers::META
+    } else {
+        Modifiers::CONTROL
+    };
+    window.key_with(Key::Character("a".into()), select_all);
     window.key(Key::Named(NamedKey::Backspace));
     window.type_text("Ada");
     let pin = window.get("id", "onboarding-pin");

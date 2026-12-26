@@ -2043,6 +2043,7 @@ dependencies = [
  "wgpu 30.0.1",
  "wgpu_context",
  "windows-registry",
+ "winit-common",
 ]
 
 [[package]]

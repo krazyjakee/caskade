@@ -302,11 +302,7 @@ fn attributes(restored: Option<window_state::WindowState>) -> dioxus_native::Win
         .with_title("Caskade")
         // Caskade draws the title bar on Windows and Linux (`frame::window`,
         // #96).
-        .with_decorations(!frame::window::CUSTOM_FRAME)
-        .with_min_surface_size(dioxus_native::LogicalSize::new(
-            f64::from(window_state::MIN_WIDTH),
-            f64::from(window_state::MIN_HEIGHT),
-        ));
+        .with_decorations(!frame::window::CUSTOM_FRAME);
     // macOS keeps its traffic lights, over the top of the sidebar.
     #[cfg(target_os = "macos")]
     let window = {
@@ -318,13 +314,53 @@ fn attributes(restored: Option<window_state::WindowState>) -> dioxus_native::Win
                 .with_fullsize_content_view(true),
         ))
     };
-    match restored {
+    let window = match restored {
         Some(state) => window
             .with_surface_size(PhysicalSize::new(state.width, state.height))
             .with_position(PhysicalPosition::new(state.x, state.y))
             .with_maximized(state.maximized),
         None => window.with_surface_size(dioxus_native::LogicalSize::new(1280.0, 800.0)),
+    };
+    if cfg!(windows) {
+        return fit_windows_desktop(window);
     }
+    window.with_min_surface_size(dioxus_native::LogicalSize::new(
+        f64::from(window_state::MIN_WIDTH),
+        f64::from(window_state::MIN_HEIGHT),
+    ))
+}
+
+/// Win32 places an undecorated window at its requested size even if it
+/// extends past the taskbar. Let winit fit it to the monitor's work area
+/// after DPI scaling, before Blitz builds its first viewport.
+fn fit_windows_desktop(window: dioxus_native::WindowAttributes) -> dioxus_native::WindowAttributes {
+    use dioxus_native::winit::dpi::{LogicalPosition, PhysicalSize};
+    use dioxus_native::winit::window::{
+        WindowAnchor, WindowConstraintAdjustment as Adjust, WindowGravity, WindowPositioner,
+    };
+
+    // A logical minimum can itself exceed a small, scaled desktop.
+    let window = window.with_min_surface_size(PhysicalSize::new(
+        window_state::MIN_WIDTH,
+        window_state::MIN_HEIGHT,
+    ));
+    // Positioning a maximised window would restore it.
+    if window.maximized {
+        return window;
+    }
+    // Keep a saved origin (including negative coordinates on another
+    // display). Slide into view first, shrinking only axes that cannot fit.
+    let origin = window
+        .position
+        .unwrap_or(LogicalPosition::new(64.0, 64.0).into());
+    let positioner = WindowPositioner::new(
+        WindowAnchor::TopLeft,
+        (origin, PhysicalSize::new(1, 1).into()),
+        LogicalPosition::new(0.0, 0.0).into(),
+        WindowGravity::BottomRight,
+        Adjust::SLIDE_X | Adjust::SLIDE_Y | Adjust::RESIZE_X | Adjust::RESIZE_Y,
+    );
+    window.with_positioner(positioner)
 }
 
 /// The main window's root: it follows the window (its state, game focus,
@@ -514,6 +550,47 @@ fn raise_nofile_limit() {}
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn windows_setup_fits_the_work_area_after_scaling() {
+        use super::window_state::WindowState;
+        use dioxus_native::winit::dpi::{PhysicalPosition, PhysicalSize};
+
+        // The same placement calculation as winit-win32, without an OS window.
+        let place = |saved, scale, left, top, width, height| {
+            let window = super::fit_windows_desktop(super::attributes(saved));
+            let (origin, size) = winit_common::positioner::place_window(
+                &window.positioner.unwrap(),
+                scale,
+                window.surface_size.unwrap().to_logical(scale),
+                (
+                    PhysicalPosition::new(left, top).to_logical(scale),
+                    PhysicalSize::new(width, height).to_logical(scale),
+                ),
+            );
+            let origin = origin.to_physical::<i32>(scale);
+            let size = size.to_physical::<u32>(scale);
+            let min = window.min_surface_size.unwrap().to_physical::<u32>(scale);
+            assert!(min.width <= size.width && min.height <= size.height);
+            (origin.x, origin.y, size.width, size.height)
+        };
+        assert_eq!(place(None, 1.25, 0, 0, 1280, 660), (0, 0, 1280, 660));
+        assert_eq!(place(None, 1.75, 0, 84, 1280, 636), (0, 84, 1280, 636));
+        assert_eq!(place(None, 1.0, 0, 0, 1366, 720), (64, 0, 1280, 720));
+
+        let saved = WindowState::followed(None, (-1200, 32), (960, 600), false);
+        assert_eq!(
+            place(Some(saved), 1.25, -1280, 0, 1280, 680),
+            (-1200, 32, 960, 600)
+        );
+        assert_eq!(place(Some(saved), 1.0, 0, 0, 1024, 600), (0, 0, 960, 600));
+        let maximized = WindowState {
+            maximized: true,
+            ..saved
+        };
+        let window = super::fit_windows_desktop(super::attributes(Some(maximized)));
+        assert!(window.maximized && window.positioner.is_none());
+    }
+
     #[test]
     fn only_wgpu_finding_no_renderer_stops_the_restarts() {
         for message in [

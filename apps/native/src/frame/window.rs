@@ -243,6 +243,8 @@ impl Drag {
         }
         self.pressed.set(None);
         self.last_press.set(None);
+        #[cfg(test)]
+        super::tests::DRAG_REQUESTED.set(true);
         if let Some(window) = crate::shell::main_window() {
             let _ = window.drag_window();
         }

@@ -23,6 +23,8 @@ use std::time::{Duration, Instant};
 thread_local! {
     /// The frame's navigation, as its shell last rendered.
     pub(super) static ROUTER: Cell<Option<Router>> = const { Cell::new(None) };
+    /// A drag reached the point where a real window would start moving.
+    pub(crate) static DRAG_REQUESTED: Cell<bool> = const { Cell::new(false) };
 }
 
 static SOURCE: OnceLock<DataSource> = OnceLock::new();
@@ -389,7 +391,7 @@ impl Window {
     }
 }
 
-fn pointer(x: f32, y: f32, down: bool) -> blitz_traits::events::BlitzPointerEvent {
+pub(crate) fn pointer(x: f32, y: f32, down: bool) -> blitz_traits::events::BlitzPointerEvent {
     use blitz_traits::events::{
         BlitzPointerEvent, BlitzPointerId, MouseEventButton, MouseEventButtons, PointerCoords,
         PointerDetails,
