@@ -342,6 +342,35 @@ mod tests {
     use crate::Error;
 
     #[test]
+    fn header_extensions() {
+        use super::{FieldCode, Flags, MIN_MESSAGE_SIZE};
+        use zvariant::serialized::Data;
+
+        let msg = Message::method_call("/", "Ping")
+            .unwrap()
+            .build(&42u32)
+            .unwrap();
+        let mut bytes = msg.data().to_vec();
+        let read = |bytes| Message::from_raw_parts(Data::new(bytes, msg.data().context()), 0);
+
+        // Replace the first field with an extension. Later fields still have to decode.
+        assert_eq!(bytes[MIN_MESSAGE_SIZE], FieldCode::Path as u8);
+        bytes[MIN_MESSAGE_SIZE] = 255;
+        let parsed = read(bytes.clone()).unwrap();
+        assert!(parsed.header().path().is_none());
+        assert_eq!(parsed.header().member().unwrap(), "Ping");
+        assert_eq!(parsed.body().deserialize::<u32>().unwrap(), 42);
+
+        bytes[2] = 0x80 | Flags::NoAutoStart as u8;
+        let parsed = read(bytes.clone()).unwrap();
+        assert_eq!(parsed.primary_header().flags(), Flags::NoAutoStart);
+
+        // Field code zero is reserved and never a valid extension.
+        bytes[MIN_MESSAGE_SIZE] = 0;
+        assert!(read(bytes).is_err());
+    }
+
+    #[test]
     fn test() {
         #[cfg(unix)]
         let stdout = std::io::stdout();

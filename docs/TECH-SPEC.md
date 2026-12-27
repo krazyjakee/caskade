@@ -23,7 +23,7 @@ What it does is in the [product spec](PRODUCT-SPEC.md). Public contracts for ext
 | Database | SQLite through `sqlx` 0.9 (bundled SQLite, in-repo migrations), FTS5 for search |
 | HTTP | `reqwest` with rustls |
 | Process tracking | `sysinfo` plus per-OS process identity |
-| Plugins | wasmtime 50 (pinned), Component Model, WASI 0.2, guests built for `wasm32-wasip2` |
+| Plugins | wasmtime 51 (pinned), Component Model, WASI 0.2, guests built for `wasm32-wasip2` |
 | Device sync | iroh 1.0.3 and iroh-blobs 0.103.1 (pinned) |
 | Torrents | librqbit 9 (upload disabled) |
 | Web game capture | hudsucker MITM proxy |
@@ -76,7 +76,7 @@ What it does is in the [product spec](PRODUCT-SPEC.md). Public contracts for ext
 | `wit/` | The backend plugin contract, `caskade:plugin@0.2.0`; the host keeps the 0.1 world, frozen at 0.1.1, in `crates/caskade-plugin-host/wit-0.1/`. |
 | `locales/` | PO templates and catalogs. |
 | `xtask/`, `scripts/` | Fixture builders, the installer corpus score, CI scope, legal notices, catalogue builds. |
-| `vendor/` | Vendored and patched third-party crates, each with a `PATCHES.md`: inno and innospect (resource limits), hudsucker and librqbit-sha1-wrapper (rustls and SHA-1 on ring, so no build compiles aws-lc). |
+| `vendor/` | Vendored and patched third-party crates include inno and innospect (resource limits), hudsucker and librqbit-sha1-wrapper (rustls and SHA-1 on ring, so no build compiles aws-lc), and [zbus 5](../vendor/zbus-5.19.0/PATCHES.md) (D-Bus header extensions for the AT-SPI accessibility adapter). |
 
 ## 4. Runtime architecture
 

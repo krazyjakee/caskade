@@ -8088,77 +8088,77 @@
       "packages": [
         {
           "name": "cranelift-assembler-x64",
-          "version": "0.138.1",
+          "version": "0.138.2",
           "ecosystem": "rust",
           "repository": "",
           "copyright": []
         },
         {
           "name": "cranelift-bforest",
-          "version": "0.138.1",
+          "version": "0.138.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-bitset",
-          "version": "0.138.1",
+          "version": "0.138.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-codegen",
-          "version": "0.138.1",
+          "version": "0.138.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-codegen-shared",
-          "version": "0.138.1",
+          "version": "0.138.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-control",
-          "version": "0.138.1",
+          "version": "0.138.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-entity",
-          "version": "0.138.1",
+          "version": "0.138.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-frontend",
-          "version": "0.138.1",
+          "version": "0.138.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "cranelift-native",
-          "version": "0.138.1",
+          "version": "0.138.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Cranelift Project Developers"]
         },
         {
           "name": "pulley-interpreter",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime/tree/main/pulley",
           "copyright": ["Copyright: The Pulley Project Developers"]
         },
         {
           "name": "pulley-macros",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime/tree/main/pulley/macros",
           "copyright": []
@@ -8179,105 +8179,105 @@
         },
         {
           "name": "wasmtime",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-environ",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-component-macro",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-component-util",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-core",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-cranelift",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-fiber",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-jit-debug",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-jit-icache-coherence",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-unwinder",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-versioned-export-macros",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-internal-wit-bindgen",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-wasi",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-wasi-http",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
         },
         {
           "name": "wasmtime-wasi-io",
-          "version": "51.0.1",
+          "version": "51.0.2",
           "ecosystem": "rust",
           "repository": "https://github.com/bytecodealliance/wasmtime",
           "copyright": ["Copyright: The Wasmtime Project Developers"]
