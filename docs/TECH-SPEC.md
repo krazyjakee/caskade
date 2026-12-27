@@ -177,6 +177,7 @@ Sessions survive restarts: recovery state records running processes by `ProcessI
 ### Library and discovery
 
 - `caskade-discovery` reads launcher files, registries, plists, `.desktop` files, Start Menu shortcuts, uninstall entries and Wine prefixes; a classifier keeps out non-games; copies found by several sources merge. Watching uses `notify` (FSEvents on macOS via `macos_fsevent`, avoiding per-file kqueue descriptors), never recursively over large trees.
+- On macOS, `macos.apps` skips bundles whose names start with a dot before reading their `Info.plist`. This keeps temporary copies created during updates out of the library while preserving separate visible installations.
 - `LibraryStore` imports scans, merges games that are one game (`same_games`: same IGDB id, or title within five years), keeps separated games apart (`kept_apart`) and serves queries, counts, FTS5 search, local phrase parsing (`caskade_core::library_phrase`, #221), offline related-game ranking (`related_games`, #222), library-wide random picks (`pick_random_game`, #223), and local annual/anniversary queries (`year_in_play`, `on_this_day`, #224).
 - Personal per-account game notes (`game_notes`, migration 0041, #225) sync via `Entity::GameNote` and are included in library backups.
 

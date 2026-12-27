@@ -174,6 +174,33 @@ fn other_categories_are_classified_and_launcher_bundle_ids_are_always_excluded()
     );
 }
 #[test]
+fn hidden_update_bundles_are_skipped_before_reading_the_plist() {
+    let t = scenario();
+    for path in ["Applications/Game.app", "Applications/.game-update-123.app"] {
+        app(
+            t.path(),
+            path,
+            "Game",
+            "org.fixture.game",
+            Some("public.app-category.games"),
+            false,
+        );
+    }
+    // An update being unpacked may not even have its Info.plist yet.
+    fs::create_dir_all(
+        t.path()
+            .join("root/Users/fixture/Applications/Games/.staging.app"),
+    )
+    .unwrap();
+    let ctx = ScanCtx::default();
+    let games = MacosApps
+        .scan(&HostEnv::fixture(t.path()).unwrap(), &ctx)
+        .unwrap();
+    assert_eq!(games.len(), 1);
+    assert!(games[0].install_dir.as_ref().unwrap().ends_with("Game.app"));
+    assert!(ctx.take_warnings().is_empty());
+}
+#[test]
 fn only_applications_and_games_subfolders_are_walked_and_copies_stay_separate() {
     let t = scenario();
     for path in [

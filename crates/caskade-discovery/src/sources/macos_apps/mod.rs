@@ -283,7 +283,9 @@ impl Source for MacosApps {
                     return Ok(games);
                 }
                 remaining -= 1;
-                if !entry.file_type().is_ok_and(|t| t.is_dir())
+                // Updaters can stage a complete second .app under a hidden name.
+                if entry.file_name().as_encoded_bytes().starts_with(b".")
+                    || !entry.file_type().is_ok_and(|t| t.is_dir())
                     || !entry
                         .path()
                         .extension()
