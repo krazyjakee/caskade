@@ -382,14 +382,16 @@ requires = ["{cores}/snes9x_libretro{lib}"]
     let gone = emulation_detect_cancel(&service, "det-1").unwrap_err();
     assert_report(&gone, ErrorCode::Invalid, &["det-1"]);
 
-    // The UI saw the job start, finish and get marked configured.
+    // The other scan can finish after the import. Only count this job's events.
     let jobs = || {
         sink.0
             .lock()
             .unwrap()
             .iter()
             .filter_map(|event| match event {
-                Event::EmulationDetectChanged(changed) => Some(to_json(&changed.0)),
+                Event::EmulationDetectChanged(changed) if changed.0.id == id => {
+                    Some(to_json(&changed.0))
+                }
                 _ => None,
             })
             .collect::<Vec<_>>()
@@ -399,7 +401,10 @@ requires = ["{cores}/snes9x_libretro{lib}"]
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
     let jobs = jobs();
+    assert_eq!(jobs.len(), 3, "{jobs:?}");
     assert_eq!(jobs.first().unwrap()["status"], "running");
+    assert_eq!(jobs[1]["status"], "done");
+    assert_eq!(jobs[1]["results"][0]["configured"], false);
     assert_eq!(jobs.last().unwrap()["results"][0]["configured"], true);
 }
 
